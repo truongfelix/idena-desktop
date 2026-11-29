@@ -11,7 +11,8 @@ import {
 import {SettingsSection} from '../settings/components'
 import {useAppTexts} from './app-texts'
 import {eventReadBy} from './social/events'
-import {CalendarFields, newCalendar} from './calendar-fields'
+import {CalendarFields, movedTo, newCalendar} from './calendar-fields'
+import {stamped} from './calendar'
 
 // The agent page's sections (B-255): its Instructions, when it runs and what it spends (what it reads is among its
 // actions since B-262). Each says
@@ -188,9 +189,22 @@ function eventNames(t) {
 export const eventsOffered = (agent, names) =>
   Object.entries(names).filter(([id]) => eventReadBy(id, agent.reads))
 
+/** A calendar for an agent picking "On a calendar": its settings kept, from today when it has no first day. */
+function firstCalendar(saved) {
+  const fresh = newCalendar()
+  const kept = {...fresh, ...saved, date: ''}
+  return {...kept, ...movedTo(kept, fresh.date)}
+}
+
 /** "When it runs": its schedule and the events that start a run (what it spends is on its actions, B-269). */
-export function ScheduleSection({agent, onChange}) {
+export function ScheduleSection({agent, onChange: change}) {
   const {t} = useTranslation()
+  // Every change of its schedule is stamped when it made a run of its calendar due (calendar.js stamped).
+  const onChange = (update) =>
+    change((a) => {
+      const next = update(a)
+      return {...next, schedule: stamped(a.schedule, next.schedule, Date.now())}
+    })
   const [time, setTime] = useDraft(agent.schedule.time)
   const events = eventsOffered(agent, eventNames(t))
   return (
@@ -224,19 +238,9 @@ export function ScheduleSection({agent, onChange}) {
                   schedule: {
                     ...a.schedule,
                     kind,
-                    // Set now: a time of the calendar before this was never missed (calendar.js calendarDue).
-                    ...(kind === 'calendar'
-                      ? {
-                          // Its settings kept; a missing first day is today.
-                          calendar: a.schedule.calendar?.date
-                            ? {...a.schedule.calendar, since: Date.now()}
-                            : {
-                                ...newCalendar(),
-                                ...a.schedule.calendar,
-                                date: newCalendar().date,
-                                since: Date.now(),
-                              },
-                        }
+                    // Its settings kept; a missing first day is today, its days and end date following it.
+                    ...(kind === 'calendar' && !a.schedule.calendar?.date
+                      ? {calendar: firstCalendar(a.schedule.calendar)}
                       : {}),
                   },
                 }))
@@ -260,20 +264,7 @@ export function ScheduleSection({agent, onChange}) {
                   if (next && next !== agent.schedule.time)
                     onChange((a) => ({
                       ...a,
-                      schedule: {
-                        ...a.schedule,
-                        time: next,
-                        // A calendar's time moved: a time before now was never missed.
-                        ...(a.schedule.kind === 'calendar' &&
-                        a.schedule.calendar
-                          ? {
-                              calendar: {
-                                ...a.schedule.calendar,
-                                since: Date.now(),
-                              },
-                            }
-                          : {}),
-                      },
+                      schedule: {...a.schedule, time: next},
                     }))
                 }}
               />

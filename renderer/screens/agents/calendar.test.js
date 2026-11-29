@@ -1,4 +1,10 @@
-import {SKIP_GRACE_MS, calendarDue, latestRun, nextRuns} from './calendar'
+import {
+  SKIP_GRACE_MS,
+  calendarDue,
+  latestRun,
+  nextRuns,
+  stamped,
+} from './calendar'
 
 // The computer's clock: Paris, so the summer hour (2027-03-28) and its end (2026-10-25) are inside the tests.
 process.env.TZ = 'Europe/Paris'
@@ -244,11 +250,52 @@ describe('a calendar run due, missed or skipped (B-328)', () => {
     expect(calendarDue(ahead, at(2026, 12, 11, 9, 30), null)).toBe(
       at(2026, 12, 11, 9)
     )
+    // A few seconds ahead (the clock moved back a little): it holds.
+    const close = schedule({since: at(2026, 12, 4, 15, 0) + 2000}, '09:00')
+    expect(calendarDue(close, at(2026, 12, 4, 15), null)).toBeNull()
     // Set before its time: due at its time.
     const early = schedule({since: at(2026, 12, 4, 8)}, '09:00')
     expect(calendarDue(early, at(2026, 12, 4, 9), null)).toBe(
       at(2026, 12, 4, 9)
     )
+  })
+
+  test('a change never runs the agent by itself; a run due before it keeps its turn', () => {
+    const weekly = schedule({since: friday - 24 * HOUR})
+    // At 18:03 the person raises the catch-up: the 18:00 run was due and still is (not stamped).
+    const longer = {...weekly, calendar: {...weekly.calendar, catchUpHours: 48}}
+    const kept = stamped(weekly, longer, friday + 3 * 60 * 1000)
+    expect(kept).toBe(longer)
+    expect(calendarDue(kept, friday + 4 * 60 * 1000, null)).toBe(friday)
+    // A daily calendar ended after 3 runs, the 4th day missed; on day 5 at 08:00 its runs go up to 10: day 4's 09:00
+    // would be due by the change alone, so it is stamped and not run; day 5's runs.
+    const ended = schedule(
+      {date: '2026-12-01', unit: 'day', end: 'count', count: 3, since: 1},
+      '09:00'
+    )
+    const more = {...ended, calendar: {...ended.calendar, count: 10}}
+    const day5 = at(2026, 12, 5, 8)
+    const after = stamped(ended, more, day5)
+    expect(after.calendar.since).toBe(day5)
+    expect(calendarDue(after, day5 + 60 * 1000, null)).toBeNull()
+    expect(calendarDue(after, at(2026, 12, 5, 9), null)).toBe(
+      at(2026, 12, 5, 9)
+    )
+    // A run 30 h late, left by a catch-up of 24 h, stays left when the catch-up goes up to 48 h.
+    const late = {...weekly, calendar: {...weekly.calendar, catchUpHours: 48}}
+    expect(stamped(weekly, late, friday + 30 * HOUR).calendar.since).toBe(
+      friday + 30 * HOUR
+    )
+    // Picking the calendar (from daily) at 19:00 on Friday: 18:00 is not run.
+    const picked = stamped(
+      {kind: 'daily', time: '18:00'},
+      weekly,
+      friday + HOUR
+    )
+    expect(calendarDue(picked, friday + HOUR + 60 * 1000, null)).toBeNull()
+    // A change that makes nothing due is left as it is.
+    const quiet = {...weekly, calendar: {...weekly.calendar, missed: 'skip'}}
+    expect(stamped(weekly, quiet, friday - HOUR)).toBe(quiet)
   })
 
   test('skip: it runs only close to its time', () => {

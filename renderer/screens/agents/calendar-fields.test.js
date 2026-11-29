@@ -65,22 +65,20 @@ describe("an agent's calendar fields (B-328)", () => {
     )
   })
 
-  test('a change of its run times is stamped; a change of its end or its missed runs keeps the stamp', () => {
+  test('a change merges into the calendar, a new one when it had none', () => {
     const agent = {
-      schedule: {
-        kind: 'calendar',
-        time: '09:00',
-        calendar: {
-          ...newCalendar(1000),
-        },
-      },
+      schedule: {kind: 'calendar', time: '09:00', calendar: newCalendar(1000)},
     }
     expect(
-      withCalendar(agent, {every: 2}, true, 5000).schedule.calendar
-    ).toMatchObject({every: 2, since: 5000})
+      withCalendar(agent, {every: 2}, 5000).schedule.calendar
+    ).toMatchObject({every: 2, since: 1000})
     expect(
-      withCalendar(agent, {catchUpHours: 48}, false, 5000).schedule.calendar
-    ).toMatchObject({catchUpHours: 48, since: 1000})
+      withCalendar(
+        {schedule: {kind: 'calendar', time: '09:00'}},
+        {every: 3},
+        5000
+      ).schedule.calendar
+    ).toMatchObject({every: 3, unit: 'week', since: 5000})
   })
 
   test("a week's last checked day cannot be unchecked; no first day says so", () => {

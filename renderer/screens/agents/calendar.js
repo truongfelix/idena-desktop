@@ -181,13 +181,29 @@ export function calendarDue(schedule, now, lastRun) {
   if (at === null) return null
   const {missed, catchUpHours, since} = schedule.calendar
   // A time before the calendar was last set was never missed: picking a calendar or editing it runs nothing at once.
-  // A stamp after now is a clock set back since: not read.
-  if (since && since <= now && at < since) return null
+  // A stamp far after now is a clock set back since (a week fast, then set right): not read. Within the hour
+  // (a clock moved a few seconds), it holds.
+  if (since && since <= now + HOUR_MS && at < since) return null
   const late = missed === 'skip' ? SKIP_GRACE_MS : catchUpHours * HOUR_MS
   if (now - at > late) return null
   if (typeof lastRun === 'number' && lastRun >= at && lastRun <= now)
     return null
   return at
+}
+
+/**
+ * The schedule `after` a change of `before`, stamped `now` when the change itself made a run of its calendar due:
+ * a later end, more runs, a longer catch-up, a moved first day, a calendar picked. A run due before the change and
+ * still due after it keeps its turn. So a change never runs the agent by itself (B-328).
+ */
+export function stamped(before, after, now) {
+  const dueOf = (schedule) =>
+    schedule && schedule.kind === 'calendar' && schedule.calendar
+      ? calendarDue(schedule, now, null)
+      : null
+  const due = dueOf(after)
+  if (due === null || due === dueOf(before)) return after
+  return {...after, calendar: {...after.calendar, since: now}}
 }
 
 /** A run's time in words, in the app's language. */
