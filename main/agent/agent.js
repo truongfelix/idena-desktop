@@ -583,9 +583,18 @@ function createAgent({
         (agent.appParts && agent.appParts.socialActions) || null
       )
       // Its pages to open at each run (B-330), with its tools only: those outside its sites named, never sent.
-      const pages = searches
-        ? pagesToOpen(agent.internet)
-        : {open: [], outside: []}
+      const listed = pagesToOpen(agent.internet)
+      const pages = searches ? listed : {open: [], outside: []}
+      // No tools for this answer (its searches a day reached, …): its pages are not opened either, and Activity says so.
+      if (!searches && listed.open.length && noSearch && noSearch !== 'off')
+        log({
+          agentId,
+          action: 'webSearch',
+          decision: 'off',
+          detail: `${listed.open.length} ${
+            listed.open.length === 1 ? 'page' : 'pages'
+          } to open not opened: ${noSearch}`,
+        })
       if (pages.outside.length)
         log({
           agentId,

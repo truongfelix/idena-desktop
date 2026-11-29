@@ -85,6 +85,8 @@ function PagesInput({value, onSave}) {
           .split(/\s+/u)
           .map((page) => page.trim())
           .filter(Boolean)
+        // A link the app does not keep (not https, an 11th one) goes from the field: it shows what was saved.
+        setDraft(shown)
         if (list.join('\n') !== shown) onSave(list)
       }}
     />
@@ -168,7 +170,7 @@ export function InternetFields({settings, onChange}) {
                 />
                 <Text color="muted" fontSize="sm">
                   {t(
-                    'One https link per line, at most 10. They are sent with each run\'s question, under "Pages to open in this run with web fetch", and the agent opens them there (a link written only in its Instructions cannot be opened). A link outside its sites is not sent, and Activity names it.',
+                    'One https link per line, at most 10. They are sent with each run\'s question, under "Pages to open in this run with web fetch", and the agent opens them there (a link written only in its Instructions cannot be opened). A link outside its sites is not sent, and Activity names it. They are opened only while the agent may search (its searches a day not reached).',
                     {nsSeparator: '!!'}
                   )}
                 </Text>

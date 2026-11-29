@@ -81,6 +81,15 @@ describe('the pages to open, as saved (B-330)', () => {
         pages: [NUMBERS, NETFLIX],
       })
     ).toEqual({open: [NUMBERS], outside: [NETFLIX]})
+    // A path with accents: the link comes percent-encoded, the site as typed.
+    expect(
+      pagesToOpen({
+        mode: 'pages',
+        sites: 'allow',
+        list: ['example.fr/café'],
+        pages: ['https://example.fr/café/menu'],
+      }).open
+    ).toEqual(['https://example.fr/caf%C3%A9/menu'])
     // A site "netflix.com/tudum" does not take "netflix.com/tudumx".
     expect(
       pagesToOpen({
@@ -197,11 +206,17 @@ describe('a run with pages to open (B-330)', () => {
     ).toBe(`not opened, outside its sites: ${NETFLIX}`)
   })
 
-  test('no tools (its searches a day used up): no pages sent', async () => {
+  test('no tools (its searches a day used up): no pages sent, and Activity says they were not opened', async () => {
     const agent = start({mode: 'pages', pages: [NUMBERS], perDay: 0})
     await agent.handle('planSocial', {agentId: ID, input: 'x'})
     const [, , parts, options] = model.mock.calls[0]
     expect(parts).toHaveLength(1)
     expect(options.tools || []).toEqual([])
+    const details = (await agent.handle('activity', {agentId: ID}))
+      .filter((line) => line.action === 'webSearch')
+      .map((line) => line.detail)
+    expect(details).toContain(
+      '1 page to open not opened: searches a day reached'
+    )
   })
 })
