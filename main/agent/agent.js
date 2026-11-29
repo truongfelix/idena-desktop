@@ -595,12 +595,13 @@ function createAgent({
             listed.open.length === 1 ? 'page' : 'pages'
           } to open not opened: ${noSearch}`,
         })
-      if (pages.outside.length)
+      // Outside its sites: named whether tools go or not.
+      if (listed.outside.length)
         log({
           agentId,
           action: 'webSearch',
           decision: 'off',
-          detail: `not opened, outside its sites: ${pages.outside.join(', ')}`,
+          detail: `not opened, outside its sites: ${listed.outside.join(', ')}`,
         })
       const parts = socialParts(agent, input, pictures)
       // In the question, not the system text: web fetch opens only the links the conversation holds.

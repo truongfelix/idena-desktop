@@ -81,15 +81,15 @@ describe('the pages to open, as saved (B-330)', () => {
         pages: [NUMBERS, NETFLIX],
       })
     ).toEqual({open: [NUMBERS], outside: [NETFLIX]})
-    // A path with accents: the link comes percent-encoded, the site as typed.
+    // An encoded slash is no "/" of the site's path.
     expect(
       pagesToOpen({
         mode: 'pages',
         sites: 'allow',
-        list: ['example.fr/café'],
-        pages: ['https://example.fr/café/menu'],
+        list: ['example.com/blog'],
+        pages: ['https://example.com/blog%2F..%2Fprivate'],
       }).open
-    ).toEqual(['https://example.fr/caf%C3%A9/menu'])
+    ).toEqual([])
     // A site "netflix.com/tudum" does not take "netflix.com/tudumx".
     expect(
       pagesToOpen({
@@ -218,5 +218,20 @@ describe('a run with pages to open (B-330)', () => {
     expect(details).toContain(
       '1 page to open not opened: searches a day reached'
     )
+  })
+
+  test('a page outside its sites is named also when no tools go', async () => {
+    const agent = start({
+      mode: 'pages',
+      sites: 'allow',
+      list: ['example.com'],
+      pages: [NETFLIX],
+      perDay: 0,
+    })
+    await agent.handle('planSocial', {agentId: ID, input: 'x'})
+    const details = (await agent.handle('activity', {agentId: ID}))
+      .filter((line) => line.action === 'webSearch')
+      .map((line) => line.detail)
+    expect(details).toContain(`not opened, outside its sites: ${NETFLIX}`)
   })
 })

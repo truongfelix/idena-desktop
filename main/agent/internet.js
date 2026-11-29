@@ -62,15 +62,9 @@ function onSite(page, site) {
   const siteHost = slash < 0 ? site : site.slice(0, slash)
   const sitePath = slash < 0 ? '' : site.slice(slash)
   const hostOk = host === siteHost || host.endsWith(`.${siteHost}`)
-  // Compared decoded: the link's path comes percent-encoded ("/caf%C3%A9"), the site as typed ("/café").
-  const decoded = (text) => {
-    try {
-      return decodeURIComponent(text)
-    } catch {
-      return text
-    }
-  }
-  const path = decoded(url.pathname).replace(/\/+$/u, '')
+  // Compared as the link writes it (percent-encoded): a site with accents is written so too, never decoded here (a
+  // decoded "%2F" would pass for a "/" of the site's path).
+  const path = url.pathname.replace(/\/+$/u, '')
   return (
     hostOk &&
     (!sitePath || path === sitePath || path.startsWith(`${sitePath}/`))
