@@ -377,6 +377,21 @@ describe('the plan read from the answer', () => {
         5000
       ).dropped.map(({reason}) => reason)
     ).toEqual([`message ${to}: text too long (2001 characters, at most 2000)`])
+    // A message is counted as the app's message field counts it: an emoji two.
+    expect(
+      readPlan(
+        JSON.stringify({
+          actions: [
+            {do: 'message', to: labelOf(d, 30), text: '😀'.repeat(1001)},
+          ],
+        }),
+        d,
+        ['message'],
+        ME,
+        {},
+        5000
+      ).dropped.map(({reason}) => reason.split(': ')[1])
+    ).toEqual(['text too long (2002 characters, at most 2000)'])
     // An emoji counts as one character, as a person counts it.
     expect(
       readPlan(

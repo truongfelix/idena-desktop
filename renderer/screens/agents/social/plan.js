@@ -79,10 +79,12 @@ export function readPlan(
     // Counted by characters as a person counts them (an emoji is one).
     const {length} = Array.from(text)
     // A private message stays within the app's own (its fee grows with its text: messages.js MAX_MESSAGE).
-    const most =
-      action === 'message' ? Math.min(maxText, MAX_MESSAGE_TEXT) : maxText
-    if (needsText && length > most)
-      return drop(`text too long (${length} characters, at most ${most})`)
+    // A private message as the app's message field counts it (UTF-16 units, its fee grows with them).
+    const message = action === 'message'
+    const counted = message ? text.length : length
+    const most = message ? Math.min(maxText, MAX_MESSAGE_TEXT) : maxText
+    if (needsText && counted > most)
+      return drop(`text too long (${counted} characters, at most ${most})`)
     if (needsText && text === LIKE) return drop('a like is not a text')
     if (action === 'post') {
       actions.push({action, label: '', item: null, text})

@@ -26,7 +26,7 @@ import {
 } from './catalog'
 
 // An agent as a file (B-243, "like skills"): Export saves one agent (never its key); Import an agent shows what a
-// file holds and what it asks for, then adds it off, each action Off, for the person to turn on.
+// file holds, then adds it off, its actions as the file sets them (B-333), for the person to turn on.
 
 // The main process takes at most 200,000 characters (main/agent/agent-file.js); a character is up to 4 bytes.
 const MAX_IMPORT_BYTES = 800000
@@ -42,11 +42,11 @@ export async function saveAgentFile(agentId) {
   setTimeout(() => URL.revokeObjectURL(url), 60000)
 }
 
-/** What an asked action says: its level, and its limit when it has one. */
-/** What an action holds besides its level (the badge shows the level): its limit, or nothing. */
-function askedLine(row, t) {
-  return row.limit === null || row.limit === undefined
-    ? ''
+/** What an action holds besides its level (the badge shows the level): its limit, or nothing; a tip's in iDNA a day. */
+function askedLine(name, row, t) {
+  if (row.limit === null || row.limit === undefined) return ''
+  return name === 'tip'
+    ? t('Limit {{limit}} iDNA a day', {limit: row.limit})
     : t('Limit {{limit}}', {limit: row.limit})
 }
 
@@ -138,7 +138,7 @@ function ImportDialog({preview, onCancel, onAdd, isAdding, error}) {
                   <Box>
                     <Text>{actionName(name, t)}</Text>
                     <Text fontSize="sm" color="muted">
-                      {askedLine(row, t)}
+                      {askedLine(name, row, t)}
                     </Text>
                   </Box>
                   <Text

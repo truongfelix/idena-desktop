@@ -2039,7 +2039,6 @@
   "Waits for Social to read the chain up to now.": "Attend que Social ait lu la chaîne jusqu'à maintenant.",
   "replaced by a new day": "remplacée par un nouveau jour",
   "It is running now.": "Il est en train de travailler.",
-  "{{level}}, limit {{limit}}": "{{level}}, limite {{limit}}",
   "Import an agent": "Importer un agent",
   "Hide them": "Les masquer",
   "Read them": "Les lire",
@@ -2628,5 +2627,6 @@
   "Only these sites: {{sites}}": "Seulement ces sites : {{sites}}",
   "Every site but these: {{sites}}": "Tous les sites sauf ceux-ci : {{sites}}",
   "Pages it opens at each run": "Pages qu'il ouvre à chaque passage",
-  "Limit {{limit}}": "Limite {{limit}}"
+  "Limit {{limit}}": "Limite {{limit}}",
+  "Limit {{limit}} iDNA a day": "Limite {{limit}} iDNA par jour"
 }

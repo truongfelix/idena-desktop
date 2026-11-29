@@ -261,7 +261,12 @@ export function CalendarFields({schedule, onChange}) {
                   const days = on
                     ? [...saved.days.filter((one) => one !== day), day]
                     : saved.days.filter((one) => one !== day)
-                  return {days: days.sort((a, b) => a - b)}
+                  // Never no day: the last one stays (two quick unticks).
+                  return {
+                    days: (days.length ? days : saved.days).sort(
+                      (a, b) => a - b
+                    ),
+                  }
                 })
               }}
             >

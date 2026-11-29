@@ -2021,7 +2021,6 @@
   "Waits for Social to read the chain up to now.": "Waits for Social to read the chain up to now.",
   "replaced by a new day": "replaced by a new day",
   "It is running now.": "It is running now.",
-  "{{level}}, limit {{limit}}": "{{level}}, limit {{limit}}",
   "Import an agent": "Import an agent",
   "Hide them": "Hide them",
   "Read them": "Read them",
@@ -2604,5 +2603,6 @@
   "Only these sites: {{sites}}": "Only these sites: {{sites}}",
   "Every site but these: {{sites}}": "Every site but these: {{sites}}",
   "Pages it opens at each run": "Pages it opens at each run",
-  "Limit {{limit}}": "Limit {{limit}}"
+  "Limit {{limit}}": "Limit {{limit}}",
+  "Limit {{limit}} iDNA a day": "Limit {{limit}} iDNA a day"
 }

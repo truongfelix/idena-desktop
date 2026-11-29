@@ -628,7 +628,8 @@ function createAgent({
             // Room for several texts as long as the limit, beside the rest of the plan (B-331); the agent's own
             // Longest answer, when set, is the one sent (providers.js).
             maxTokens: Math.min(
-              64000,
+              // Within what the models accept as their longest answer.
+              32000,
               Math.max(PLAN_MAX_TOKENS, maxText * 5 + 2048)
             ),
             tools: internetTools(agent.internet, searches),
