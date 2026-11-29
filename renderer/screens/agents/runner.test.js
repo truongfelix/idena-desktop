@@ -121,6 +121,13 @@ describe("the agents' runs in the window", () => {
   })
 })
 
+test('an agent made hourly after a daily or calendar run in this window is due (B-328 review)', () => {
+  expect(hourlyDue({day: '1764000000000', done: true, tries: 0}, NOW)).toBe(
+    true
+  )
+  expect(hourlyDue({nextAt: NOW + 1}, NOW)).toBe(false)
+})
+
 describe('an agent on a calendar in the window (B-328)', () => {
   const HOUR = 3600 * 1000
   const friday = new Date(2026, 11, 4, 18, 0).getTime()

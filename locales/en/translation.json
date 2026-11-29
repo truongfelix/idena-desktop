@@ -2603,5 +2603,6 @@
   "Its internet": "Its internet",
   "Only these sites: {{sites}}": "Only these sites: {{sites}}",
   "Every site but these: {{sites}}": "Every site but these: {{sites}}",
-  "Pages it opens at each run": "Pages it opens at each run"
+  "Pages it opens at each run": "Pages it opens at each run",
+  "Limit {{limit}}": "Limit {{limit}}"
 }

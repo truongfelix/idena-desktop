@@ -246,7 +246,9 @@ function runSocial(agent, social, t, why) {
 }
 
 /** Whether an hourly agent's run is due now: never run in this window, or its next time come. */
-export const hourlyDue = (state, now) => !state || now >= state.nextAt
+// A state of another kind (the agent was daily or on a calendar in this window) holds no next time: due.
+export const hourlyDue = (state, now) =>
+  !state || typeof state.nextAt !== 'number' || now >= state.nextAt
 
 /** An hourly agent's next run after a run that gave `result`: an hour later, a failed one sooner. */
 export const afterHourlyRun = (now, result) => ({

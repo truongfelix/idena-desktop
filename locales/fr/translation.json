@@ -2627,5 +2627,6 @@
   "Its internet": "Son internet",
   "Only these sites: {{sites}}": "Seulement ces sites : {{sites}}",
   "Every site but these: {{sites}}": "Tous les sites sauf ceux-ci : {{sites}}",
-  "Pages it opens at each run": "Pages qu'il ouvre à chaque passage"
+  "Pages it opens at each run": "Pages qu'il ouvre à chaque passage",
+  "Limit {{limit}}": "Limite {{limit}}"
 }

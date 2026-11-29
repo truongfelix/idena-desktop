@@ -256,10 +256,13 @@ export function CalendarFields({schedule, onChange}) {
               }
               onChange={(e) => {
                 const on = e.target.checked
-                const days = on
-                  ? [...calendar.days.filter((one) => one !== day), day]
-                  : calendar.days.filter((one) => one !== day)
-                set({days: days.sort((a, b) => a - b)})
+                // From the days as saved then: a click still queued is not undone.
+                set((saved) => {
+                  const days = on
+                    ? [...saved.days.filter((one) => one !== day), day]
+                    : saved.days.filter((one) => one !== day)
+                  return {days: days.sort((a, b) => a - b)}
+                })
               }}
             >
               {name}

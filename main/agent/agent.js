@@ -625,9 +625,12 @@ function createAgent({
           {
             timeoutMs: clampTimeout(timeoutMs),
             signal: controller.signal,
-            // Room for a text as long as its limit, beside the rest of the plan (B-331); the agent's own Longest
-            // answer, when set, is the one sent (providers.js).
-            maxTokens: Math.max(PLAN_MAX_TOKENS, maxText + 2048),
+            // Room for several texts as long as the limit, beside the rest of the plan (B-331); the agent's own
+            // Longest answer, when set, is the one sent (providers.js).
+            maxTokens: Math.min(
+              64000,
+              Math.max(PLAN_MAX_TOKENS, maxText * 5 + 2048)
+            ),
             tools: internetTools(agent.internet, searches),
             // Counted as each request comes back: a failure after a search keeps it counted (it was billed).
             onSearches: (n) => {
@@ -645,7 +648,8 @@ function createAgent({
           maxText,
           answer: String(answer || '').slice(
             0,
-            Math.max(MAX_PLAN_TEXT, maxText * 3 + 2000)
+            // Several texts at the limit, with their JSON escapes.
+            Math.max(MAX_PLAN_TEXT, maxText * 12 + 2000)
           ),
         }
       } catch (error) {

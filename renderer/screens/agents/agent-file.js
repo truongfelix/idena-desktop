@@ -43,11 +43,11 @@ export async function saveAgentFile(agentId) {
 }
 
 /** What an asked action says: its level, and its limit when it has one. */
+/** What an action holds besides its level (the badge shows the level): its limit, or nothing. */
 function askedLine(row, t) {
-  const level = levelLabel(row.level, t)
   return row.limit === null || row.limit === undefined
-    ? level
-    : t('{{level}}, limit {{limit}}', {level, limit: row.limit})
+    ? ''
+    : t('Limit {{limit}}', {limit: row.limit})
 }
 
 function ImportDialog({preview, onCancel, onAdd, isAdding, error}) {

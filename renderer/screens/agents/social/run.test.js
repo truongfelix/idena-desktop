@@ -363,6 +363,20 @@ describe('the plan read from the answer', () => {
     expect(
       readPlan(post(2000), d, ['post'], ME, {}, 3000).actions
     ).toHaveLength(1)
+    // A private message stays within the app's own 2,000, whatever the agent's limit.
+    const to = labelOf(d, 30)
+    expect(
+      readPlan(
+        JSON.stringify({
+          actions: [{do: 'message', to, text: 'x'.repeat(2001)}],
+        }),
+        d,
+        ['message'],
+        ME,
+        {},
+        5000
+      ).dropped.map(({reason}) => reason)
+    ).toEqual([`message ${to}: text too long (2001 characters, at most 2000)`])
     // An emoji counts as one character, as a person counts it.
     expect(
       readPlan(

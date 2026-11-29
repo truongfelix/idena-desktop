@@ -9,6 +9,8 @@ import {idKey} from '../../social/feed'
 export const MAX_ACTIONS_PER_RUN = 10
 /** A text the agent writes: at most this many characters, unless the agent sets its own (B-331, main/agent/settings.js). */
 export const MAX_ACTION_TEXT = 1000
+/** A private message at most (the app's own message field, renderer/screens/social/views/messages.js). */
+export const MAX_MESSAGE_TEXT = 2000
 
 /** The answer's JSON object: the answer itself, or the first {...} in it (a model may add words or a code fence). */
 function answerObject(answer) {
@@ -76,8 +78,11 @@ export function readPlan(
     // Its length named (B-331): the person sees by how much, and can raise the agent's limit.
     // Counted by characters as a person counts them (an emoji is one).
     const {length} = Array.from(text)
-    if (needsText && length > maxText)
-      return drop(`text too long (${length} characters, at most ${maxText})`)
+    // A private message stays within the app's own (its fee grows with its text: messages.js MAX_MESSAGE).
+    const most =
+      action === 'message' ? Math.min(maxText, MAX_MESSAGE_TEXT) : maxText
+    if (needsText && length > most)
+      return drop(`text too long (${length} characters, at most ${most})`)
     if (needsText && text === LIKE) return drop('a like is not a text')
     if (action === 'post') {
       actions.push({action, label: '', item: null, text})

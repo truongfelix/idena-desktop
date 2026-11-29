@@ -4,8 +4,8 @@ const {SINGLE_HOLDER_ACTIONS, normalizeAgent} = require('./profiles')
 // One agent as a file (B-243, owner 2026-11-14 "like skills"): its name, instructions, its actions with
 // their levels and limits, when it runs, its model and its budget, the report thresholds. Never the key, nor the
 // Activity. The service's address goes in only when it is the service's public default: another may hold a secret
-// (a token in the address) or a private server. An imported agent starts off, each action Off, until the person
-// turns each one on. Nor its own parts of the app's text (B-282): a file cannot bring a text in place of the app's
+// (a token in the address) or a private server. An imported agent keeps the file's actions and internet (B-333) and
+// starts off, until the person turns it on. Nor its own parts of the app's text (B-282): a file cannot bring a text in place of the app's
 // (its safeguard, its format) that the import does not show; a part is unlocked by the person, on their computer.
 
 const FORMAT = 'idena-agent'
@@ -61,8 +61,8 @@ function agentFileName(agent) {
 }
 
 /**
- * The agent a file holds, as it will be added: checked field by field, off, each action Off (what the file asked
- * for kept in `asked`), the actions only one agent may hold left out when another agent holds them (`dropped`).
+ * The agent a file holds, as it will be added: checked field by field, off, each action as the file sets it (also
+ * in `asked`), the actions only one agent may hold left out when another agent holds them (`dropped`).
  * Throws when the text is no agent file.
  */
 function readAgentFile(text, agents = []) {
