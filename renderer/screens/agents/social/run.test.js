@@ -350,6 +350,25 @@ describe('the plan read from the answer', () => {
     expect(plan.dropped).toEqual([
       {action: 'like', reason: `like ${ann}: liked already`},
     ])
+    // B-331: a text over the limit named with its length; the agent's own limit, or the default 1,000.
+    const post = (n) =>
+      JSON.stringify({actions: [{do: 'post', text: 'x'.repeat(n)}]})
+    expect(readPlan(post(1000), d, ['post'], ME).actions).toHaveLength(1)
+    expect(readPlan(post(1001), d, ['post'], ME).dropped).toEqual([
+      {
+        action: 'post',
+        reason: 'post: text too long (1001 characters, at most 1000)',
+      },
+    ])
+    expect(
+      readPlan(post(2000), d, ['post'], ME, {}, 3000).actions
+    ).toHaveLength(1)
+    expect(readPlan(post(600), d, ['post'], ME, {}, 500).dropped).toEqual([
+      {
+        action: 'post',
+        reason: 'post: text too long (600 characters, at most 500)',
+      },
+    ])
     expect(readPlan('no JSON here', d, ['like'], ME).dropped).toEqual([
       {action: '', reason: 'the answer is not a list of actions'},
     ])

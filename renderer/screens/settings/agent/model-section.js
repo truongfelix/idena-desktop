@@ -115,6 +115,13 @@ function AnswerFields({settings, onChange}) {
             onSave={(maxTokens) => onChange((s) => ({...s, maxTokens}))}
           />
         </FormControlWithLabel>
+        <FormControlWithLabel label={t('Longest text, in characters')}>
+          <TokensInput
+            value={settings.maxText}
+            placeholder="1000"
+            onSave={(maxText) => onChange((s) => ({...s, maxText}))}
+          />
+        </FormControlWithLabel>
         <FormControlWithLabel label={t('Effort')}>
           <Select
             value={efforts.includes(settings.effort) ? settings.effort : ''}

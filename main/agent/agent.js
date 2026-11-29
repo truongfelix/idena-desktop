@@ -6,7 +6,8 @@ const {agentSettings, reportAgent, validationAgent} = require('./profiles')
 const {checkFlip, flipQuestion, mediaType, readFlipAnswer} = require('./flips')
 const {readStories, storyQuestion, storySystem} = require('./stories')
 const {appTexts} = require('./app-texts')
-const {socialHeld, socialSystem} = require('./social')
+const {socialHeld, socialSystem, textLimitLine} = require('./social')
+const {DEFAULT_MAX_TEXT} = require('./settings')
 const {
   internetLine,
   internetTools,
@@ -612,11 +613,13 @@ function createAgent({
       const controller = new AbortController()
       writing.add(controller)
       try {
+        const limit = textLimitLine(held, agent.maxText || DEFAULT_MAX_TEXT)
+        const framed = limit ? `${system}\n\n${limit}` : system
         const answer = await ask(
           connection(agent),
           searches
-            ? `${system}\n\n${internetLine(agent.internet, searches)}`
-            : system,
+            ? `${framed}\n\n${internetLine(agent.internet, searches)}`
+            : framed,
           parts,
           {
             timeoutMs: clampTimeout(timeoutMs),

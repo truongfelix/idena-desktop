@@ -11,6 +11,7 @@ const {
   defaultSettings,
   normalizeEffort,
   normalizeLimit,
+  normalizeMaxText,
   normalizeMaxTokens,
   normalizeRewrites,
   normalizeSettings,
@@ -336,6 +337,8 @@ function normalizeAgent(input, {id = newAgentId} = {}) {
     budgetPerDay: !Number.isFinite(budget) || budget < 0 ? null : budget,
     // The model's longest answer (null: the app's choice for each task) and its effort ('': the model's default).
     maxTokens: normalizeMaxTokens(value.maxTokens),
+    // The longest text it writes, in characters (B-331); null: the default.
+    maxText: normalizeMaxText(value.maxText),
     effort: normalizeEffort(value.effort),
     // Its access to the internet (B-294): Off for an agent saved before.
     internet: normalizeInternet(value.internet),

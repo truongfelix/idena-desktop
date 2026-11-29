@@ -65,6 +65,7 @@ describe('agent profiles', () => {
       schedule: {kind: 'manual', time: '09:00'},
       budgetPerDay: null,
       maxTokens: null,
+      maxText: null,
       effort: '',
       internet: {
         mode: 'off',

@@ -240,7 +240,14 @@ export async function runSocialAgent(agent, social, deps) {
     ...(pictures.length ? {pictures} : {}),
     why: deps.why,
   })
-  const plan = readPlan(answer, digest, held, social.me, already)
+  const plan = readPlan(
+    answer,
+    digest,
+    held,
+    social.me,
+    already,
+    agent.maxText || undefined
+  )
   const log = (action, fields) =>
     call('didAction', {agentId: agent.id, action, ...fields})
   // Read: the point moves before any action, so a run stopped midway (the app closed, the window reloaded) never

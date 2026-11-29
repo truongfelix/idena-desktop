@@ -117,6 +117,13 @@ describe('an agent as a file', () => {
       })
     )
     expect(unset).not.toHaveProperty('maxTokens')
+    expect(unset).not.toHaveProperty('maxText')
+    // The longest text travels too (B-331).
+    expect(
+      readAgentFile(
+        exportAgent({...joke(), maxText: 3000, reportThresholds: {}})
+      ).agent.maxText
+    ).toBe(3000)
     expect(unset).not.toHaveProperty('effort')
   })
 

@@ -7,7 +7,7 @@ import {idKey} from '../../social/feed'
 
 /** The most actions one run may take, whatever the answer asks. */
 export const MAX_ACTIONS_PER_RUN = 10
-/** A text the agent writes: at most this many characters. */
+/** A text the agent writes: at most this many characters, unless the agent sets its own (B-331, main/agent/settings.js). */
 export const MAX_ACTION_TEXT = 1000
 
 /** The answer's JSON object: the answer itself, or the first {...} in it (a model may add words or a code fence). */
@@ -34,9 +34,17 @@ const cleanText = (value) =>
 /**
  * The plan: {actions: [{action, label, item, text}], dropped: [{action, reason}]}. `digest` is the run's (digest.js), `held`
  * the Social actions not Off, `me` the account (it never likes, tips or messages itself), `done` what it already did
- * on the chain ({liked, answered}: sets of post ids), so that a second run does not do it twice.
+ * on the chain ({liked, answered}: sets of post ids), so that a second run does not do it twice. `maxText`: the
+ * longest text, the agent's own (B-331) or the default.
  */
-export function readPlan(answer, digest, held, me, done = {}) {
+export function readPlan(
+  answer,
+  digest,
+  held,
+  me,
+  done = {},
+  maxText = MAX_ACTION_TEXT
+) {
   const value = answerObject(answer)
   if (!value || !Array.isArray(value.actions))
     return {
@@ -57,14 +65,19 @@ export function readPlan(answer, digest, held, me, done = {}) {
     const drop = (why) =>
       dropped.push({
         action,
-        reason: `${action || '?'} ${label}: ${why}`.trim(),
+        // A post has no label: "post: …", never "post : …".
+        reason: `${[action || '?', label].filter(Boolean).join(' ')}: ${why}`,
       })
     if (!held.includes(action)) return drop('not an action it may do')
     if (actions.length >= MAX_ACTIONS_PER_RUN)
       return drop('too many actions in one run')
     const needsText = ['post', 'reply', 'message'].includes(action)
     if (needsText && !text) return drop('no text')
-    if (needsText && text.length > MAX_ACTION_TEXT) return drop('text too long')
+    // Its length named (B-331): the person sees by how much, and can raise the agent's limit.
+    if (needsText && text.length > maxText)
+      return drop(
+        `text too long (${text.length} characters, at most ${maxText})`
+      )
     if (needsText && text === LIKE) return drop('a like is not a text')
     if (action === 'post') {
       actions.push({action, label: '', item: null, text})

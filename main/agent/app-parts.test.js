@@ -14,7 +14,7 @@ const {
 const {appTexts, defaultParts} = require('./app-texts')
 const {flipSystem} = require('./flips')
 const {storySystem} = require('./stories')
-const {SOCIAL_ACTIONS, socialSystem} = require('./social')
+const {SOCIAL_ACTIONS, socialSystem, textLimitLine} = require('./social')
 
 // B-282: the app's part of a question, unlocked per area.
 const ID = 'eeeeeeeeeeeeeeee'
@@ -165,7 +165,10 @@ describe('what is sent', () => {
       input: 'Since your last run',
     })
     expect(ask.mock.calls[0][1]).toBe(
-      'My frame.\nBe kind.\nYou may:\n- {"do": "reply", "to": "p3", "text": "..."}: a reply to the post, reply or comment p3.\nAnswer in JSON.'
+      `My frame.\nBe kind.\nYou may:\n- {"do": "reply", "to": "p3", "text": "..."}: a reply to the post, reply or comment p3.\nAnswer in JSON.\n\n${textLimitLine(
+        ['reply'],
+        1000
+      )}`
     )
     ask.mockResolvedValue('{"answer":"left","confidence":0.8}')
     await agent.handle('testFlip', {flip, agentId: ID})
@@ -181,7 +184,12 @@ describe('what is sent', () => {
     )
     ask.mockResolvedValue('{"actions": []}')
     await agent.handle('planSocial', {agentId: ID, input: 'x'})
-    expect(ask.mock.calls[1][1]).toBe(socialSystem(['reply'], 'Be kind.'))
+    expect(ask.mock.calls[1][1]).toBe(
+      `${socialSystem(['reply'], 'Be kind.')}\n\n${textLimitLine(
+        ['reply'],
+        1000
+      )}`
+    )
   })
 
   test('the parts live in a file of their own: a build before them cannot drop them', () => {
