@@ -66,7 +66,7 @@ function readTokens(text) {
 }
 
 /** The longest answer's field: on leaving it, it shows what was saved (empty for a number it cannot read). */
-function TokensInput({value, onSave, ...props}) {
+function TokensInput({value, onSave, max, ...props}) {
   const shown = value ? String(value) : ''
   const [draft, setDraft] = React.useState(shown)
   React.useEffect(() => setDraft(shown), [shown])
@@ -76,7 +76,8 @@ function TokensInput({value, onSave, ...props}) {
       inputMode="numeric"
       onChange={(e) => setDraft(e.target.value)}
       onBlur={(e) => {
-        const next = readTokens(e.currentTarget.value)
+        const read = readTokens(e.currentTarget.value)
+        const next = read && max ? Math.min(read, max) : read
         setDraft(next ? String(next) : '')
         if (next !== (value || null)) onSave(next)
       }}
@@ -118,6 +119,7 @@ function AnswerFields({settings, onChange}) {
         <FormControlWithLabel label={t('Longest text, in characters')}>
           <TokensInput
             value={settings.maxText}
+            max={10000}
             placeholder="1000"
             onSave={(maxText) => onChange((s) => ({...s, maxText}))}
           />

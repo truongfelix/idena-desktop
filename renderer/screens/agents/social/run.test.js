@@ -3,7 +3,7 @@ import os from 'os'
 import path from 'path'
 import fs from 'fs-extra'
 import {socialDigest, FIRST_RUN_BLOCKS, MAX_DIGEST} from './digest'
-import {readPlan, doneOnFeed} from './plan'
+import {MAX_ACTION_TEXT, readPlan, doneOnFeed} from './plan'
 import {plannedLine, readsMessages, runSocialAgent, scannedHeight} from './run'
 
 // The main process's own agent (permissions, To approve, the day's counts, read points) behind the agent channel:
@@ -363,6 +363,20 @@ describe('the plan read from the answer', () => {
     expect(
       readPlan(post(2000), d, ['post'], ME, {}, 3000).actions
     ).toHaveLength(1)
+    // An emoji counts as one character, as a person counts it.
+    expect(
+      readPlan(
+        JSON.stringify({actions: [{do: 'post', text: '🎬'.repeat(1000)}]}),
+        d,
+        ['post'],
+        ME
+      ).actions
+    ).toHaveLength(1)
+    // One default, on both sides: what the model is told when unset, what the app checks.
+    // eslint-disable-next-line global-require
+    expect(require('../../../../main/agent/settings').DEFAULT_MAX_TEXT).toBe(
+      MAX_ACTION_TEXT
+    )
     expect(readPlan(post(600), d, ['post'], ME, {}, 500).dropped).toEqual([
       {
         action: 'post',

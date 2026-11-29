@@ -91,8 +91,8 @@ function normalizeMaxTokens(value) {
 
 /** The text an agent writes (a post, a reply, a message): at most this many characters by default (B-331). */
 const DEFAULT_MAX_TEXT = 1000
-/** The longest a person may set. */
-const MAX_TEXT_LIMIT = 20000
+/** The longest a person may set: what To approve keeps of a text (pending.js MAX_TEXT_LENGTH). */
+const MAX_TEXT_LIMIT = 10000
 
 /** The longest text an agent may write, in characters (B-331): a whole number from 1, else null (the default). */
 function normalizeMaxText(value) {

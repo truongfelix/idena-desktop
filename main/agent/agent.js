@@ -613,7 +613,8 @@ function createAgent({
       const controller = new AbortController()
       writing.add(controller)
       try {
-        const limit = textLimitLine(held, agent.maxText || DEFAULT_MAX_TEXT)
+        const maxText = agent.maxText || DEFAULT_MAX_TEXT
+        const limit = textLimitLine(held, maxText)
         const framed = limit ? `${system}\n\n${limit}` : system
         const answer = await ask(
           connection(agent),
@@ -624,7 +625,9 @@ function createAgent({
           {
             timeoutMs: clampTimeout(timeoutMs),
             signal: controller.signal,
-            maxTokens: PLAN_MAX_TOKENS,
+            // Room for a text as long as its limit, beside the rest of the plan (B-331); the agent's own Longest
+            // answer, when set, is the one sent (providers.js).
+            maxTokens: Math.max(PLAN_MAX_TOKENS, maxText + 2048),
             tools: internetTools(agent.internet, searches),
             // Counted as each request comes back: a failure after a search keeps it counted (it was billed).
             onSearches: (n) => {
@@ -636,7 +639,15 @@ function createAgent({
             },
           }
         )
-        return {held, answer: String(answer || '').slice(0, MAX_PLAN_TEXT)}
+        // The limit the model was told goes back with the answer: the check uses the same one (B-331).
+        return {
+          held,
+          maxText,
+          answer: String(answer || '').slice(
+            0,
+            Math.max(MAX_PLAN_TEXT, maxText * 3 + 2000)
+          ),
+        }
       } catch (error) {
         log({
           agentId,

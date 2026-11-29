@@ -234,7 +234,7 @@ export async function runSocialAgent(agent, social, deps) {
   const pictures = loaded
     ? digest.pictures.map(({id, media}) => ({id, ...loaded.get(media)}))
     : []
-  const {answer} = await call('planSocial', {
+  const {answer, maxText} = await call('planSocial', {
     agentId: agent.id,
     input: digest.text,
     ...(pictures.length ? {pictures} : {}),
@@ -246,7 +246,8 @@ export async function runSocialAgent(agent, social, deps) {
     held,
     social.me,
     already,
-    agent.maxText || undefined
+    // The limit the model was told (B-331), not the one this run started with.
+    maxText || undefined
   )
   const log = (action, fields) =>
     call('didAction', {agentId: agent.id, action, ...fields})

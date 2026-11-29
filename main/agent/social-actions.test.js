@@ -270,7 +270,11 @@ describe('Social actions', () => {
     ])
     await expect(
       agent.handle('planSocial', {agentId: ID, input: 'Since your last run'})
-    ).resolves.toEqual({held: ['reply', 'tip'], answer: '{"actions": []}'})
+    ).resolves.toEqual({
+      held: ['reply', 'tip'],
+      maxText: 1000,
+      answer: '{"actions": []}',
+    })
     const [, system, parts] = ask.mock.calls[0]
     expect(system).toBe(
       `${socialSystem(['reply', 'tip'], 'Be kind.')}\n\n${textLimitLine(

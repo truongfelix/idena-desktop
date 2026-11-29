@@ -74,10 +74,10 @@ export function readPlan(
     const needsText = ['post', 'reply', 'message'].includes(action)
     if (needsText && !text) return drop('no text')
     // Its length named (B-331): the person sees by how much, and can raise the agent's limit.
-    if (needsText && text.length > maxText)
-      return drop(
-        `text too long (${text.length} characters, at most ${maxText})`
-      )
+    // Counted by characters as a person counts them (an emoji is one).
+    const {length} = Array.from(text)
+    if (needsText && length > maxText)
+      return drop(`text too long (${length} characters, at most ${maxText})`)
     if (needsText && text === LIKE) return drop('a like is not a text')
     if (action === 'post') {
       actions.push({action, label: '', item: null, text})
