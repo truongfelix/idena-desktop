@@ -181,7 +181,8 @@ export function calendarDue(schedule, now, lastRun) {
   if (at === null) return null
   const {missed, catchUpHours, since} = schedule.calendar
   // A time before the calendar was last set was never missed: picking a calendar or editing it runs nothing at once.
-  if (since && at < since) return null
+  // A stamp after now is a clock set back since: not read.
+  if (since && since <= now && at < since) return null
   const late = missed === 'skip' ? SKIP_GRACE_MS : catchUpHours * HOUR_MS
   if (now - at > late) return null
   if (typeof lastRun === 'number' && lastRun >= at && lastRun <= now)

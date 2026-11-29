@@ -37,15 +37,38 @@ const weekdayOf = (date) => {
 }
 
 /**
- * A calendar after the first day moved to `date`: a week's days follow it (a single day moves with it, other days
- * stay and its day is added), and an end date before it moves to it.
+ * The agent `a` with its calendar changed. A change of its run times (`movesRuns`) is stamped `now`: a time before
+ * it was never missed (calendar.js calendarDue). Another change (the end, a missed run) keeps the stamp, so a run
+ * due now still runs.
+ */
+export function withCalendar(a, change, movesRuns, now) {
+  return {
+    ...a,
+    schedule: {
+      ...a.schedule,
+      calendar: {
+        ...(a.schedule.calendar || newCalendar(now)),
+        ...change,
+        ...(movesRuns ? {since: now} : {}),
+      },
+    },
+  }
+}
+
+/** A date the date field gives once it is whole: a year of four digits from 1000 (while a year is typed, the field
+ * gives 0002-…, 0020-…). */
+export const wholeDate = (date) => /^[1-9]\d{3}-\d{2}-\d{2}$/u.test(date || '')
+
+/**
+ * A calendar after the first day moved to `date`: a week's days follow it (the old first day's weekday is replaced
+ * by the new one's, the other days stay), and an end date before it moves to it.
  */
 export function movedTo(calendar, date) {
   const day = weekdayOf(date)
-  const days =
-    calendar.days.length <= 1
-      ? [day]
-      : [...new Set([...calendar.days, day])].sort((a, b) => a - b)
+  const old = wholeDate(calendar.date) ? weekdayOf(calendar.date) : null
+  const days = [
+    ...new Set([...calendar.days.filter((one) => one !== old), day]),
+  ].sort((a, b) => a - b)
   return {
     date,
     days,
@@ -95,15 +118,26 @@ function NumberField({value, min, max, label, onSave, w = '80px'}) {
 }
 
 /** A date field saved when it changes to a whole date (the field gives '' while a part is missing). */
+/**
+ * A date field: what is typed stays in the field, a whole date is saved (`onSave` may refuse it), and on leaving
+ * the field it shows the saved date again.
+ */
 function DateField({value, label, onSave, min}) {
+  const [draft, setDraft] = React.useState(value)
+  React.useEffect(() => setDraft(value), [value])
   return (
     <Input
       type="date"
       w="180px"
       aria-label={label}
       min={min}
-      value={value}
-      onChange={(e) => e.target.value && onSave(e.target.value)}
+      value={draft}
+      onChange={(e) => {
+        const next = e.target.value
+        setDraft(next)
+        if (wholeDate(next) && next !== value) onSave(next)
+      }}
+      onBlur={() => setDraft(value)}
     />
   )
 }
@@ -140,19 +174,8 @@ function weekdayOfMonth(date, language, t) {
 export function CalendarFields({schedule, onChange}) {
   const {t, i18n} = useTranslation()
   const calendar = schedule.calendar || newCalendar()
-  const set = (change) =>
-    onChange((a) => ({
-      ...a,
-      schedule: {
-        ...a.schedule,
-        // Changed now: a time before this was never missed (calendar.js calendarDue).
-        calendar: {
-          ...(a.schedule.calendar || newCalendar()),
-          ...change,
-          since: Date.now(),
-        },
-      },
-    }))
+  const set = (change, movesRuns = false) =>
+    onChange((a) => withCalendar(a, change, movesRuns, Date.now()))
   const units = {
     hour: t('hours'),
     day: t('days'),
@@ -173,13 +196,13 @@ export function CalendarFields({schedule, onChange}) {
           <DateField
             value={calendar.date}
             label={t('First run on')}
-            onSave={(date) => set(movedTo(calendar, date))}
+            onSave={(date) => set(movedTo(calendar, date), true)}
           />
         </FormControlWithLabel>
         <FormControlWithLabel label={t('Repeats')} flex="1 1 200px">
           <Select
             value={calendar.unit}
-            onChange={(e) => set({unit: e.target.value})}
+            onChange={(e) => set({unit: e.target.value}, true)}
           >
             <option value="once">
               {t('Never: one run', {nsSeparator: '!!'})}
@@ -200,7 +223,7 @@ export function CalendarFields({schedule, onChange}) {
             min={1}
             max={999}
             label={t('Every')}
-            onSave={(every) => set({every})}
+            onSave={(every) => set({every}, true)}
           />
           <Text>{units[calendar.unit]}</Text>
         </Flex>
@@ -221,7 +244,7 @@ export function CalendarFields({schedule, onChange}) {
                 const days = on
                   ? [...calendar.days.filter((one) => one !== day), day]
                   : calendar.days.filter((one) => one !== day)
-                set({days: days.sort((a, b) => a - b)})
+                set({days: days.sort((a, b) => a - b)}, true)
               }}
             >
               {name}
@@ -234,7 +257,7 @@ export function CalendarFields({schedule, onChange}) {
         <FormControlWithLabel label={t('Which day')} maxW="sm">
           <Select
             value={calendar.monthBy}
-            onChange={(e) => set({monthBy: e.target.value})}
+            onChange={(e) => set({monthBy: e.target.value}, true)}
           >
             <option value="date">
               {t('On day {{day}} (the last day of a shorter month)', {
@@ -256,7 +279,8 @@ export function CalendarFields({schedule, onChange}) {
               onChange={(e) => {
                 const end = e.target.value
                 set(
-                  end === 'date' && !calendar.endDate
+                  end === 'date' &&
+                    (!calendar.endDate || calendar.endDate < calendar.date)
                     ? {end, endDate: calendar.date}
                     : {end}
                 )

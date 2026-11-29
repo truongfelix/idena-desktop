@@ -227,9 +227,15 @@ export function ScheduleSection({agent, onChange}) {
                     // Set now: a time of the calendar before this was never missed (calendar.js calendarDue).
                     ...(kind === 'calendar'
                       ? {
+                          // Its settings kept; a missing first day is today.
                           calendar: a.schedule.calendar?.date
                             ? {...a.schedule.calendar, since: Date.now()}
-                            : newCalendar(),
+                            : {
+                                ...newCalendar(),
+                                ...a.schedule.calendar,
+                                date: newCalendar().date,
+                                since: Date.now(),
+                              },
                         }
                       : {}),
                   },

@@ -1,6 +1,13 @@
 import React from 'react'
 import {renderToStaticMarkup} from 'react-dom/server'
-import {CalendarFields, dateText, movedTo, newCalendar} from './calendar-fields'
+import {
+  CalendarFields,
+  dateText,
+  movedTo,
+  newCalendar,
+  wholeDate,
+  withCalendar,
+} from './calendar-fields'
 
 const schedule = (calendar) => ({
   kind: 'calendar',
@@ -35,15 +42,45 @@ describe("an agent's calendar fields (B-328)", () => {
       date: '2026-12-04',
       days: [5],
     })
-    expect(movedTo({...sunday, days: [1, 3]}, '2026-12-04').days).toEqual([
-      1, 3, 5,
-    ])
+    // Monday and Wednesday from Monday 2026-11-30, moved to a Friday: Wednesday and Friday.
+    expect(
+      movedTo({...sunday, date: '2026-11-30', days: [1, 3]}, '2026-12-04').days
+    ).toEqual([3, 5])
+    // The old first day's weekday not among its days: the days stay, the new one is added.
+    expect(
+      movedTo({...sunday, date: '2026-11-29', days: [1, 3]}, '2026-12-04').days
+    ).toEqual([1, 3, 5])
     expect(
       movedTo({...sunday, endDate: '2026-12-01'}, '2026-12-04').endDate
     ).toBe('2026-12-04')
     expect(
       movedTo({...sunday, endDate: '2026-12-31'}, '2026-12-04')
     ).not.toHaveProperty('endDate')
+  })
+
+  test('a date is saved only once whole: a year typed digit by digit gives 0002-…, 0020-… first', () => {
+    expect(wholeDate('2026-12-04')).toBe(true)
+    ;['0002-12-04', '0020-12-04', '0202-12-04', '', undefined].forEach((date) =>
+      expect(wholeDate(date)).toBe(false)
+    )
+  })
+
+  test('a change of its run times is stamped; a change of its end or its missed runs keeps the stamp', () => {
+    const agent = {
+      schedule: {
+        kind: 'calendar',
+        time: '09:00',
+        calendar: {
+          ...newCalendar(1000),
+        },
+      },
+    }
+    expect(
+      withCalendar(agent, {every: 2}, true, 5000).schedule.calendar
+    ).toMatchObject({every: 2, since: 5000})
+    expect(
+      withCalendar(agent, {catchUpHours: 48}, false, 5000).schedule.calendar
+    ).toMatchObject({catchUpHours: 48, since: 1000})
   })
 
   test("a week's last checked day cannot be unchecked; no first day says so", () => {

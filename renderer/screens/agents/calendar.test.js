@@ -239,6 +239,11 @@ describe('a calendar run due, missed or skipped (B-328)', () => {
     expect(calendarDue(set, at(2026, 12, 11, 9), null)).toBe(
       at(2026, 12, 11, 9)
     )
+    // A stamp after now (the clock set back since): not read.
+    const ahead = schedule({since: at(2026, 12, 20)}, '09:00')
+    expect(calendarDue(ahead, at(2026, 12, 11, 9, 30), null)).toBe(
+      at(2026, 12, 11, 9)
+    )
     // Set before its time: due at its time.
     const early = schedule({since: at(2026, 12, 4, 8)}, '09:00')
     expect(calendarDue(early, at(2026, 12, 4, 9), null)).toBe(

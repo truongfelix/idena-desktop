@@ -120,6 +120,23 @@ describe('an agent as a file', () => {
     expect(unset).not.toHaveProperty('effort')
   })
 
+  test("a calendar travels with the agent; its stamp is the import's (B-328)", () => {
+    const calendar = {date: '2026-12-04', unit: 'week', days: [5], since: 1000}
+    const text = exportAgent({
+      ...joke(),
+      schedule: {kind: 'calendar', time: '18:00', calendar},
+      reportThresholds: {},
+    })
+    const before = Date.now()
+    const {schedule} = readAgentFile(text).agent
+    expect(schedule).toMatchObject({
+      kind: 'calendar',
+      time: '18:00',
+      calendar: {date: '2026-12-04', unit: 'week', days: [5]},
+    })
+    expect(schedule.calendar.since).toBeGreaterThanOrEqual(before)
+  })
+
   test("an address that is not the service's default stays out (it may hold a secret)", () => {
     const text = exportAgent({
       ...joke(),

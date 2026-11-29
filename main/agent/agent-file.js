@@ -75,8 +75,14 @@ function readAgentFile(text, agents = []) {
   }
   if (!value || value.format !== FORMAT || value.v !== VERSION)
     throw new Error('not an agent file')
+  const {schedule} = value
   const read = normalizeAgent({
     ...value,
+    // A calendar's stamp is the import's (B-328): its runs before the import were never missed here.
+    schedule:
+      schedule && schedule.calendar && typeof schedule.calendar === 'object'
+        ? {...schedule, calendar: {...schedule.calendar, since: Date.now()}}
+        : schedule,
     id: undefined,
     enabled: false,
     appParts: undefined,
