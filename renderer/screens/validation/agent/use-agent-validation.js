@@ -27,6 +27,7 @@ import {
   RETRY_SUBMIT_MS,
   SUBMIT_GUARD_MS,
   autopilotPlan,
+  inFlight,
   isSettled,
   nextWakeAt,
 } from './autopilot'
@@ -412,7 +413,13 @@ export function useAgentValidation({
       hasBest,
       // Every flip it can still ask was asked, late reports included (the same as Autopilot's submit waits for).
       settled: isSettled(flips, asked.current, {
-        asking: asking || lateAsking || latePending,
+        asking:
+          inFlight({
+            asking,
+            askingNow: askingNow.current,
+            lateAsking,
+            lateNow: lateNow.current,
+          }) || latePending,
         outOfTime,
       }),
     }).forEach((event) => {
@@ -467,8 +474,12 @@ export function useAgentValidation({
       // A late report in flight, or one to ask, holds the submit too (B-257).
       settled: isSettled(flips, asked.current, {
         asking:
-          asking ||
-          lateAsking ||
+          inFlight({
+            asking,
+            askingNow: askingNow.current,
+            lateAsking,
+            lateNow: lateNow.current,
+          }) ||
           flips.some(
             (one) =>
               picks[one.hash]?.reportLater &&
