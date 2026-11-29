@@ -110,55 +110,19 @@ function NumberField({value, min, max, label, onSave, w = '80px'}) {
   )
 }
 
-/** How long after its last change a date field saves (a date typed part by part is saved once it is all typed). */
-const DATE_SAVE_MS = 1200
-
 /**
- * When a date field saves: `save` now (on leaving the field), `changed` DATE_SAVE_MS after the last change, `flush`
- * only when a change waits. `read()` gives {draft, value, onSave}; a draft not whole, or refused (`onSave` returns
- * false), is put back with `reset(value)`.
- */
-export function dateSaver(read, reset, delay = DATE_SAVE_MS) {
-  let timer = null
-  const save = () => {
-    clearTimeout(timer)
-    timer = null
-    const {draft, value, onSave} = read()
-    if (draft === value) return
-    if (!wholeDate(draft) || onSave(draft) === false) reset(value)
-  }
-  return {
-    save,
-    changed() {
-      clearTimeout(timer)
-      timer = setTimeout(save, delay)
-    },
-    flush() {
-      if (timer) save()
-    },
-  }
-}
-
-/**
- * A date field saved when it loses the focus (Enter leaves it), DATE_SAVE_MS after its last change (a date picked
- * in its calendar keeps the focus in the field), or when the page is left. The dates it gives while a part is typed
- * (0002-…, a month on its first digit) are not saved while the typing goes on. Only a whole date is; `onSave`
- * returns false to refuse it, and the field then shows the saved date again.
+ * A date field saved when it loses the focus (Enter leaves it), as a number field: the dates it gives while a part
+ * is typed (0002-…, a month on its first digit) are never saved. Only a whole date is; `onSave` returns false to
+ * refuse it, and the field then shows the saved date again. A date picked in its calendar is saved when the person
+ * goes on (a click elsewhere leaves the field).
  */
 function DateField({value, label, onSave, min}) {
   const [draft, setDraft] = React.useState(value)
   React.useEffect(() => setDraft(value), [value])
-  // Read by the timer and on leaving the page, which run after this render.
-  const latest = React.useRef({draft, value, onSave})
-  latest.current = {draft, value, onSave}
-  const [saver] = React.useState(() =>
-    dateSaver(
-      () => latest.current,
-      (saved) => setDraft(saved)
-    )
-  )
-  // Leaving the page with a date not saved yet saves it.
-  React.useEffect(() => () => saver.flush(), [saver])
+  const save = () => {
+    if (draft === value) return
+    if (!wholeDate(draft) || onSave(draft) === false) setDraft(value)
+  }
   return (
     <Input
       type="date"
@@ -166,11 +130,8 @@ function DateField({value, label, onSave, min}) {
       aria-label={label}
       min={min}
       value={draft}
-      onChange={(e) => {
-        setDraft(e.target.value)
-        saver.changed()
-      }}
-      onBlur={saver.save}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={save}
       // Enter leaves the field, whose blur saves: one save, not two.
       onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
     />

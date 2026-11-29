@@ -108,6 +108,30 @@ describe('the Agents section commands', () => {
     })
   })
 
+  test('turned on, an agent on a calendar skips a run it missed while off; a save while on keeps its stamp (B-328)', async () => {
+    const calendar = {date: '2026-12-04', unit: 'week', days: [5], since: 1000}
+    const off = {
+      id: 'cccccccccccccccc',
+      name: 'Weekly',
+      enabled: false,
+      schedule: {kind: 'calendar', time: '18:00', calendar},
+    }
+    const agent = start([{id: 'aaaaaaaaaaaaaaaa', ...validation}, off])
+    const before = Date.now()
+    const on = await agent.handle('saveAgent', {...off, enabled: true})
+    const {since} = on.agents[1].schedule.calendar
+    expect(since).toBeGreaterThanOrEqual(before)
+    const again = await agent.handle('saveAgent', {
+      ...on.agents[1],
+      name: 'Weekly cinema',
+      schedule: {
+        ...on.agents[1].schedule,
+        calendar: {...on.agents[1].schedule.calendar, since: 1000},
+      },
+    })
+    expect(again.agents[1].schedule.calendar.since).toBe(1000)
+  })
+
   test("an id sent for a new agent is not used: a new agent never takes another one's place", async () => {
     const agent = start([{id: 'aaaaaaaaaaaaaaaa', ...validation}])
     await expect(

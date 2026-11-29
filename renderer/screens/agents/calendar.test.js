@@ -250,6 +250,12 @@ describe('a calendar run due, missed or skipped (B-328)', () => {
     expect(calendarDue(ahead, at(2026, 12, 11, 9, 30), null)).toBe(
       at(2026, 12, 11, 9)
     )
+    // Just under 5 minutes ahead it holds; just over, it is a clock set back and not read.
+    const edge = at(2026, 12, 4, 15)
+    const under = schedule({since: edge + 5 * 60 * 1000 - 1000}, '09:00')
+    expect(calendarDue(under, edge, null)).toBeNull()
+    const over = schedule({since: edge + 5 * 60 * 1000 + 1000}, '09:00')
+    expect(calendarDue(over, edge, null)).toBe(at(2026, 12, 4, 9))
     // A few seconds ahead (the clock moved back a little): it holds.
     const close = schedule({since: at(2026, 12, 4, 15, 0) + 2000}, '09:00')
     expect(calendarDue(close, at(2026, 12, 4, 15), null)).toBeNull()
