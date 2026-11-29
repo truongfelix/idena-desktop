@@ -595,8 +595,8 @@ function createAgent({
             listed.open.length === 1 ? 'page' : 'pages'
           } to open not opened: ${noSearch}`,
         })
-      // Outside its sites: named whether tools go or not.
-      if (listed.outside.length)
+      // Outside its sites: named whether tools go or not (not on a service without the tools: its list is hidden then).
+      if (listed.outside.length && noSearch !== 'only with the Anthropic API')
         log({
           agentId,
           action: 'webSearch',

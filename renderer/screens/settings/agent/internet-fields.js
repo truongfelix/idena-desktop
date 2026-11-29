@@ -51,7 +51,8 @@ function WholeInput({value, onSave, min, ...props}) {
 function SitesInput({value, onSave}) {
   const shown = (value || []).join('\n')
   const [draft, setDraft] = React.useState(shown)
-  React.useEffect(() => setDraft(shown), [shown])
+  // Each time the saved list comes back (a new array), also unchanged: a line the app did not keep goes.
+  React.useEffect(() => setDraft(shown), [value]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Textarea
       value={draft}
@@ -73,7 +74,8 @@ function SitesInput({value, onSave}) {
 function PagesInput({value, onSave}) {
   const shown = (value || []).join('\n')
   const [draft, setDraft] = React.useState(shown)
-  React.useEffect(() => setDraft(shown), [shown])
+  // Each time the saved list comes back (a new array), also unchanged: a line the app did not keep goes.
+  React.useEffect(() => setDraft(shown), [value]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Textarea
       value={draft}
@@ -85,8 +87,6 @@ function PagesInput({value, onSave}) {
           .split(/\s+/u)
           .map((page) => page.trim())
           .filter(Boolean)
-        // Nothing new: a link the app does not keep (not https, an 11th one) goes from the field. A change shows as
-        // saved once it comes back.
         if (list.join('\n') === shown) setDraft(shown)
         else onSave(list)
       }}
@@ -171,7 +171,7 @@ export function InternetFields({settings, onChange}) {
                 />
                 <Text color="muted" fontSize="sm">
                   {t(
-                    'One https link per line, at most 10. They are sent with each run\'s question, under "Pages to open in this run with web fetch", and the agent opens them there (a link written only in its Instructions cannot be opened). A link outside its sites is not sent, and Activity names it. They are opened only while the agent may search (on the Anthropic API, its searches a day not reached).',
+                    'One https link per line, at most 10. They are sent with each run\'s question, under "Pages to open in this run with web fetch", and the agent opens them there (a link written only in its Instructions cannot be opened). A link outside its sites is not sent, and Activity names it. They are opened only while the agent may search (its searches a day not reached, a site allowed).',
                     {nsSeparator: '!!'}
                   )}
                 </Text>

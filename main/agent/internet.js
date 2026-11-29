@@ -48,6 +48,8 @@ function normalizePage(value) {
     return null
   }
   if (url.protocol !== 'https:' || url.username || url.password) return null
+  // An encoded slash could pass for a "/" of a site's path, or not, depending on the server: refused.
+  if (/%2f|%5c/iu.test(url.pathname)) return null
   if (!normalizeSite(url.hostname)) return null
   url.hash = ''
   return url.toString()
@@ -60,15 +62,14 @@ function onSite(page, site) {
   const host = url.hostname.toLowerCase()
   const slash = site.indexOf('/')
   const siteHost = slash < 0 ? site : site.slice(0, slash)
-  const sitePath = slash < 0 ? '' : site.slice(slash)
+  // Encoded as a link's path is ("/café" -> "/caf%C3%A9"), so a site typed or copied matches the same pages.
+  const sitePath =
+    slash < 0 ? '' : new URL(`https://${siteHost}${site.slice(slash)}`).pathname
   const hostOk = host === siteHost || host.endsWith(`.${siteHost}`)
-  // Compared as the link writes it (percent-encoded): a site with accents is written so too, never decoded here (a
-  // decoded "%2F" would pass for a "/" of the site's path).
+  // Both sides percent-encoded the same way, never decoded (a link holding an encoded slash is refused).
   const path = url.pathname.replace(/\/+$/u, '')
-  return (
-    hostOk &&
-    (!sitePath || path === sitePath || path.startsWith(`${sitePath}/`))
-  )
+  const prefix = sitePath.replace(/\/+$/u, '')
+  return hostOk && (!prefix || path === prefix || path.startsWith(`${prefix}/`))
 }
 
 /**
