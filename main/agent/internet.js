@@ -48,41 +48,36 @@ function normalizePage(value) {
     return null
   }
   if (url.protocol !== 'https:' || url.username || url.password) return null
-  // An encoded slash could pass for a "/" of a site's path, or not, depending on the server: refused.
-  if (/%2f|%5c/iu.test(url.pathname)) return null
   if (!normalizeSite(url.hostname)) return null
   url.hash = ''
   return url.toString()
 }
 
-/** Whether the page `page` (a link kept by normalizePage) is on the site `site` ("example.com", "example.com/blog"):
- * its host or one under it, and within the site's path. */
-function onSite(page, site) {
-  const url = new URL(page)
-  const host = url.hostname.toLowerCase()
+/**
+ * Whether the page `page` (a link kept by normalizePage) is on the host of the site `site` ("example.com",
+ * "example.com/blog"), or a host under it. Only the host: a site's path is checked by the API's own filter, which
+ * gets the same list with each request (a second check of paths here would disagree with it on encodings).
+ */
+function onHost(page, site) {
+  const host = new URL(page).hostname.toLowerCase()
   const slash = site.indexOf('/')
   const siteHost = slash < 0 ? site : site.slice(0, slash)
-  // Encoded as a link's path is ("/café" -> "/caf%C3%A9"), so a site typed or copied matches the same pages.
-  const sitePath =
-    slash < 0 ? '' : new URL(`https://${siteHost}${site.slice(slash)}`).pathname
-  const hostOk = host === siteHost || host.endsWith(`.${siteHost}`)
-  // Both sides percent-encoded the same way, never decoded (a link holding an encoded slash is refused).
-  const path = url.pathname.replace(/\/+$/u, '')
-  const prefix = sitePath.replace(/\/+$/u, '')
-  return hostOk && (!prefix || path === prefix || path.startsWith(`${prefix}/`))
+  return host === siteHost || host.endsWith(`.${siteHost}`)
 }
 
 /**
- * The pages the agent opens at each run (B-330), only with Search and pages: `open` those its sites allow, `outside`
- * those they do not (named in Activity, never sent).
+ * The pages the agent opens at each run (B-330), only with Search and pages: `open` those on a host its sites allow,
+ * `outside` those on a host they do not (named in Activity, never sent).
  */
 function pagesToOpen(internet) {
   const value = normalizeInternet(internet)
   if (value.mode !== 'pages') return {open: [], outside: []}
+  // Only these sites: its host listed. Every site but these: its whole host blocked (a blocked path is left to the
+  // API's filter).
   const allowed = (page) =>
     value.sites === 'allow'
-      ? value.list.some((site) => onSite(page, site))
-      : !value.list.some((site) => onSite(page, site))
+      ? value.list.some((site) => onHost(page, site))
+      : !value.list.some((site) => !site.includes('/') && onHost(page, site))
   return {
     open: value.pages.filter(allowed),
     outside: value.pages.filter((page) => !allowed(page)),

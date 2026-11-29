@@ -56,7 +56,7 @@ describe('the pages to open, as saved (B-330)', () => {
     expect(pagesToOpen({mode: 'pages', pages: [NUMBERS]}).open).toEqual([
       NUMBERS,
     ])
-    // Only these sites: a subdomain counts, a path must be inside the site's.
+    // Only these sites: its host listed (a subdomain counts); a site's path is left to the API's filter.
     const only = {
       mode: 'pages',
       sites: 'allow',
@@ -69,10 +69,10 @@ describe('the pages to open, as saved (B-330)', () => {
       ],
     }
     expect(pagesToOpen(only)).toEqual({
-      open: [NUMBERS, NETFLIX],
-      outside: ['https://www.netflix.com/browse', 'https://x.org/'],
+      open: [NUMBERS, NETFLIX, 'https://www.netflix.com/browse'],
+      outside: ['https://x.org/'],
     })
-    // Every site but these.
+    // Every site but these: a whole host blocked; a blocked path left to the API's filter.
     expect(
       pagesToOpen({
         mode: 'pages',
@@ -81,38 +81,18 @@ describe('the pages to open, as saved (B-330)', () => {
         pages: [NUMBERS, NETFLIX],
       })
     ).toEqual({open: [NUMBERS], outside: [NETFLIX]})
-    // A link holding an encoded slash is refused outright, in both modes.
-    expect(normalizePage('https://example.com/blog%2F..%2Fprivate')).toBeNull()
-    expect(normalizePage('https://example.com/private%5cdoc')).toBeNull()
-    // A path with accents: typed or copied, the site matches; blocked the same way.
-    ;['example.fr/café', 'example.fr/caf%C3%A9'].forEach((site) => {
-      const page = 'https://example.fr/café/menu'
-      expect(
-        pagesToOpen({
-          mode: 'pages',
-          sites: 'allow',
-          list: [site],
-          pages: [page],
-        }).open
-      ).toEqual(['https://example.fr/caf%C3%A9/menu'])
-      expect(
-        pagesToOpen({
-          mode: 'pages',
-          sites: 'block',
-          list: [site],
-          pages: [page],
-        }).open
-      ).toEqual([])
-    })
-    // A site "netflix.com/tudum" does not take "netflix.com/tudumx".
     expect(
       pagesToOpen({
         mode: 'pages',
-        sites: 'allow',
+        sites: 'block',
         list: ['netflix.com/tudum'],
-        pages: ['https://netflix.com/tudumx'],
+        pages: [NETFLIX],
       }).open
-    ).toEqual([])
+    ).toEqual([NETFLIX])
+    // A link with an encoded slash or accents is kept as it is.
+    expect(normalizePage('https://example.com/a%2Fb')).toBe(
+      'https://example.com/a%2Fb'
+    )
   })
 
   test('web fetch may open its pages besides the ones it finds; the system text points to the list', () => {

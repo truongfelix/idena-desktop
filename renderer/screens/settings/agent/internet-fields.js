@@ -51,8 +51,7 @@ function WholeInput({value, onSave, min, ...props}) {
 function SitesInput({value, onSave}) {
   const shown = (value || []).join('\n')
   const [draft, setDraft] = React.useState(shown)
-  // Each time the saved list comes back (a new array), also unchanged: a line the app did not keep goes.
-  React.useEffect(() => setDraft(shown), [value]) // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => setDraft(shown), [shown])
   return (
     <Textarea
       value={draft}
@@ -74,8 +73,7 @@ function SitesInput({value, onSave}) {
 function PagesInput({value, onSave}) {
   const shown = (value || []).join('\n')
   const [draft, setDraft] = React.useState(shown)
-  // Each time the saved list comes back (a new array), also unchanged: a line the app did not keep goes.
-  React.useEffect(() => setDraft(shown), [value]) // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => setDraft(shown), [shown])
   return (
     <Textarea
       value={draft}
@@ -83,12 +81,13 @@ function PagesInput({value, onSave}) {
       placeholder="https://example.com/this-week"
       onChange={(e) => setDraft(e.target.value)}
       onBlur={() => {
+        // Only https links are kept (the app keeps no other): the field shows what is sent to be saved.
         const list = draft
           .split(/\s+/u)
           .map((page) => page.trim())
-          .filter(Boolean)
-        if (list.join('\n') === shown) setDraft(shown)
-        else onSave(list)
+          .filter((page) => /^https:\/\/\S+$/iu.test(page))
+        setDraft(list.join('\n'))
+        if (list.join('\n') !== shown) onSave(list)
       }}
     />
   )
