@@ -36,13 +36,20 @@ const weekdayOf = (date) => {
   return new Date(year, month - 1, day).getDay()
 }
 
-/** The agent `a` with its calendar changed (stamped by the schedule's section: calendar.js stamped). */
+/**
+ * The agent `a` with its calendar changed (stamped by the schedule's section: calendar.js stamped). `change` is the
+ * fields, or a function of the calendar as saved then (a change still queued is not undone).
+ */
 export function withCalendar(a, change, now) {
+  const calendar = a.schedule.calendar || newCalendar(now)
   return {
     ...a,
     schedule: {
       ...a.schedule,
-      calendar: {...(a.schedule.calendar || newCalendar(now)), ...change},
+      calendar: {
+        ...calendar,
+        ...(typeof change === 'function' ? change(calendar) : change),
+      },
     },
   }
 }
@@ -123,6 +130,19 @@ function DateField({value, label, onSave, min}) {
     if (draft === value) return
     if (!wholeDate(draft) || onSave(draft) === false) setDraft(value)
   }
+  // The page left while the field holds a picked date (no blur comes then): saved as it goes.
+  const latest = React.useRef(null)
+  React.useEffect(() => {
+    latest.current = {draft, value, onSave}
+  })
+  React.useEffect(
+    () => () => {
+      const last = latest.current
+      if (last && last.draft !== last.value && wholeDate(last.draft))
+        last.onSave(last.draft)
+    },
+    []
+  )
   return (
     <Input
       type="date"
@@ -191,7 +211,7 @@ export function CalendarFields({schedule, onChange}) {
           <DateField
             value={calendar.date}
             label={t('First run on')}
-            onSave={(date) => set(movedTo(calendar, date))}
+            onSave={(date) => set((saved) => movedTo(saved, date))}
           />
         </FormControlWithLabel>
         <FormControlWithLabel label={t('Repeats')} flex="1 1 200px">

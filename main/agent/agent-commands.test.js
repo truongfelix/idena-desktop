@@ -132,6 +132,26 @@ describe('the Agents section commands', () => {
     expect(again.agents[1].schedule.calendar.since).toBe(1000)
   })
 
+  test('resumed after a pause, an agent on a calendar skips a run missed during it (B-328)', async () => {
+    const calendar = {date: '2026-12-04', unit: 'week', days: [5], since: 1000}
+    const weekly = {
+      id: 'dddddddddddddddd',
+      name: 'Weekly',
+      enabled: true,
+      schedule: {kind: 'calendar', time: '18:00', calendar},
+    }
+    const agent = start([{id: 'aaaaaaaaaaaaaaaa', ...validation}, weekly])
+    const paused = await agent.handle('setPaused', {paused: true})
+    expect(paused.agents[1].schedule.calendar.since).toBe(1000)
+    const before = Date.now()
+    const resumed = await agent.handle('setPaused', {paused: false})
+    expect(resumed.agents[1].schedule.calendar.since).toBeGreaterThanOrEqual(
+      before
+    )
+    // The other agents as they were.
+    expect(resumed.agents[0]).not.toHaveProperty('schedule.calendar')
+  })
+
   test("an id sent for a new agent is not used: a new agent never takes another one's place", async () => {
     const agent = start([{id: 'aaaaaaaaaaaaaaaa', ...validation}])
     await expect(

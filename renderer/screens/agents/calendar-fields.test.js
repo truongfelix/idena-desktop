@@ -65,6 +65,21 @@ describe("an agent's calendar fields (B-328)", () => {
     )
   })
 
+  test('a change given as a function reads the calendar as saved then', () => {
+    const agent = {
+      schedule: {
+        kind: 'calendar',
+        time: '09:00',
+        calendar: {...newCalendar(1000), date: '2026-11-30', days: [1, 3]},
+      },
+    }
+    // Wednesday ticked meanwhile: moving the first day from Monday to Friday keeps it.
+    expect(
+      withCalendar(agent, (saved) => movedTo(saved, '2026-12-04'), 5000)
+        .schedule.calendar.days
+    ).toEqual([3, 5])
+  })
+
   test('a change merges into the calendar, a new one when it had none', () => {
     const agent = {
       schedule: {kind: 'calendar', time: '09:00', calendar: newCalendar(1000)},
