@@ -26,7 +26,7 @@ import {
 } from './catalog'
 
 // An agent as a file (B-243, "like skills"): Export saves one agent (never its key); Import an agent shows what a
-// file holds and what it asks for, then adds it off, each action Off, for the person to turn on.
+// file holds, then adds it off, its actions as the file sets them (B-333), for the person to turn on.
 
 // The main process takes at most 200,000 characters (main/agent/agent-file.js); a character is up to 4 bytes.
 const MAX_IMPORT_BYTES = 800000
@@ -42,16 +42,16 @@ export async function saveAgentFile(agentId) {
   setTimeout(() => URL.revokeObjectURL(url), 60000)
 }
 
-/** What an asked action says: its level, and its limit when it has one. */
-function askedLine(row, t) {
-  const level = levelLabel(row.level, t)
-  return row.limit === null || row.limit === undefined
-    ? level
-    : t('{{level}}, limit {{limit}}', {level, limit: row.limit})
+/** What an action holds besides its level (the badge shows the level): its limit, or nothing; a tip's in iDNA a day. */
+function askedLine(name, row, t) {
+  if (row.limit === null || row.limit === undefined) return ''
+  return name === 'tip'
+    ? t('Limit {{limit}} iDNA a day', {limit: row.limit})
+    : t('Limit {{limit}}', {limit: row.limit})
 }
 
 function ImportDialog({preview, onCancel, onAdd, isAdding, error}) {
-  const {t} = useTranslation()
+  const {t, i18n} = useTranslation()
   const [showInstructions, setShowInstructions] = React.useState(false)
   const {agent, asked, dropped, addressLeft, hasKey, askedInternet} = preview
   const fact = (label, value) => (
@@ -93,22 +93,11 @@ function ImportDialog({preview, onCancel, onAdd, isAdding, error}) {
                 {agent.instructions || t('None')}
               </Box>
             )}
-            {fact(t('Runs'), runsLine(agent, t))}
+            {fact(t('Runs'), runsLine(agent, t, i18n.language))}
             {fact(
               t('Budget'),
-              // The file's own levels: the agent comes in with each action Off.
-              budgetLine(
-                {
-                  ...agent,
-                  actions: Object.fromEntries(
-                    Object.entries(agent.actions).map(([name, row]) => [
-                      name,
-                      {...row, level: (asked[name] || row).level},
-                    ])
-                  ),
-                },
-                t
-              )
+              // The file's own levels, as the agent comes in (B-333).
+              budgetLine(agent, t)
             )}
             {fact(t('Model'), connectionLine(agent, t))}
           </Stack>
@@ -132,10 +121,11 @@ function ImportDialog({preview, onCancel, onAdd, isAdding, error}) {
                 )}
           </Text>
           <Stack spacing={1}>
-            <Text fontWeight={600}>{t('It asks for these actions')}</Text>
+            <Text fontWeight={600}>{t('Its actions')}</Text>
             <Text fontSize="sm" color="muted">
               {t(
-                'All start Off. Turn each one on yourself, on the agent page, once you have read its instructions.'
+                'Each comes in as the file sets it. The agent itself comes in off: turn it on, on its page, once you have read its instructions and its actions.',
+                {nsSeparator: '!!'}
               )}
             </Text>
             {Object.keys(asked).length === 0 && (
@@ -148,10 +138,7 @@ function ImportDialog({preview, onCancel, onAdd, isAdding, error}) {
                   <Box>
                     <Text>{actionName(name, t)}</Text>
                     <Text fontSize="sm" color="muted">
-                      {t('Asked for: {{what}}', {
-                        what: askedLine(row, t),
-                        nsSeparator: '!!',
-                      })}
+                      {askedLine(name, row, t)}
                     </Text>
                   </Box>
                   <Text
@@ -164,7 +151,7 @@ function ImportDialog({preview, onCancel, onAdd, isAdding, error}) {
                     px={2}
                     py={1}
                   >
-                    {t('Off')}
+                    {levelLabel(row.level, t)}
                   </Text>
                 </Flex>
               </React.Fragment>
@@ -185,19 +172,35 @@ function ImportDialog({preview, onCancel, onAdd, isAdding, error}) {
           </Stack>
           {askedInternet && (
             <Stack spacing={1}>
-              <Text fontWeight={600}>{t('It asks for the internet')}</Text>
+              <Text fontWeight={600}>{t('Its internet')}</Text>
               <Text fontSize="sm" color="muted">
-                {t(
-                  'Asked for: {{what}}. It starts Off: turn it on yourself in its Connection, on the agent page.',
-                  {
-                    what:
-                      askedInternet === 'pages'
-                        ? t('Search the web and open pages')
-                        : t('Search the web'),
-                    nsSeparator: '!!',
-                  }
-                )}
+                {askedInternet === 'pages'
+                  ? t('Search the web and open pages')
+                  : t('Search the web')}
               </Text>
+              {agent.internet.list.length > 0 && (
+                <Text fontSize="sm" color="muted">
+                  {agent.internet.sites === 'allow'
+                    ? t('Only these sites: {{sites}}', {
+                        sites: agent.internet.list.join(', '),
+                        nsSeparator: '!!',
+                      })
+                    : t('Every site but these: {{sites}}', {
+                        sites: agent.internet.list.join(', '),
+                        nsSeparator: '!!',
+                      })}
+                </Text>
+              )}
+              {askedInternet === 'pages' && agent.internet.pages.length > 0 && (
+                <Box fontSize="sm" color="muted">
+                  <Text>{t('Pages it opens at each run')}</Text>
+                  {agent.internet.pages.map((page) => (
+                    <Text key={page} wordBreak="break-all">
+                      {page}
+                    </Text>
+                  ))}
+                </Box>
+              )}
             </Stack>
           )}
           {error && <ErrorAlert>{error}</ErrorAlert>}

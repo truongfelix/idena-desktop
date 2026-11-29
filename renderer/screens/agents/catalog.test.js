@@ -76,6 +76,33 @@ describe('the Agents section lines', () => {
     expect(runsLine(agent({schedule: {kind: 'validation'}}), t)).toBe(
       'At each validation'
     )
+    // On a calendar (B-328): its next run, or none left.
+    const calendar = (more) => ({
+      kind: 'calendar',
+      time: '18:00',
+      calendar: {
+        date: '2099-01-02',
+        unit: 'week',
+        every: 1,
+        days: [],
+        end: 'never',
+        missed: 'catchUp',
+        catchUpHours: 24,
+        ...more,
+      },
+    })
+    expect(runsLine(agent({schedule: calendar({})}), t)).toMatch(
+      /^On a calendar, next run .*2099/u
+    )
+    expect(
+      runsLine(
+        agent({schedule: calendar({date: '2020-01-03', unit: 'once'})}),
+        t
+      )
+    ).toBe('On a calendar, no run left')
+    expect(runsLine(agent({schedule: calendar({date: ''})}), t)).toBe(
+      'On a calendar, no first day set'
+    )
     expect(budgetLine(agent(), t)).toBe('Spends no iDNA')
     expect(
       budgetLine(

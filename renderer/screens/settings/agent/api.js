@@ -112,7 +112,7 @@ export const exportAgentFile = (agentId) =>
   queue(() => agent('exportAgent', {agentId}))
 /** What an agent file holds, as it would be added: {agent, asked, dropped, hasKey}. */
 export const previewAgentFile = (text) => agent('previewAgent', {text})
-/** Adds the agent a file holds, off and each action Off; resolves with `savedId`. */
+/** Adds the agent a file holds, off, its actions as the file sets them (B-333); resolves with `savedId`. */
 export const importAgentFile = (text) =>
   writeAgents(() => agent('importAgent', {text}))
 export const agentActivity = (agentId) =>

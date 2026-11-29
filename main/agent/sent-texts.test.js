@@ -13,7 +13,12 @@ const {
 const {defaultParts} = require('./app-texts')
 const {checkFlip, flipQuestion} = require('./flips')
 const {storyQuestion} = require('./stories')
-const {ACTION_LINES, SOCIAL_ACTIONS, socialSystem} = require('./social')
+const {
+  ACTION_LINES,
+  SOCIAL_ACTIONS,
+  socialSystem,
+  textLimitLine,
+} = require('./social')
 const {buildImageRequest} = require('./providers')
 
 // B-285 (ruling Q-66): the words the app writes around the data of each question, each a text an agent may change.
@@ -324,10 +329,10 @@ describe('what is sent', () => {
       'No keywords: leave "keywords" null and "reasons" empty.|LEFT order, pictures 1 to 4:|RIGHT order, pictures 1 to 4:|Your JSON answer:'
     )
     expect(sent.social).toBe(
-      socialSystem(['reply', 'tip'], 'Be kind.').replace(
+      `${socialSystem(['reply', 'tip'], 'Be kind.').replace(
         ACTION_LINES.reply,
         '{"do": "reply", "to": "p1", "text": "..."}: answer it.'
-      )
+      )}\n\n${textLimitLine(['reply', 'tip'], 1000)}`
     )
     expect(sent.social).toContain(`- ${ACTION_LINES.tip}`)
   })

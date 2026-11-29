@@ -3,7 +3,7 @@ import os from 'os'
 import path from 'path'
 import fs from 'fs-extra'
 import {socialDigest, FIRST_RUN_BLOCKS, MAX_DIGEST} from './digest'
-import {readPlan, doneOnFeed} from './plan'
+import {MAX_ACTION_TEXT, readPlan, doneOnFeed} from './plan'
 import {plannedLine, readsMessages, runSocialAgent, scannedHeight} from './run'
 
 // The main process's own agent (permissions, To approve, the day's counts, read points) behind the agent channel:
@@ -349,6 +349,68 @@ describe('the plan read from the answer', () => {
     expect(plan.actions).toEqual([])
     expect(plan.dropped).toEqual([
       {action: 'like', reason: `like ${ann}: liked already`},
+    ])
+    // B-331: a text over the limit named with its length; the agent's own limit, or the default 1,000.
+    const post = (n) =>
+      JSON.stringify({actions: [{do: 'post', text: 'x'.repeat(n)}]})
+    expect(readPlan(post(1000), d, ['post'], ME).actions).toHaveLength(1)
+    expect(readPlan(post(1001), d, ['post'], ME).dropped).toEqual([
+      {
+        action: 'post',
+        reason: 'post: text too long (1001 characters, at most 1000)',
+      },
+    ])
+    expect(
+      readPlan(post(2000), d, ['post'], ME, {}, 3000).actions
+    ).toHaveLength(1)
+    // A private message stays within the app's own 2,000, whatever the agent's limit.
+    const to = labelOf(d, 30)
+    expect(
+      readPlan(
+        JSON.stringify({
+          actions: [{do: 'message', to, text: 'x'.repeat(2001)}],
+        }),
+        d,
+        ['message'],
+        ME,
+        {},
+        5000
+      ).dropped.map(({reason}) => reason)
+    ).toEqual([`message ${to}: text too long (2001 characters, at most 2000)`])
+    // A message is counted as the app's message field counts it: an emoji two.
+    expect(
+      readPlan(
+        JSON.stringify({
+          actions: [
+            {do: 'message', to: labelOf(d, 30), text: '😀'.repeat(1001)},
+          ],
+        }),
+        d,
+        ['message'],
+        ME,
+        {},
+        5000
+      ).dropped.map(({reason}) => reason.split(': ')[1])
+    ).toEqual(['text too long (2002 characters, at most 2000)'])
+    // An emoji counts as one character, as a person counts it.
+    expect(
+      readPlan(
+        JSON.stringify({actions: [{do: 'post', text: '🎬'.repeat(1000)}]}),
+        d,
+        ['post'],
+        ME
+      ).actions
+    ).toHaveLength(1)
+    // One default, on both sides: what the model is told when unset, what the app checks.
+    // eslint-disable-next-line global-require
+    expect(require('../../../../main/agent/settings').DEFAULT_MAX_TEXT).toBe(
+      MAX_ACTION_TEXT
+    )
+    expect(readPlan(post(600), d, ['post'], ME, {}, 500).dropped).toEqual([
+      {
+        action: 'post',
+        reason: 'post: text too long (600 characters, at most 500)',
+      },
     ])
     expect(readPlan('no JSON here', d, ['like'], ME).dropped).toEqual([
       {action: '', reason: 'the answer is not a list of actions'},

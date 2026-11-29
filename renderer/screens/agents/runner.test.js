@@ -4,6 +4,8 @@ import {
   eventsAllowed,
   eventsRead,
   afterRun,
+  afterScheduledRun,
+  calendarRunDue,
   dailyDue,
   hourlyDue,
   isSocialAgent,
@@ -119,6 +121,100 @@ describe("the agents' runs in the window", () => {
   })
 })
 
+test('an agent made hourly after a daily or calendar run in this window is due (B-328 review)', () => {
+  expect(hourlyDue({day: '1764000000000', done: true, tries: 0}, NOW)).toBe(
+    true
+  )
+  expect(hourlyDue({nextAt: NOW + 1}, NOW)).toBe(false)
+})
+
+describe('an agent on a calendar in the window (B-328)', () => {
+  const HOUR = 3600 * 1000
+  const friday = new Date(2026, 11, 4, 18, 0).getTime()
+  const weekly = (id, calendar = {}) => ({
+    id,
+    schedule: {
+      kind: 'calendar',
+      time: '18:00',
+      calendar: {
+        date: '2026-12-04',
+        unit: 'week',
+        every: 1,
+        days: [5],
+        monthBy: 'date',
+        end: 'never',
+        endDate: '',
+        count: 10,
+        missed: 'catchUp',
+        catchUpHours: 24,
+        ...calendar,
+      },
+    },
+  })
+
+  test('a weekly agent on Friday 18:00 runs once that Friday, a failed run again after 15 minutes', async () => {
+    const agent = weekly('c000000000000001')
+    let last = null
+    const lastRun = jest.fn(async () => last)
+    expect(await calendarRunDue(agent, friday - 60 * 1000, lastRun)).toBe(false)
+    // Before its time the main process is not asked.
+    expect(lastRun).not.toHaveBeenCalled()
+    expect(await calendarRunDue(agent, friday, lastRun)).toBe(true)
+    afterScheduledRun(agent, 'Fri Dec 04 2026', friday, 'failed')
+    expect(await calendarRunDue(agent, friday + 60 * 1000, lastRun)).toBe(false)
+    expect(await calendarRunDue(agent, friday + 15 * 60 * 1000, lastRun)).toBe(
+      true
+    )
+    afterScheduledRun(agent, 'Fri Dec 04 2026', friday + 15 * 60 * 1000, 'done')
+    last = friday + 15 * 60 * 1000
+    expect(await calendarRunDue(agent, friday + 2 * HOUR, lastRun)).toBe(false)
+    // The next Friday, its next run.
+    expect(await calendarRunDue(agent, friday + 7 * 24 * HOUR, lastRun)).toBe(
+      true
+    )
+  })
+
+  test('after a restart, a run begun since its time counts; a missed one runs inside its catch-up period only', async () => {
+    // A new window (a restart): the main process kept a run of 18:05.
+    const ranBefore = weekly('c000000000000002')
+    const kept = jest.fn(async () => friday + 5 * 60 * 1000)
+    expect(await calendarRunDue(ranBefore, friday + HOUR, kept)).toBe(false)
+    // Done for this run of its calendar in this window: not asked again.
+    expect(await calendarRunDue(ranBefore, friday + 2 * HOUR, kept)).toBe(false)
+    expect(kept).toHaveBeenCalledTimes(1)
+    // The app opened Saturday at 12:00 (18 h late, less than a day): it runs; Sunday at 19:00 (25 h): it waits.
+    const never = async () => null
+    expect(
+      await calendarRunDue(
+        weekly('c000000000000003'),
+        friday + 18 * HOUR,
+        never
+      )
+    ).toBe(true)
+    expect(
+      await calendarRunDue(
+        weekly('c000000000000004'),
+        friday + 25 * HOUR,
+        never
+      )
+    ).toBe(false)
+    // With Skip, 20 minutes late is too late.
+    expect(
+      await calendarRunDue(
+        weekly('c000000000000005', {missed: 'skip'}),
+        friday + 20 * 60 * 1000,
+        never
+      )
+    ).toBe(false)
+    // Its last run unknown (the main process did not answer): not run, a question is billed.
+    expect(
+      await calendarRunDue(weekly('c000000000000006'), friday + HOUR, () =>
+        Promise.reject(new Error('no answer'))
+      )
+    ).toBe(false)
+  })
+})
+
 describe('one run (B-274, B-273)', () => {
   const agent = {
     id: 'aaaaaaaaaaaaaaaa',
@@ -175,6 +271,15 @@ describe('one run (B-274, B-273)', () => {
       'hourly'
     )
     expect(calls).toEqual([])
+    // An agent on a calendar keeps it, as a daily one (B-328).
+    runSocialAgent.mockResolvedValueOnce({result: 'done', detail: ''})
+    await runAgentNow(
+      {...agent, schedule: {kind: 'calendar', time: '18:00'}},
+      social,
+      t,
+      'calendar'
+    )
+    expect(calls.map(([command]) => command)).toEqual(['setLastRun'])
   })
 
   test("the message after a failed Run now holds the reason alone, without Electron's wrapping", () => {

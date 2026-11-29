@@ -69,7 +69,7 @@ function Fact({label, children}) {
 }
 
 function AgentCard({agent, catalog, last, paused, onToggle}) {
-  const {t} = useTranslation()
+  const {t, i18n} = useTranslation()
   const href = `/agents/view?id=${agent.id}`
   return (
     <Stack
@@ -106,7 +106,7 @@ function AgentCard({agent, catalog, last, paused, onToggle}) {
         fontSize="sm"
       >
         <Fact label={t('Actions')}>{actionsLine(agent, catalog, t)}</Fact>
-        <Fact label={t('Runs')}>{runsLine(agent, t)}</Fact>
+        <Fact label={t('Runs')}>{runsLine(agent, t, i18n.language)}</Fact>
         <Fact label={t('Reads')}>
           {readsList(agent, catalog, t).join(', ')}
         </Fact>

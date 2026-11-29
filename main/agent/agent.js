@@ -6,12 +6,15 @@ const {agentSettings, reportAgent, validationAgent} = require('./profiles')
 const {checkFlip, flipQuestion, mediaType, readFlipAnswer} = require('./flips')
 const {readStories, storyQuestion, storySystem} = require('./stories')
 const {appTexts} = require('./app-texts')
-const {socialHeld, socialSystem} = require('./social')
+const {socialHeld, socialSystem, textLimitLine} = require('./social')
+const {DEFAULT_MAX_TEXT} = require('./settings')
 const {
   internetLine,
   internetTools,
   noSearchReason,
   searchesLeft,
+  pagesText,
+  pagesToOpen,
 } = require('./internet')
 const providers = require('./providers')
 
@@ -23,7 +26,7 @@ const MIN_TIMEOUT_MS = 1000
 const MAX_TIMEOUT_MS = 120 * 1000
 const MAX_ACTIVITY = 200
 // What starts a Social run (B-274): its time of the day, its hour, an event it reads, or Run now.
-const RUN_KINDS = ['daily', 'hourly', 'event', 'now']
+const RUN_KINDS = ['daily', 'hourly', 'calendar', 'event', 'now']
 /** What an agent is given to read for a text (the joke agent: its recent jokes), and what its answer may be. */
 const MAX_INPUT_TEXT = 20000
 const MAX_ANSWER_TEXT = 4000
@@ -580,21 +583,55 @@ function createAgent({
         (agent.appParts && agent.appParts.social) || null,
         (agent.appParts && agent.appParts.socialActions) || null
       )
+      // Its pages to open at each run (B-330), with its tools only: those outside its sites named, never sent.
+      const listed = pagesToOpen(agent.internet)
+      const pages = searches ? listed : {open: [], outside: []}
+      // No tools for this answer (its searches a day reached, …): its pages are not opened either, and Activity says so.
+      if (!searches && listed.open.length && noSearch && noSearch !== 'off')
+        log({
+          agentId,
+          action: 'webSearch',
+          decision: 'off',
+          detail: `${listed.open.length} ${
+            listed.open.length === 1 ? 'page' : 'pages'
+          } to open not opened: ${noSearch}`,
+        })
+      // Outside its sites: named whether tools go or not (not on a service without the tools: its list is hidden then).
+      if (listed.outside.length && agent.provider === 'anthropic')
+        log({
+          agentId,
+          action: 'webSearch',
+          decision: 'off',
+          detail: `not opened, outside its sites: ${listed.outside.join(', ')}`,
+        })
+      const parts = socialParts(agent, input, pictures)
+      // In the question, not the system text: web fetch opens only the links the conversation holds.
+      if (pages.open.length)
+        parts.splice(1, 0, {type: 'text', text: pagesText(pages.open)})
       let searched = 0
       let opened = 0
       const controller = new AbortController()
       writing.add(controller)
       try {
+        const maxText = agent.maxText || DEFAULT_MAX_TEXT
+        const limit = textLimitLine(held, maxText)
+        const framed = limit ? `${system}\n\n${limit}` : system
         const answer = await ask(
           connection(agent),
           searches
-            ? `${system}\n\n${internetLine(agent.internet, searches)}`
-            : system,
-          socialParts(agent, input, pictures),
+            ? `${framed}\n\n${internetLine(agent.internet, searches)}`
+            : framed,
+          parts,
           {
             timeoutMs: clampTimeout(timeoutMs),
             signal: controller.signal,
-            maxTokens: PLAN_MAX_TOKENS,
+            // Room for several texts as long as the limit, beside the rest of the plan (B-331); the agent's own
+            // Longest answer, when set, is the one sent (providers.js).
+            maxTokens: Math.min(
+              // Within what the models accept as their longest answer.
+              32000,
+              Math.max(PLAN_MAX_TOKENS, maxText * 5 + 2048)
+            ),
             tools: internetTools(agent.internet, searches),
             // Counted as each request comes back: a failure after a search keeps it counted (it was billed).
             onSearches: (n) => {
@@ -606,7 +643,16 @@ function createAgent({
             },
           }
         )
-        return {held, answer: String(answer || '').slice(0, MAX_PLAN_TEXT)}
+        // The limit the model was told goes back with the answer: the check uses the same one (B-331).
+        return {
+          held,
+          maxText,
+          answer: String(answer || '').slice(
+            0,
+            // Several texts at the limit, with their JSON escapes.
+            Math.max(MAX_PLAN_TEXT, maxText * 12 + 2000)
+          ),
+        }
       } catch (error) {
         log({
           agentId,

@@ -76,6 +76,14 @@ function createAgentCommands({profiles, key, log, onChange = () => {}}) {
         const agent = normalizeAgent(
           current ? {...data, id: current.id} : {...data, id: undefined}
         )
+        // Turned on: a run of its calendar missed while it was off is skipped, never run at once (owner 2026-11-29,
+        // B-328).
+        if (
+          agent.enabled &&
+          !(current && current.enabled) &&
+          agent.schedule.calendar
+        )
+          agent.schedule.calendar.since = Date.now()
         SINGLE_HOLDER_ACTIONS.forEach((name) => {
           const holder = agent.actions[name]
             ? file.agents.find(
@@ -160,7 +168,23 @@ function createAgentCommands({profiles, key, log, onChange = () => {}}) {
       setPaused(data) {
         const file = profiles.read()
         const paused = Boolean(data && data.paused === true)
-        const written = write({...file, paused})
+        // Resumed: a run of a calendar missed during the pause is skipped, as for an agent turned on (B-328).
+        const resumed = file.paused && !paused
+        const now = Date.now()
+        const agents = resumed
+          ? file.agents.map((agent) =>
+              agent.schedule && agent.schedule.calendar
+                ? {
+                    ...agent,
+                    schedule: {
+                      ...agent.schedule,
+                      calendar: {...agent.schedule.calendar, since: now},
+                    },
+                  }
+                : agent
+            )
+          : file.agents
+        const written = write({...file, paused, agents})
         log({
           action: 'settings',
           decision: paused ? 'paused' : 'resumed',

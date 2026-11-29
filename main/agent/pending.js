@@ -12,7 +12,9 @@ const {agentSettings} = require('./profiles')
 const MAX_PENDING = 50
 /** One agent's share of the list: an agent proposing too often cannot shut the others out. */
 const MAX_PENDING_PER_AGENT = 20
-const MAX_TEXT_LENGTH = 10000
+// Twice the longest text an agent may set (settings.js MAX_TEXT_LIMIT, counted by characters): one with emoji,
+// two units each, is kept whole (B-331).
+const MAX_TEXT_LENGTH = 20000
 /**
  * The actions whose limit counts them per day (posts, replies, likes, private messages); a tip's limit counts the
  * iDNA tipped per day (DAILY_AMOUNT_ACTIONS), never its fees: it lets no tip go alone (B-269: the action's own iDNA a

@@ -10,6 +10,16 @@ const {
   namedText,
 } = require('./app-parts')
 
+/**
+ * The line that names the longest text (B-331), for an agent holding an action with a text: the model is told what
+ * the app checks.
+ */
+function textLimitLine(held, maxText) {
+  if (!held.some((name) => ['post', 'reply', 'message'].includes(name)))
+    return ''
+  return `Each text (a post, a reply, a message) has at most ${maxText} characters, line breaks included: a longer one is not sent.`
+}
+
 /** The Social actions an agent can hold, in the order the frame lists them. */
 const SOCIAL_ACTIONS = ['post', 'reply', 'like', 'message', 'tip']
 
@@ -145,6 +155,7 @@ const socialTemplate = () =>
   )
 
 module.exports = {
+  textLimitLine,
   ACTION_LINES,
   DIGEST_LAYOUT,
   DIGEST_LINES,

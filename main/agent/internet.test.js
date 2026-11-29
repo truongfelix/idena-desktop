@@ -17,7 +17,7 @@ const {
   validationAgentSettings,
 } = require('./profiles')
 const {exportAgent, readAgentFile} = require('./agent-file')
-const {socialSystem} = require('./social')
+const {socialSystem, textLimitLine} = require('./social')
 
 // An agent's internet (B-294): its settings checked, the tools an Anthropic request carries, a paused turn resumed,
 // the answer read after the last search, the searches counted a day.
@@ -28,6 +28,7 @@ describe('internet settings', () => {
       mode: 'off',
       sites: 'block',
       list: [],
+      pages: [],
       perAnswer: 3,
       perDay: 15,
     })
@@ -46,6 +47,7 @@ describe('internet settings', () => {
       mode: 'off',
       sites: 'block',
       list: [],
+      pages: [],
       perAnswer: 10,
       perDay: 15,
     })
@@ -298,7 +300,12 @@ describe('the Social run with internet', () => {
     const agent = start([agentOf(undefined)])
     await agent.handle('planSocial', {agentId: ID, input: 'x'})
     const [, system, , options] = model.mock.calls[0]
-    expect(system).toBe(socialSystem(['reply'], 'Answer.'))
+    expect(system).toBe(
+      `${socialSystem(['reply'], 'Answer.')}\n\n${textLimitLine(
+        ['reply'],
+        1000
+      )}`
+    )
     expect(options.tools).toEqual([])
   })
 
@@ -393,11 +400,8 @@ describe('the agent file with internet', () => {
     })
     const text = exportAgent(on)
     expect(JSON.parse(text).internet).toEqual(on.internet)
-    // Read back Off, as the actions: its sites and limits kept for the person to turn it on.
-    expect(readAgentFile(text).agent.internet).toEqual({
-      ...on.internet,
-      mode: 'off',
-    })
+    // Read back as the file sets it (B-333), its mode included.
+    expect(readAgentFile(text).agent.internet).toEqual(on.internet)
     const off = normalizeAgent({
       name: 'Quiet',
       provider: 'anthropic',

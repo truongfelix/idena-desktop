@@ -16,7 +16,9 @@ const {
   socialSystem,
   socialTemplate,
   socialTexts,
+  textLimitLine,
 } = require('./social')
+const {DEFAULT_MAX_TEXT} = require('./settings')
 const {IMAGE_PROMPT, IMAGE_SIZE} = require('./providers')
 const {AREAS, INSTRUCTIONS_SLOT, maxLength} = require('./app-parts')
 
@@ -126,10 +128,11 @@ const defaultParts = () => DEFAULT_PARTS
  */
 function appTexts({held = SOCIAL_ACTIONS} = {}) {
   const flips = `${flipSystem('')}\n\n${QUESTION}\n${flipExample()}`
-  const social = `${socialSystem(
-    socialHeld(held),
-    ''
-  )}\n\n${QUESTION}\n(what the app read on Social since the last run, labelled p1, c1, u1)`
+  const social = `${socialSystem(socialHeld(held), '')}${
+    textLimitLine(socialHeld(held), DEFAULT_MAX_TEXT)
+      ? `\n\n${textLimitLine(socialHeld(held), DEFAULT_MAX_TEXT)}`
+      : ''
+  }\n\n${QUESTION}\n(what the app read on Social since the last run, labelled p1, c1, u1)`
   return {
     sent: {
       flipStory: `${storySystem('')}\n\n${QUESTION}\n${storyExample()}`,

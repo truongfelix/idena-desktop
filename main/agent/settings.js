@@ -89,6 +89,20 @@ function normalizeMaxTokens(value) {
   return Math.min(number, MAX_ANSWER_TOKENS)
 }
 
+/** The text an agent writes (a post, a reply, a message): at most this many characters by default (B-331). */
+const DEFAULT_MAX_TEXT = 1000
+/** The longest a person may set: what To approve keeps of a text (pending.js MAX_TEXT_LENGTH). */
+const MAX_TEXT_LIMIT = 10000
+
+/** The longest text an agent may write, in characters (B-331): a whole number from 1, else null (the default). */
+function normalizeMaxText(value) {
+  if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim()))
+    return null
+  const number = Number(value)
+  if (!Number.isInteger(number) || number < 1) return null
+  return Math.min(number, MAX_TEXT_LIMIT)
+}
+
 /** One of EFFORTS, else '' (the model's default). */
 function normalizeEffort(value) {
   return EFFORTS.includes(value) ? value : ''
@@ -251,6 +265,9 @@ module.exports = {
   normalizeEffort,
   normalizeLimit,
   normalizeMaxTokens,
+  normalizeMaxText,
+  DEFAULT_MAX_TEXT,
+  MAX_TEXT_LIMIT,
   normalizeRewrites,
   normalizeSettings,
   normalizeTipAmount,

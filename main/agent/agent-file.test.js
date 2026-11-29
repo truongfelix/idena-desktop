@@ -117,7 +117,31 @@ describe('an agent as a file', () => {
       })
     )
     expect(unset).not.toHaveProperty('maxTokens')
+    expect(unset).not.toHaveProperty('maxText')
+    // The longest text travels too (B-331).
+    expect(
+      readAgentFile(
+        exportAgent({...joke(), maxText: 3000, reportThresholds: {}})
+      ).agent.maxText
+    ).toBe(3000)
     expect(unset).not.toHaveProperty('effort')
+  })
+
+  test("a calendar travels with the agent; its stamp is the import's (B-328)", () => {
+    const calendar = {date: '2026-12-04', unit: 'week', days: [5], since: 1000}
+    const text = exportAgent({
+      ...joke(),
+      schedule: {kind: 'calendar', time: '18:00', calendar},
+      reportThresholds: {},
+    })
+    const before = Date.now()
+    const {schedule} = readAgentFile(text).agent
+    expect(schedule).toMatchObject({
+      kind: 'calendar',
+      time: '18:00',
+      calendar: {date: '2026-12-04', unit: 'week', days: [5]},
+    })
+    expect(schedule.calendar.since).toBeGreaterThanOrEqual(before)
   })
 
   test("an address that is not the service's default stays out (it may hold a secret)", () => {
@@ -131,7 +155,7 @@ describe('an agent as a file', () => {
     expect(readAgentFile(text).agent.address).toBe('https://api.openai.com/v1')
   })
 
-  test('imported on another desktop: off, each action Off, what it asked for shown; on again it runs the same', async () => {
+  test('imported on another desktop: off, each action as the file sets it (B-333); turned on it runs the same', async () => {
     const one = desktop([joke()])
     const {text} = await one.handle('exportAgent', {agentId: JOKE})
     const two = desktop([])
@@ -140,7 +164,7 @@ describe('an agent as a file', () => {
       agent: {
         name: 'Joke agent',
         enabled: false,
-        actions: {post: {level: 'off', limit: 1}},
+        actions: {post: {level: 'alone', limit: 1}},
       },
       asked: {post: {level: 'alone', limit: 1}},
       dropped: [],
@@ -150,8 +174,7 @@ describe('an agent as a file', () => {
     expect(savedId).not.toBe(JOKE)
     const imported = agents[0]
     expect(imported).toMatchObject({enabled: false, name: 'Joke agent'})
-    // Its reads follow its actions, Off as imported (B-262).
-    expect(imported.reads).toMatchObject({own: false, notifications: false})
+    expect(imported.actions).toMatchObject({post: {level: 'alone', limit: 1}})
     const post = (agent, id) =>
       agent.handle('propose', {
         agentId: id,
@@ -161,14 +184,10 @@ describe('an agent as a file', () => {
         amount: 1,
         cost: 0.01,
       })
-    // Off until the person turns it on.
+    // The agent itself off until the person turns it on; then nothing else to set.
     await expect(post(two, savedId)).resolves.toMatchObject({decision: 'off'})
     const {hasKey, ...saved} = imported
-    await two.handle('saveAgent', {
-      ...saved,
-      enabled: true,
-      actions: {post: {level: 'alone', limit: 1}},
-    })
+    await two.handle('saveAgent', {...saved, enabled: true})
     await expect(post(two, savedId)).resolves.toEqual(await post(one, JOKE))
     await expect(
       two.handle('writeText', {agentId: savedId, action: 'post', input: 'x'})

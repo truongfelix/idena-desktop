@@ -234,13 +234,21 @@ export async function runSocialAgent(agent, social, deps) {
   const pictures = loaded
     ? digest.pictures.map(({id, media}) => ({id, ...loaded.get(media)}))
     : []
-  const {answer} = await call('planSocial', {
+  const {answer, maxText} = await call('planSocial', {
     agentId: agent.id,
     input: digest.text,
     ...(pictures.length ? {pictures} : {}),
     why: deps.why,
   })
-  const plan = readPlan(answer, digest, held, social.me, already)
+  const plan = readPlan(
+    answer,
+    digest,
+    held,
+    social.me,
+    already,
+    // The limit the model was told (B-331), not the one this run started with.
+    maxText || undefined
+  )
   const log = (action, fields) =>
     call('didAction', {agentId: agent.id, action, ...fields})
   // Read: the point moves before any action, so a run stopped midway (the app closed, the window reloaded) never
