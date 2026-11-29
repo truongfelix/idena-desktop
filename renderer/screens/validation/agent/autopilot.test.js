@@ -5,6 +5,7 @@ import {
   SUBMIT_GUARD_MS,
   autopilotPlan,
   fallbackAnswers,
+  inFlight,
   isSettled,
   nextWakeAt,
 } from './autopilot'
@@ -261,5 +262,47 @@ describe('The seconds before Autopilot submits', () => {
     expect(secondsLeft(30_000, 100)).toBe(30)
     expect(secondsLeft(30_000, 29_001)).toBe(1)
     expect(secondsLeft(30_000, 31_000)).toBe(0)
+  })
+})
+
+describe('the last flip while the model still thinks (B-332)', () => {
+  // The commit ubiubi18 saw: the next-to-last answer has just landed (its pick, the state's question cleared), and the
+  // asking loop has just asked the last flip: `asked` holds every flip and the ref the question, the state not yet.
+  const flips = [flip('a', {option: AnswerType.Left}), flip('b'), flip('last')]
+  const picks = {
+    a: {answer: 'left', decision: 'alone'},
+    b: {answer: 'right', decision: 'alone'},
+  }
+  const asked = new Set(['a', 'b', 'last'])
+  const plan = (settled) =>
+    autopilotPlan({
+      step: 'short',
+      flips,
+      picks,
+      settled,
+      now: 1000,
+      guardAt: 10 * 60 * 1000,
+      drawn: new Map(),
+      random: left,
+    })
+
+  test('a question started shows in flight from its ref, before its state lands', () => {
+    expect(inFlight({asking: null, askingNow: 's:last'})).toBe(true)
+    expect(inFlight({lateNow: 's:b'})).toBe(true)
+    expect(inFlight({asking: null, askingNow: null})).toBe(false)
+    const settled = isSettled(flips, asked, {
+      asking: inFlight({asking: null, askingNow: 's:last'}),
+      outOfTime: false,
+    })
+    expect(settled).toBe(false)
+  })
+
+  test('not settled: no random side for the last flip, no second answer for the one before', () => {
+    expect(plan(false).events).toEqual([])
+    // What the state alone gave (the bug): the last flip at random, the one before sent a second time.
+    expect(plan(true).events).toEqual([
+      answer('b', AnswerType.Right),
+      answer('last', AnswerType.Left),
+    ])
   })
 })

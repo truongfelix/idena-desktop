@@ -53,6 +53,15 @@ export function fallbackAnswers(
 }
 
 /**
+ * Whether a question is in flight (B-332): its state (`asking`, `lateAsking`), or its ref, set the moment the question
+ * starts (`askingNow`, `lateNow`). The state lands only at the next render: effects of the same commit that read it
+ * alone saw the last flip asked and no question in flight, settled the session, and answered that flip at random
+ * while the model still thought (its answer then dropped: the flip had one).
+ */
+export const inFlight = ({asking, askingNow, lateAsking, lateNow}) =>
+  Boolean(asking || askingNow || lateAsking || lateNow)
+
+/**
  * Nothing left for the agent to ask in this session: no question in flight, and every flip asked or never to be
  * (it did not load), or no time left to ask. A flip still loading, or waiting for its keywords, is not settled.
  */
