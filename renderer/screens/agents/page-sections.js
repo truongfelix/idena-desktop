@@ -11,6 +11,7 @@ import {
 import {SettingsSection} from '../settings/components'
 import {useAppTexts} from './app-texts'
 import {eventReadBy} from './social/events'
+import {CalendarFields, newCalendar} from './calendar-fields'
 
 // The agent page's sections (B-255): its Instructions, when it runs and what it spends (what it reads is among its
 // actions since B-262). Each says
@@ -205,6 +206,7 @@ export function ScheduleSection({agent, onChange}) {
           validation: t('At each validation'),
           hourly: t('Every hour'),
           daily: t('Every day'),
+          calendar: t('On a calendar'),
           manual: t('When I ask'),
         }[agent.schedule.kind]
       }
@@ -216,16 +218,27 @@ export function ScheduleSection({agent, onChange}) {
               value={agent.schedule.kind}
               onChange={(e) => {
                 const kind = e.target.value
-                onChange((a) => ({...a, schedule: {...a.schedule, kind}}))
+                // A first calendar starts today (B-328); one set before keeps its settings.
+                onChange((a) => ({
+                  ...a,
+                  schedule: {
+                    ...a.schedule,
+                    kind,
+                    ...(kind === 'calendar' && !a.schedule.calendar?.date
+                      ? {calendar: newCalendar()}
+                      : {}),
+                  },
+                }))
               }}
             >
               <option value="validation">{t('At each validation')}</option>
               <option value="hourly">{t('Every hour')}</option>
               <option value="daily">{t('Every day')}</option>
+              <option value="calendar">{t('On a calendar')}</option>
               <option value="manual">{t('When I ask')}</option>
             </Select>
           </FormControlWithLabel>
-          {agent.schedule.kind === 'daily' && (
+          {['daily', 'calendar'].includes(agent.schedule.kind) && (
             <FormControlWithLabel label={t('At')} w="140px">
               <Input
                 type="time"
@@ -243,6 +256,9 @@ export function ScheduleSection({agent, onChange}) {
             </FormControlWithLabel>
           )}
         </Flex>
+        {agent.schedule.kind === 'calendar' && (
+          <CalendarFields schedule={agent.schedule} onChange={onChange} />
+        )}
         {events.length > 0 && (
           <Stack spacing={2}>
             <Text>

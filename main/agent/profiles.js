@@ -4,6 +4,7 @@ const {criteriaField} = require('./criteria')
 const {normalizeParts} = require('./app-parts')
 const {defaultParts} = require('./app-texts')
 const {normalizeInternet} = require('./internet')
+const {normalizeCalendar} = require('./calendar')
 const {
   ACTIONS,
   LEVELS,
@@ -29,8 +30,11 @@ const MAX_NAME_LENGTH = 60
 const MAX_INSTRUCTIONS_LENGTH = 20000
 const ID_PATTERN = /^[0-9a-f]{16}$/u
 
-/** When an agent runs: at each validation, every hour, every day at a time, or only when the person asks. */
-const SCHEDULES = ['validation', 'hourly', 'daily', 'manual']
+/**
+ * When an agent runs: at each validation, every hour, every day at a time, on a calendar (B-328: a first run, how
+ * it repeats, when it ends), or only when the person asks.
+ */
+const SCHEDULES = ['validation', 'hourly', 'daily', 'calendar', 'manual']
 const DEFAULT_TIME = '09:00'
 
 /**
@@ -323,6 +327,11 @@ function normalizeAgent(input, {id = newAgentId} = {}) {
     schedule: {
       kind: SCHEDULES.includes(schedule.kind) ? schedule.kind : 'manual',
       time: normalizeTime(schedule.time),
+      // Kept whatever the kind once set (back to the calendar, its settings are still there); absent until then, so
+      // an agent saved before reads the same.
+      ...(schedule.calendar || schedule.kind === 'calendar'
+        ? {calendar: normalizeCalendar(schedule.calendar)}
+        : {}),
     },
     budgetPerDay: !Number.isFinite(budget) || budget < 0 ? null : budget,
     // The model's longest answer (null: the app's choice for each task) and its effort ('': the model's default).

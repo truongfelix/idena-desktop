@@ -13,6 +13,7 @@ import {heldFlipSteps} from './flips/drafts'
 import {runFlipsAgent} from './flips/run'
 import {flipsDecliners, flipsDeps, flipsExecutors} from './flips/execute'
 import {readAuthors} from './criteria'
+import {calendarDue} from './calendar'
 import {socialRpc, socialRpcSettled} from '../social/node'
 import {
   heldSocial,
@@ -46,6 +47,9 @@ const runs = new Map()
 // When an event last ran each agent, in this window, and its event runs that failed today: {day, n}.
 const lastEvent = new Map()
 const eventFails = new Map()
+// The calendar run (its time, ms) each agent "On a calendar" was last found due for: its runs' state above is kept by
+// that time, not by the day (B-328).
+const calendarAt = new Map()
 
 /**
  * The events that may run the agent: only those it reads (likes, answers, tips: Notifications; messages; the posts
@@ -206,8 +210,12 @@ export async function runAgentNow(agent, social, t, why = 'now') {
           }))
         : null
     )
-    // Only a daily agent reads it: the time the run started, so a run begun before its time is not its daily run.
-    if (agent.schedule?.kind === 'daily' && ranFully(outcome.result))
+    // Only a daily agent and one on a calendar read it: the time the run started, so a run begun before its time is
+    // not its run.
+    if (
+      ['daily', 'calendar'].includes(agent.schedule?.kind) &&
+      ranFully(outcome.result)
+    )
       await agentCall('setLastRun', {agentId: agent.id, at: startedAt}).catch(
         () => {}
       )
@@ -258,6 +266,35 @@ export function afterRun(state, day, now, result) {
   return result === 'failed'
     ? {day, done: false, tries: tries + 1, retryAt: now + RETRY_MS}
     : {day, done: true, tries, retryAt: 0}
+}
+
+/** When the agent `agentId`'s last run that did not fail began (ms, or null), from the main process. */
+const lastRunOf = (agentId) => agentCall('lastRun', {agentId})
+
+/**
+ * Whether the run of an agent "On a calendar" is due now (B-328): its calendar has a run due (calendar.js
+ * calendarDue), not done or waiting for a retry in this window, and no run of the agent began since its time (asked
+ * of the main process only then; unknown, it is not run: a question is billed).
+ */
+export async function calendarRunDue(agent, now, lastRun = lastRunOf) {
+  const at = calendarDue(agent.schedule, now, null)
+  if (at === null || !runDue(runs.get(agent.id), String(at), now)) return false
+  const last = await lastRun(agent.id).catch(() => undefined)
+  calendarAt.set(agent.id, at)
+  if (last === undefined) return false
+  if (calendarDue(agent.schedule, now, last) === at) return true
+  // Ran since its time already (Run now, before a restart): done for this run of its calendar.
+  runs.set(agent.id, afterRun(runs.get(agent.id), String(at), now, 'done'))
+  return false
+}
+
+/** Keeps a daily or calendar agent's run that gave `result`: by the day, or by the time of its calendar's run. */
+export function afterScheduledRun(agent, day, now, result) {
+  const key =
+    agent.schedule.kind === 'calendar' ? String(calendarAt.get(agent.id)) : day
+  const state = afterRun(runs.get(agent.id), key, now, result)
+  runs.set(agent.id, state)
+  return state
 }
 
 export function AgentRunner() {
@@ -323,6 +360,9 @@ export function AgentRunner() {
           const inWindow = runs.get(agent.id)
           if (agent.schedule.kind === 'hourly') {
             if (hourlyDue(inWindow, now)) due.push(agent)
+          } else if (agent.schedule.kind === 'calendar') {
+            // eslint-disable-next-line no-await-in-loop
+            if (await calendarRunDue(agent, now, lastRunOf)) due.push(agent)
           } else if (
             runDue(inWindow, day, now) &&
             dueToday(agent.schedule, now)
@@ -378,7 +418,9 @@ export function AgentRunner() {
         }
         // eslint-disable-next-line no-restricted-syntax
         for (const agent of due) {
-          let why = agent.schedule.kind === 'hourly' ? 'hourly' : 'daily'
+          let why = ['hourly', 'calendar'].includes(agent.schedule.kind)
+            ? agent.schedule.kind
+            : 'daily'
           if (lastEvent.get(agent.id) === now) why = 'event'
           // eslint-disable-next-line no-await-in-loop
           const {result} = await runAgentNow(
@@ -395,13 +437,11 @@ export function AgentRunner() {
               agent.id,
               afterEventRun(eventFails.get(agent.id), day, result)
             )
-          else if (result !== 'running')
-            runs.set(
-              agent.id,
-              agent.schedule.kind === 'hourly'
-                ? afterHourlyRun(Date.now(), result)
-                : afterRun(runs.get(agent.id), day, Date.now(), result)
-            )
+          else if (result !== 'running') {
+            if (agent.schedule.kind === 'hourly')
+              runs.set(agent.id, afterHourlyRun(Date.now(), result))
+            else afterScheduledRun(agent, day, Date.now(), result)
+          }
         }
       } finally {
         busy.current = false

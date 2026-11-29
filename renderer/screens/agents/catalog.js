@@ -2,6 +2,8 @@
 // settings.js ACTIONS). Its rights follow the app's areas (ruling Q-64, notes/agent-areas.md): each action belongs
 // to one. The catalog holds the actions that have a tool in this version.
 
+import {nextRuns, runTime} from './calendar'
+
 /** The areas, in the menu's order, by id. */
 export function areaNames(t) {
   return {flips: t('Flips'), validation: t('Validation'), social: t('Social')}
@@ -470,6 +472,12 @@ export function runsLine({schedule}, t) {
   if (schedule.kind === 'hourly') return t('Every hour')
   if (schedule.kind === 'daily')
     return t('Every day at {{time}}', {time: schedule.time})
+  if (schedule.kind === 'calendar') {
+    const [next] = nextRuns(schedule, Date.now(), 1)
+    return next
+      ? t('On a calendar, next run {{when}}', {when: runTime(next)})
+      : t('On a calendar, no run left')
+  }
   return t('When I ask')
 }
 
