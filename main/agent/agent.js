@@ -12,6 +12,8 @@ const {
   internetTools,
   noSearchReason,
   searchesLeft,
+  pagesText,
+  pagesToOpen,
 } = require('./internet')
 const providers = require('./providers')
 
@@ -580,6 +582,21 @@ function createAgent({
         (agent.appParts && agent.appParts.social) || null,
         (agent.appParts && agent.appParts.socialActions) || null
       )
+      // Its pages to open at each run (B-330), with its tools only: those outside its sites named, never sent.
+      const pages = searches
+        ? pagesToOpen(agent.internet)
+        : {open: [], outside: []}
+      if (pages.outside.length)
+        log({
+          agentId,
+          action: 'webSearch',
+          decision: 'off',
+          detail: `not opened, outside its sites: ${pages.outside.join(', ')}`,
+        })
+      const parts = socialParts(agent, input, pictures)
+      // In the question, not the system text: web fetch opens only the links the conversation holds.
+      if (pages.open.length)
+        parts.splice(1, 0, {type: 'text', text: pagesText(pages.open)})
       let searched = 0
       let opened = 0
       const controller = new AbortController()
@@ -590,7 +607,7 @@ function createAgent({
           searches
             ? `${system}\n\n${internetLine(agent.internet, searches)}`
             : system,
-          socialParts(agent, input, pictures),
+          parts,
           {
             timeoutMs: clampTimeout(timeoutMs),
             signal: controller.signal,

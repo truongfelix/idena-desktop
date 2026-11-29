@@ -28,6 +28,7 @@ describe('internet settings', () => {
       mode: 'off',
       sites: 'block',
       list: [],
+      pages: [],
       perAnswer: 3,
       perDay: 15,
     })
@@ -46,6 +47,7 @@ describe('internet settings', () => {
       mode: 'off',
       sites: 'block',
       list: [],
+      pages: [],
       perAnswer: 10,
       perDay: 15,
     })

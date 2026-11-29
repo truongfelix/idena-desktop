@@ -69,6 +69,28 @@ function SitesInput({value, onSave}) {
   )
 }
 
+/** The pages to open at each run (B-330), one link per line, saved on leaving the field. */
+function PagesInput({value, onSave}) {
+  const shown = (value || []).join('\n')
+  const [draft, setDraft] = React.useState(shown)
+  React.useEffect(() => setDraft(shown), [shown])
+  return (
+    <Textarea
+      value={draft}
+      rows={4}
+      placeholder="https://example.com/this-week"
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={() => {
+        const list = draft
+          .split(/\s+/u)
+          .map((page) => page.trim())
+          .filter(Boolean)
+        if (list.join('\n') !== shown) onSave(list)
+      }}
+    />
+  )
+}
+
 export function InternetFields({settings, onChange}) {
   const {t} = useTranslation()
   const internet = settings.internet || {mode: 'off'}
@@ -137,6 +159,22 @@ export function InternetFields({settings, onChange}) {
               />
             </Stack>
           </FormControlWithLabel>
+          {internet.mode === 'pages' && (
+            <FormControlWithLabel label={t('Pages to open at each run')}>
+              <Stack spacing={2}>
+                <PagesInput
+                  value={internet.pages}
+                  onSave={(pages) => set({pages})}
+                />
+                <Text color="muted" fontSize="sm">
+                  {t(
+                    'One https link per line, at most 10. They are sent with each run\'s question, under "Pages to open in this run with web fetch", and the agent opens them there (a link written only in its Instructions cannot be opened). A link outside its sites is not sent, and Activity names it.',
+                    {nsSeparator: '!!'}
+                  )}
+                </Text>
+              </Stack>
+            </FormControlWithLabel>
+          )}
           <Text color="muted" fontSize="sm">
             {t(
               'The searches run at Anthropic, not from this computer: what the agent searches for is sent there. Each search is billed by Anthropic (10 USD per 1,000 searches), and what the agent reads on the web is billed as input. One site per line, as example.com or example.com/blog; an empty list: every site.',

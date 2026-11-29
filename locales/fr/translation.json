@@ -2618,5 +2618,7 @@
   "On a calendar": "Selon un calendrier",
   "Calendar run: its time came": "Passage du calendrier : son heure est venue",
   "None: pick its first day": "Aucun : choisissez son premier jour",
-  "On a calendar, no first day set": "Selon un calendrier, sans premier jour choisi"
+  "On a calendar, no first day set": "Selon un calendrier, sans premier jour choisi",
+  "Pages to open at each run": "Pages à ouvrir à chaque passage",
+  "One https link per line, at most 10. They are sent with each run's question, under \"Pages to open in this run with web fetch\", and the agent opens them there (a link written only in its Instructions cannot be opened). A link outside its sites is not sent, and Activity names it.": "Un lien https par ligne, 10 au plus. Ils sont envoyés avec la question de chaque passage, sous « Pages to open in this run with web fetch », et l'agent les ouvre depuis là (un lien écrit seulement dans ses Instructions ne peut pas être ouvert). Un lien hors de ses sites n'est pas envoyé, et l'Activité le nomme."
 }

@@ -2594,5 +2594,7 @@
   "On a calendar": "On a calendar",
   "Calendar run: its time came": "Calendar run: its time came",
   "None: pick its first day": "None: pick its first day",
-  "On a calendar, no first day set": "On a calendar, no first day set"
+  "On a calendar, no first day set": "On a calendar, no first day set",
+  "Pages to open at each run": "Pages to open at each run",
+  "One https link per line, at most 10. They are sent with each run's question, under \"Pages to open in this run with web fetch\", and the agent opens them there (a link written only in its Instructions cannot be opened). A link outside its sites is not sent, and Activity names it.": "One https link per line, at most 10. They are sent with each run's question, under \"Pages to open in this run with web fetch\", and the agent opens them there (a link written only in its Instructions cannot be opened). A link outside its sites is not sent, and Activity names it."
 }
