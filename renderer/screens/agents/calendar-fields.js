@@ -26,6 +26,30 @@ export function newCalendar(now = Date.now()) {
     count: 10,
     missed: 'catchUp',
     catchUpHours: 24,
+    since: now,
+  }
+}
+
+/** The weekday (0 = Sunday) of a date as the date field writes it. */
+const weekdayOf = (date) => {
+  const [year, month, day] = date.split('-').map(Number)
+  return new Date(year, month - 1, day).getDay()
+}
+
+/**
+ * A calendar after the first day moved to `date`: a week's days follow it (a single day moves with it, other days
+ * stay and its day is added), and an end date before it moves to it.
+ */
+export function movedTo(calendar, date) {
+  const day = weekdayOf(date)
+  const days =
+    calendar.days.length <= 1
+      ? [day]
+      : [...new Set([...calendar.days, day])].sort((a, b) => a - b)
+  return {
+    date,
+    days,
+    ...(calendar.endDate && calendar.endDate < date ? {endDate: date} : {}),
   }
 }
 
@@ -71,12 +95,13 @@ function NumberField({value, min, max, label, onSave, w = '80px'}) {
 }
 
 /** A date field saved when it changes to a whole date (the field gives '' while a part is missing). */
-function DateField({value, label, onSave}) {
+function DateField({value, label, onSave, min}) {
   return (
     <Input
       type="date"
       w="180px"
       aria-label={label}
+      min={min}
       value={value}
       onChange={(e) => e.target.value && onSave(e.target.value)}
     />
@@ -120,7 +145,12 @@ export function CalendarFields({schedule, onChange}) {
       ...a,
       schedule: {
         ...a.schedule,
-        calendar: {...(a.schedule.calendar || newCalendar()), ...change},
+        // Changed now: a time before this was never missed (calendar.js calendarDue).
+        calendar: {
+          ...(a.schedule.calendar || newCalendar()),
+          ...change,
+          since: Date.now(),
+        },
       },
     }))
   const units = {
@@ -143,7 +173,7 @@ export function CalendarFields({schedule, onChange}) {
           <DateField
             value={calendar.date}
             label={t('First run on')}
-            onSave={(date) => set({date})}
+            onSave={(date) => set(movedTo(calendar, date))}
           />
         </FormControlWithLabel>
         <FormControlWithLabel label={t('Repeats')} flex="1 1 200px">
@@ -182,6 +212,10 @@ export function CalendarFields({schedule, onChange}) {
             <Checkbox
               key={day}
               isChecked={calendar.days.includes(day)}
+              // Its last day stays: a week with no day would run on none.
+              isDisabled={
+                calendar.days.length === 1 && calendar.days[0] === day
+              }
               onChange={(e) => {
                 const on = e.target.checked
                 const days = on
@@ -237,7 +271,8 @@ export function CalendarFields({schedule, onChange}) {
             <DateField
               value={calendar.endDate}
               label={t('Last day')}
-              onSave={(endDate) => set({endDate})}
+              min={calendar.date}
+              onSave={(endDate) => endDate >= calendar.date && set({endDate})}
             />
           )}
           {calendar.end === 'count' && (
@@ -306,7 +341,12 @@ export function CalendarFields({schedule, onChange}) {
 
       <Stack spacing={1}>
         <Text fontWeight={500}>{t('Next runs')}</Text>
-        {next.length ? (
+        {/* eslint-disable-next-line no-nested-ternary */}
+        {!calendar.date ? (
+          <Text color="muted">
+            {t('None: pick its first day', {nsSeparator: '!!'})}
+          </Text>
+        ) : next.length ? (
           next.map((at) => (
             <Text key={at} color="muted">
               {runTime(at, i18n.language)}

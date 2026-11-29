@@ -2616,5 +2616,7 @@
   "On a calendar, next run {{when}}": "Selon un calendrier, prochain passage {{when}}",
   "On a calendar, no run left": "Selon un calendrier, plus aucun passage",
   "On a calendar": "Selon un calendrier",
-  "Calendar run: its time came": "Passage du calendrier : son heure est venue"
+  "Calendar run: its time came": "Passage du calendrier : son heure est venue",
+  "None: pick its first day": "Aucun : choisissez son premier jour",
+  "On a calendar, no first day set": "Selon un calendrier, sans premier jour choisi"
 }

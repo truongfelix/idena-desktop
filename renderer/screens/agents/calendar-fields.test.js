@@ -1,6 +1,6 @@
 import React from 'react'
 import {renderToStaticMarkup} from 'react-dom/server'
-import {CalendarFields, dateText, newCalendar} from './calendar-fields'
+import {CalendarFields, dateText, movedTo, newCalendar} from './calendar-fields'
 
 const schedule = (calendar) => ({
   kind: 'calendar',
@@ -24,7 +24,36 @@ describe("an agent's calendar fields (B-328)", () => {
       missed: 'catchUp',
       catchUpHours: 24,
     })
+    expect(newCalendar(now).since).toBe(now)
     expect(dateText(new Date(2027, 0, 9))).toBe('2027-01-09')
+  })
+
+  test('moving the first day: a single weekday follows it, other days stay, an end date before it moves to it', () => {
+    const sunday = {...newCalendar(), days: [0], endDate: ''}
+    // 2026-12-04 is a Friday.
+    expect(movedTo(sunday, '2026-12-04')).toEqual({
+      date: '2026-12-04',
+      days: [5],
+    })
+    expect(movedTo({...sunday, days: [1, 3]}, '2026-12-04').days).toEqual([
+      1, 3, 5,
+    ])
+    expect(
+      movedTo({...sunday, endDate: '2026-12-01'}, '2026-12-04').endDate
+    ).toBe('2026-12-04')
+    expect(
+      movedTo({...sunday, endDate: '2026-12-31'}, '2026-12-04')
+    ).not.toHaveProperty('endDate')
+  })
+
+  test("a week's last checked day cannot be unchecked; no first day says so", () => {
+    const disabledBoxes = (html) =>
+      (html.match(/<input[^>]*>/gu) || []).filter(
+        (tag) => tag.includes('type="checkbox"') && tag.includes('disabled=""')
+      ).length
+    expect(disabledBoxes(render({days: [6]}))).toBe(1)
+    expect(disabledBoxes(render({days: [1, 6]}))).toBe(0)
+    expect(render({date: ''})).toContain('None: pick its first day')
   })
 
   test('every week: the interval, the weekdays, the end, the catch-up and the next three runs', () => {

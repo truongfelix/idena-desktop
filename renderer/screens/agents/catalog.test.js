@@ -100,6 +100,9 @@ describe('the Agents section lines', () => {
         t
       )
     ).toBe('On a calendar, no run left')
+    expect(runsLine(agent({schedule: calendar({date: ''})}), t)).toBe(
+      'On a calendar, no first day set'
+    )
     expect(budgetLine(agent(), t)).toBe('Spends no iDNA')
     expect(
       budgetLine(

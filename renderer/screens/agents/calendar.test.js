@@ -174,6 +174,19 @@ describe('the runs of a calendar (B-328)', () => {
     expect(calendarDue(two, at(2026, 12, 18, 18, 30), null)).toBeNull()
   })
 
+  test('one run has no end: end fields left from another choice are not read', () => {
+    const once = schedule({unit: 'once', end: 'date', endDate: '2026-12-01'})
+    expect(nextRuns(once, at(2026, 11, 29), 3).map(text)).toEqual([
+      '2026-12-04 18:00',
+    ])
+    expect(
+      nextRuns(
+        schedule({unit: 'once', end: 'count', count: 1}),
+        at(2026, 11, 29)
+      )
+    ).toHaveLength(1)
+  })
+
   test('once: one run at its time, none after', () => {
     const once = schedule({unit: 'once'})
     expect(nextRuns(once, at(2026, 11, 29), 3).map(text)).toEqual([
@@ -216,6 +229,20 @@ describe('a calendar run due, missed or skipped (B-328)', () => {
     // Three weeks asleep: only the latest run, once.
     expect(calendarDue(week, friday + 21 * 24 * HOUR + HOUR, null)).toBe(
       friday + 21 * 24 * HOUR
+    )
+  })
+
+  test('a time before the calendar was last set was never missed: setting it runs nothing at once', () => {
+    // Set at 15:00 on Friday for a weekly 09:00 run from today: 09:00 is not due, next Friday's is.
+    const set = schedule({since: at(2026, 12, 4, 15)}, '09:00')
+    expect(calendarDue(set, at(2026, 12, 4, 15, 1), null)).toBeNull()
+    expect(calendarDue(set, at(2026, 12, 11, 9), null)).toBe(
+      at(2026, 12, 11, 9)
+    )
+    // Set before its time: due at its time.
+    const early = schedule({since: at(2026, 12, 4, 8)}, '09:00')
+    expect(calendarDue(early, at(2026, 12, 4, 9), null)).toBe(
+      at(2026, 12, 4, 9)
     )
   })
 

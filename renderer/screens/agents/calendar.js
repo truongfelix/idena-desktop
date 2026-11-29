@@ -44,7 +44,9 @@ function plan(schedule) {
   const calendar = schedule && schedule.calendar
   const start = calendar && parts(calendar.date, schedule.time)
   if (!start) return null
-  const end = calendar.end === 'date' && parts(calendar.endDate, '00:00')
+  // One run has no end (its end fields are hidden, maybe left from another choice).
+  const ends = calendar.unit === 'once' ? 'never' : calendar.end
+  const end = ends === 'date' && parts(calendar.endDate, '00:00')
   const startDay = new Date(start.year, start.month, start.day).getDay()
   const days =
     calendar.days && calendar.days.length ? calendar.days : [startDay]
@@ -59,7 +61,7 @@ function plan(schedule) {
     monthBy: calendar.monthBy,
     // The end day is included: runs stop at the next midnight.
     endAt: end ? local(end, 1) : Infinity,
-    count: calendar.end === 'count' ? calendar.count : Infinity,
+    count: ends === 'count' ? calendar.count : Infinity,
   }
 }
 
@@ -170,14 +172,16 @@ export function latestRun(schedule, now) {
 }
 
 /**
- * The run of the calendar due now (its time, ms), or null: its latest time has come, no run of the agent began
- * since (`lastRun`, ms; one after now is a clock set back, not a run), and it is late by less than the catch-up
- * period, or with Skip by less than SKIP_GRACE_MS.
+ * The run of the calendar due now (its time, ms), or null: its latest time has come after the calendar was last
+ * set (`calendar.since`), no run of the agent began since (`lastRun`, ms; one after now is a clock set back, not a
+ * run), and it is late by less than its catch-up hours, or with Skip by less than SKIP_GRACE_MS.
  */
 export function calendarDue(schedule, now, lastRun) {
   const at = latestRun(schedule, now)
   if (at === null) return null
-  const {missed, catchUpHours} = schedule.calendar
+  const {missed, catchUpHours, since} = schedule.calendar
+  // A time before the calendar was last set was never missed: picking a calendar or editing it runs nothing at once.
+  if (since && at < since) return null
   const late = missed === 'skip' ? SKIP_GRACE_MS : catchUpHours * HOUR_MS
   if (now - at > late) return null
   if (typeof lastRun === 'number' && lastRun >= at && lastRun <= now)

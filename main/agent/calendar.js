@@ -9,8 +9,8 @@ const UNITS = ['once', 'hour', 'day', 'week', 'month']
 const MONTH_BY = ['date', 'weekday']
 /** When it ends: never, after a date (that day included), or after N runs of its calendar. */
 const ENDS = ['never', 'date', 'count']
-/** A run missed (the app closed, the computer asleep): run it when the app opens if it is late by less than the
- * period, or skip it (it then runs only close to its time). */
+/** A run missed (the app closed, the computer asleep): run it when the app opens if it is late by less than its
+ * catch-up hours, or skip it (it then runs only close to its time). */
 const MISSED = ['catchUp', 'skip']
 
 const MAX_EVERY = 999
@@ -78,6 +78,9 @@ function normalizeCalendar(value) {
       MAX_CATCH_UP_HOURS,
       DEFAULT_CATCH_UP_HOURS
     ),
+    // When the person last changed it (ms): a run whose time is before it was never missed, so never caught up.
+    since:
+      Number.isSafeInteger(saved.since) && saved.since > 0 ? saved.since : 0,
   }
 }
 

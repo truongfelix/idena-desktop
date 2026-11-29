@@ -51,7 +51,7 @@ function askedLine(row, t) {
 }
 
 function ImportDialog({preview, onCancel, onAdd, isAdding, error}) {
-  const {t} = useTranslation()
+  const {t, i18n} = useTranslation()
   const [showInstructions, setShowInstructions] = React.useState(false)
   const {agent, asked, dropped, addressLeft, hasKey, askedInternet} = preview
   const fact = (label, value) => (
@@ -93,7 +93,7 @@ function ImportDialog({preview, onCancel, onAdd, isAdding, error}) {
                 {agent.instructions || t('None')}
               </Box>
             )}
-            {fact(t('Runs'), runsLine(agent, t))}
+            {fact(t('Runs'), runsLine(agent, t, i18n.language))}
             {fact(
               t('Budget'),
               // The file's own levels: the agent comes in with each action Off.

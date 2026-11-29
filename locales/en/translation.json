@@ -2592,5 +2592,7 @@
   "On a calendar, next run {{when}}": "On a calendar, next run {{when}}",
   "On a calendar, no run left": "On a calendar, no run left",
   "On a calendar": "On a calendar",
-  "Calendar run: its time came": "Calendar run: its time came"
+  "Calendar run: its time came": "Calendar run: its time came",
+  "None: pick its first day": "None: pick its first day",
+  "On a calendar, no first day set": "On a calendar, no first day set"
 }

@@ -12,6 +12,7 @@ const DEFAULTS = {
   count: 10,
   missed: 'catchUp',
   catchUpHours: 24,
+  since: 0,
 }
 
 describe("an agent's calendar as saved (B-328)", () => {
@@ -32,6 +33,7 @@ describe("an agent's calendar as saved (B-328)", () => {
       count: 6,
       missed: 'skip',
       catchUpHours: 72,
+      since: 1764000000000,
     }
     expect(normalizeCalendar(calendar)).toEqual(calendar)
   })
@@ -49,6 +51,7 @@ describe("an agent's calendar as saved (B-328)", () => {
         count: 1.5,
         missed: 'later',
         catchUpHours: 24 * 400,
+        since: -5,
       })
     ).toEqual({...DEFAULTS, days: [0, 5]})
     // A number written as text is a number.

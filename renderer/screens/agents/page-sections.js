@@ -224,8 +224,13 @@ export function ScheduleSection({agent, onChange}) {
                   schedule: {
                     ...a.schedule,
                     kind,
-                    ...(kind === 'calendar' && !a.schedule.calendar?.date
-                      ? {calendar: newCalendar()}
+                    // Set now: a time of the calendar before this was never missed (calendar.js calendarDue).
+                    ...(kind === 'calendar'
+                      ? {
+                          calendar: a.schedule.calendar?.date
+                            ? {...a.schedule.calendar, since: Date.now()}
+                            : newCalendar(),
+                        }
                       : {}),
                   },
                 }))
@@ -249,7 +254,20 @@ export function ScheduleSection({agent, onChange}) {
                   if (next && next !== agent.schedule.time)
                     onChange((a) => ({
                       ...a,
-                      schedule: {...a.schedule, time: next},
+                      schedule: {
+                        ...a.schedule,
+                        time: next,
+                        // A calendar's time moved: a time before now was never missed.
+                        ...(a.schedule.kind === 'calendar' &&
+                        a.schedule.calendar
+                          ? {
+                              calendar: {
+                                ...a.schedule.calendar,
+                                since: Date.now(),
+                              },
+                            }
+                          : {}),
+                      },
                     }))
                 }}
               />
@@ -257,7 +275,11 @@ export function ScheduleSection({agent, onChange}) {
           )}
         </Flex>
         {agent.schedule.kind === 'calendar' && (
-          <CalendarFields schedule={agent.schedule} onChange={onChange} />
+          <CalendarFields
+            key={agent.id}
+            schedule={agent.schedule}
+            onChange={onChange}
+          />
         )}
         {events.length > 0 && (
           <Stack spacing={2}>

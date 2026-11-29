@@ -466,16 +466,19 @@ export function actionsLine(agent, catalog, t) {
     .join(', ')
 }
 
-/** When it runs, in words. */
-export function runsLine({schedule}, t) {
+/** When it runs, in words; a calendar's next run in `language` (the app's). */
+export function runsLine({schedule}, t, language) {
   if (schedule.kind === 'validation') return t('At each validation')
   if (schedule.kind === 'hourly') return t('Every hour')
   if (schedule.kind === 'daily')
     return t('Every day at {{time}}', {time: schedule.time})
   if (schedule.kind === 'calendar') {
+    if (!schedule.calendar?.date) return t('On a calendar, no first day set')
     const [next] = nextRuns(schedule, Date.now(), 1)
     return next
-      ? t('On a calendar, next run {{when}}', {when: runTime(next)})
+      ? t('On a calendar, next run {{when}}', {
+          when: runTime(next, language),
+        })
       : t('On a calendar, no run left')
   }
   return t('When I ask')
