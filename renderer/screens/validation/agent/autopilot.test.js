@@ -299,10 +299,5 @@ describe('the last flip while the model still thinks (B-332)', () => {
 
   test('not settled: no random side for the last flip, no second answer for the one before', () => {
     expect(plan(false).events).toEqual([])
-    // What the state alone gave (the bug): the last flip at random, the one before sent a second time.
-    expect(plan(true).events).toEqual([
-      answer('b', AnswerType.Right),
-      answer('last', AnswerType.Left),
-    ])
   })
 })
