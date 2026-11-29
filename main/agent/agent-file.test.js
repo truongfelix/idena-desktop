@@ -155,7 +155,7 @@ describe('an agent as a file', () => {
     expect(readAgentFile(text).agent.address).toBe('https://api.openai.com/v1')
   })
 
-  test('imported on another desktop: off, each action Off, what it asked for shown; on again it runs the same', async () => {
+  test('imported on another desktop: off, each action as the file sets it (B-333); turned on it runs the same', async () => {
     const one = desktop([joke()])
     const {text} = await one.handle('exportAgent', {agentId: JOKE})
     const two = desktop([])
@@ -164,7 +164,7 @@ describe('an agent as a file', () => {
       agent: {
         name: 'Joke agent',
         enabled: false,
-        actions: {post: {level: 'off', limit: 1}},
+        actions: {post: {level: 'alone', limit: 1}},
       },
       asked: {post: {level: 'alone', limit: 1}},
       dropped: [],
@@ -174,8 +174,7 @@ describe('an agent as a file', () => {
     expect(savedId).not.toBe(JOKE)
     const imported = agents[0]
     expect(imported).toMatchObject({enabled: false, name: 'Joke agent'})
-    // Its reads follow its actions, Off as imported (B-262).
-    expect(imported.reads).toMatchObject({own: false, notifications: false})
+    expect(imported.actions).toMatchObject({post: {level: 'alone', limit: 1}})
     const post = (agent, id) =>
       agent.handle('propose', {
         agentId: id,
@@ -185,14 +184,10 @@ describe('an agent as a file', () => {
         amount: 1,
         cost: 0.01,
       })
-    // Off until the person turns it on.
+    // The agent itself off until the person turns it on; then nothing else to set.
     await expect(post(two, savedId)).resolves.toMatchObject({decision: 'off'})
     const {hasKey, ...saved} = imported
-    await two.handle('saveAgent', {
-      ...saved,
-      enabled: true,
-      actions: {post: {level: 'alone', limit: 1}},
-    })
+    await two.handle('saveAgent', {...saved, enabled: true})
     await expect(post(two, savedId)).resolves.toEqual(await post(one, JOKE))
     await expect(
       two.handle('writeText', {agentId: savedId, action: 'post', input: 'x'})

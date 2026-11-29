@@ -105,17 +105,15 @@ function readAgentFile(text, agents = []) {
   const asked = Object.fromEntries(
     Object.entries(read.actions).filter(([name]) => !dropped.includes(name))
   )
-  const actions = Object.fromEntries(
-    Object.entries(asked).map(([name, row]) => [name, {...row, level: 'off'}])
-  )
-  // Its reads follow its actions, Off as imported (B-262). Its internet comes in Off too (B-294), its sites and limits
-  // kept: the person turns it on, as the actions.
+  // The file's own levels and internet (B-333, owner 2026-11-29: "imported agent should keep the action settings"),
+  // shown in the import dialog before Add; the agent itself comes in off (read.enabled), turned on by the person.
+  const actions = asked
   return {
     agent: {
       ...read,
       actions,
       reads: normalizeAgent({...read, actions}).reads,
-      internet: {...read.internet, mode: 'off'},
+      internet: read.internet,
       // Its pictures (B-293) shown only to an Anthropic model: another may read text only, the person chooses.
       postPictures: read.provider === 'anthropic' ? read.postPictures : 'say',
     },

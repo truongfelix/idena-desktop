@@ -400,11 +400,8 @@ describe('the agent file with internet', () => {
     })
     const text = exportAgent(on)
     expect(JSON.parse(text).internet).toEqual(on.internet)
-    // Read back Off, as the actions: its sites and limits kept for the person to turn it on.
-    expect(readAgentFile(text).agent.internet).toEqual({
-      ...on.internet,
-      mode: 'off',
-    })
+    // Read back as the file sets it (B-333), its mode included.
+    expect(readAgentFile(text).agent.internet).toEqual(on.internet)
     const off = normalizeAgent({
       name: 'Quiet',
       provider: 'anthropic',

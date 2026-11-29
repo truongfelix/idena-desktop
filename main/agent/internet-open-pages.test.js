@@ -123,8 +123,8 @@ describe('the pages to open, as saved (B-330)', () => {
         reportThresholds: {},
       })
     )
-    // An import comes in with its internet Off (B-296), the list kept for when it is turned on.
-    expect(agent.internet).toMatchObject({mode: 'off', pages: [NUMBERS]})
+    // An import keeps its internet as the file sets it (B-333).
+    expect(agent.internet).toMatchObject({mode: 'pages', pages: [NUMBERS]})
   })
 })
 

@@ -167,7 +167,7 @@ describe('the import says the file asked for the internet (B-296)', () => {
       )
     const pages = asked({mode: 'pages'})
     expect(pages.askedInternet).toBe('pages')
-    expect(pages.agent.internet.mode).toBe('off')
+    expect(pages.agent.internet.mode).toBe('pages')
     expect(asked({mode: 'search'}).askedInternet).toBe('search')
     expect(asked(undefined).askedInternet).toBeNull()
   })

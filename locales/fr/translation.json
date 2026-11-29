@@ -2621,5 +2621,11 @@
   "On a calendar, no first day set": "Selon un calendrier, sans premier jour choisi",
   "Pages to open at each run": "Pages à ouvrir à chaque passage",
   "One https link per line, at most 10. They are sent with each run's question, under \"Pages to open in this run with web fetch\", and the agent opens them there (a link written only in its Instructions cannot be opened). A link on a host outside its sites is not sent, and Activity names it; a site's path is checked by Anthropic when the page is opened. They are opened only while the agent may search (its searches a day not reached, a site allowed).": "Un lien https par ligne, 10 au plus. Ils sont envoyés avec la question de chaque passage, sous « Pages to open in this run with web fetch », et l'agent les ouvre depuis là (un lien écrit seulement dans ses Instructions ne peut pas être ouvert). Un lien sur un hôte hors de ses sites n'est pas envoyé, et l'Activité le nomme ; le chemin d'un site est vérifié par Anthropic à l'ouverture de la page. Ils ne sont ouverts que tant que l'agent peut chercher (ses recherches du jour non atteintes, un site permis).",
-  "Longest text, in characters": "Texte le plus long, en caractères"
+  "Longest text, in characters": "Texte le plus long, en caractères",
+  "Its actions": "Ses actions",
+  "Each comes in as the file sets it. The agent itself comes in off: turn it on, on its page, once you have read its instructions and its actions.": "Chacune arrive comme le fichier la règle. L'agent lui-même arrive éteint : allumez-le sur sa page, une fois ses instructions et ses actions lues.",
+  "Its internet": "Son internet",
+  "Only these sites: {{sites}}": "Seulement ces sites : {{sites}}",
+  "Every site but these: {{sites}}": "Tous les sites sauf ceux-ci : {{sites}}",
+  "Pages it opens at each run": "Pages qu'il ouvre à chaque passage"
 }
