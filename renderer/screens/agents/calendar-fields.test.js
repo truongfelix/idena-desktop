@@ -2,6 +2,7 @@ import React from 'react'
 import {renderToStaticMarkup} from 'react-dom/server'
 import {
   CalendarFields,
+  dateSaver,
   dateText,
   movedTo,
   newCalendar,
@@ -56,6 +57,56 @@ describe("an agent's calendar fields (B-328)", () => {
     expect(
       movedTo({...sunday, endDate: '2026-12-31'}, '2026-12-04')
     ).not.toHaveProperty('endDate')
+  })
+
+  test('a date field saves a moment after its last change, at once on leaving it, never a date not whole', () => {
+    jest.useFakeTimers()
+    try {
+      const saved = []
+      const resets = []
+      let state = {draft: '2026-12-04', value: '2026-12-04'}
+      const onSave = (date) => {
+        saved.push(date)
+        return date >= '2026-12-01' ? undefined : false
+      }
+      const saver = dateSaver(
+        () => ({...state, onSave}),
+        (value) => resets.push(value),
+        1200
+      )
+      // Typed part by part: 2026-01-30, then 2026-12-30; saved once, the last one.
+      state = {...state, draft: '2026-01-30'}
+      saver.changed()
+      jest.advanceTimersByTime(800)
+      state = {...state, draft: '2026-12-30'}
+      saver.changed()
+      jest.advanceTimersByTime(1199)
+      expect(saved).toEqual([])
+      jest.advanceTimersByTime(1)
+      expect(saved).toEqual(['2026-12-30'])
+      // Picked, then the page left before the moment: saved on leaving.
+      state = {draft: '2026-12-10', value: '2026-12-30'}
+      saver.changed()
+      saver.flush()
+      expect(saved).toEqual(['2026-12-30', '2026-12-10'])
+      jest.advanceTimersByTime(5000)
+      expect(saved).toHaveLength(2)
+      // Nothing waiting: leaving saves nothing; leaving the field saves at once.
+      saver.flush()
+      expect(saved).toHaveLength(2)
+      state = {draft: '2026-12-11', value: '2026-12-10'}
+      saver.save()
+      expect(saved).toHaveLength(3)
+      // A year being typed, or a date refused, is put back.
+      state = {draft: '0202-12-04', value: '2026-12-11'}
+      saver.save()
+      state = {draft: '2026-11-01', value: '2026-12-11'}
+      saver.save()
+      expect(saved).toHaveLength(4)
+      expect(resets).toEqual(['2026-12-11', '2026-12-11'])
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
   test('a date is saved only once whole: a year typed digit by digit gives 0002-…, 0020-… first', () => {

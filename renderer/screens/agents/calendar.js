@@ -11,6 +11,8 @@ const DAY_MS = 24 * HOUR_MS
 /** With Skip, a run still counts as on time this long after its time (the app checks every minute, and an agent on
  * Social first waits for the scan). */
 export const SKIP_GRACE_MS = 15 * 60 * 1000
+/** A stamp ahead of the clock by less than this still holds (calendarDue). */
+const STAMP_SLACK_MS = 5 * 60 * 1000
 
 function parts(date, time) {
   const day = /^(\d{4})-(\d{2})-(\d{2})$/u.exec(date || '')
@@ -181,9 +183,9 @@ export function calendarDue(schedule, now, lastRun) {
   if (at === null) return null
   const {missed, catchUpHours, since} = schedule.calendar
   // A time before the calendar was last set was never missed: picking a calendar or editing it runs nothing at once.
-  // A stamp far after now is a clock set back since (a week fast, then set right): not read. Within the hour
-  // (a clock moved a few seconds), it holds.
-  if (since && since <= now + HOUR_MS && at < since) return null
+  // A stamp far after now is a clock set back since (fast, then set right): not read, so it holds back no run for
+  // long. Within STAMP_SLACK_MS (a clock moved a few seconds), it holds.
+  if (since && since <= now + STAMP_SLACK_MS && at < since) return null
   const late = missed === 'skip' ? SKIP_GRACE_MS : catchUpHours * HOUR_MS
   if (now - at > late) return null
   if (typeof lastRun === 'number' && lastRun >= at && lastRun <= now)
