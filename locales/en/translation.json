@@ -2604,5 +2604,12 @@
   "Every site but these: {{sites}}": "Every site but these: {{sites}}",
   "Pages it opens at each run": "Pages it opens at each run",
   "Limit {{limit}}": "Limit {{limit}}",
-  "Limit {{limit}} iDNA a day": "Limit {{limit}} iDNA a day"
+  "Limit {{limit}} iDNA a day": "Limit {{limit}} iDNA a day",
+  "The posts of the last {{n}} days, at each run": "The posts of the last {{n}} days, at each run",
+  "The posts of the last {{n}} hours, at each run": "The posts of the last {{n}} hours, at each run",
+  "The last": "The last",
+  "How many hours or days": "How many hours or days",
+  "Hours or days": "Hours or days",
+  "Those since its last run, of the last 24 hours": "Those since its last run, of the last 24 hours",
+  "A fixed window, at each run": "A fixed window, at each run"
 }

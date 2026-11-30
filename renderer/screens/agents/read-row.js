@@ -35,6 +35,61 @@ export function RowLine() {
 /** The most posts "the last N" reads (main/agent/profiles.js MAX_POSTS_READ). */
 const MAX_POSTS_READ = 50
 
+/** The longest fixed window, in hours (main/agent/profiles.js MAX_SPAN_HOURS): 30 days. */
+export const MAX_SPAN_HOURS = 30 * 24
+
+/** A fixed window as the fields show it: whole days when it is, else hours. */
+export const spanParts = (hours) =>
+  hours % 24 === 0 ? {n: hours / 24, unit: 'day'} : {n: hours, unit: 'hour'}
+
+/** The hours of N days or hours, or null past the limits. */
+export function spanHours(n, unit) {
+  const hours = unit === 'day' ? n * 24 : n
+  return Number.isInteger(hours) && hours >= 1 && hours <= MAX_SPAN_HOURS
+    ? hours
+    : null
+}
+
+/** A fixed window's fields (B-336): the last N hours or days. */
+function SpanFields({hours, onChange}) {
+  const {t} = useTranslation()
+  const parts = spanParts(hours)
+  const [n, setN] = useDraft(String(parts.n))
+  return (
+    <Flex align="center" gap={2}>
+      <Text>{t('The last')}</Text>
+      <Input
+        type="number"
+        size="sm"
+        w="72px"
+        min={1}
+        aria-label={t('How many hours or days')}
+        value={n}
+        onChange={(e) => setN(e.target.value)}
+        onBlur={(e) => {
+          const next = readNumber(e.currentTarget.value, {min: 1})
+          const value = next === null ? null : spanHours(next, parts.unit)
+          if (value === null) setN(String(parts.n))
+          else if (value !== hours) onChange({spanHours: value})
+        }}
+      />
+      <Select
+        size="sm"
+        w="auto"
+        aria-label={t('Hours or days')}
+        value={parts.unit}
+        onChange={(e) => {
+          const value = spanHours(parts.n, e.target.value)
+          onChange({spanHours: value === null ? MAX_SPAN_HOURS : value})
+        }}
+      >
+        <option value="hour">{t('hours')}</option>
+        <option value="day">{t('days')}</option>
+      </Select>
+    </Flex>
+  )
+}
+
 /** A cell with nothing to set. */
 export function NoCell() {
   return (
@@ -46,7 +101,7 @@ export function NoCell() {
 
 /**
  * Read all Social posts: those of the last 24 hours (B-281: at most a number a run) or those since its last run (at
- * most N), and at most a number a day.
+ * most N), or a fixed window read again at each run (B-336), and at most a number a day.
  */
 function PostsWindow({row, onChange}) {
   const {t} = useTranslation()
@@ -58,9 +113,18 @@ function PostsWindow({row, onChange}) {
         value={row.window}
         onChange={(e) => onChange({window: e.target.value})}
       >
-        <option value="day">{t('The last 24 hours')}</option>
         <option value="count">{t('Those since its last run')}</option>
+        <option value="day">
+          {t('Those since its last run, of the last 24 hours')}
+        </option>
+        <option value="span">{t('A fixed window, at each run')}</option>
       </Select>
+      {row.window === 'span' && (
+        <SpanFields
+          hours={typeof row.spanHours === 'number' ? row.spanHours : 7 * 24}
+          onChange={onChange}
+        />
+      )}
       {row.window === 'count' && (
         <Flex align="center" gap={2}>
           <Input
@@ -82,7 +146,7 @@ function PostsWindow({row, onChange}) {
           <Text color="muted">{t('posts at most a run')}</Text>
         </Flex>
       )}
-      {row.window === 'day' && (
+      {(row.window === 'day' || row.window === 'span') && (
         <NumberField
           label={t('posts at most a run')}
           value={typeof row.perRun === 'number' ? row.perRun : null}

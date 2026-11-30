@@ -88,6 +88,17 @@ function readUpTo(leftOut, lastHeight, from, scanned) {
   return Math.max(from, leftOut.height - 1)
 }
 
+/** The title of a fixed window's posts (B-336): in days when whole days, else in hours. */
+export function spanTitle(hours = 24) {
+  if (hours % 24 === 0)
+    return hours === 24
+      ? 'Posts of the last day'
+      : `Posts of the last ${hours / 24} days`
+  return hours === 1
+    ? 'Posts of the last hour'
+    : `Posts of the last ${hours} hours`
+}
+
 /** The most characters of a run's input: below what the main process sends the model (MAX_INPUT_TEXT, 20,000). */
 export const MAX_DIGEST = 15000
 
@@ -256,20 +267,25 @@ export function socialDigest(
         )
     })
   }
+  // A fixed window (B-336): the posts of its last hours, whatever its read point (read again at each run).
+  const span = window === 'span'
+  const spanFrom = now / 1000 - (reads?.posts?.spanHours || 24) * 60 * 60
+  const inWindow = (call) =>
+    span ? call.height <= scanned && call.time >= spanFrom : isNew(call)
   if (window !== 'off') {
     let fresh = feed.filter(
       ({id, call}) =>
         typeof id === 'number' &&
         call.author !== me &&
         !isBlocked(call.author) &&
-        isNew(call) &&
+        inWindow(call) &&
         !isTag({call}) &&
         !isAnswered({id}) &&
         readsFrom('posts', call.author, call.message, topicOf(call.channel))
     )
     // The feed is newest first: the last day's posts, or the last N.
     fresh =
-      window === 'day'
+      window === 'day' || span
         ? fresh
             .filter(({call}) => call.time >= now / 1000 - DAY_S)
             .slice(
@@ -284,7 +300,7 @@ export function socialDigest(
       fresh = fresh.slice(0, left)
     }
     fresh.forEach((node) =>
-      candidates.push({kind: 'post', height: node.call.height, node})
+      candidates.push({kind: 'post', height: node.call.height, node, span})
     )
   }
   // The posts, replies and comments that tag it (B-264): its questions, with the post each one answers.
@@ -477,7 +493,10 @@ export function socialDigest(
       // eslint-disable-next-line no-continue
       continue
     }
+    // A post of a fixed window left out holds nothing back: the next run reads its window again (B-336).
     if (counts[item.kind] >= caps[item.kind]) {
+      // eslint-disable-next-line no-continue
+      if (item.span) continue
       leftOut = item
       break
     }
@@ -582,11 +601,13 @@ export function socialDigest(
       posts = kept.posts
       chats = kept.chats
       people = kept.people
+      // eslint-disable-next-line no-continue
+      if (item.span) continue
       leftOut = item
       break
     }
     length += text.length + 1
-    lastHeight = item.height
+    if (!item.span) lastHeight = item.height
     counts[item.kind] += 1
     lines[item.kind].push(text)
   }
@@ -596,7 +617,7 @@ export function socialDigest(
     ['Likes to you:', lines.like],
     ['Answers to you:', lines.answer],
     ['Posts that tag you:', lines.tag],
-    ['New posts:', lines.post],
+    [span ? `${spanTitle(reads.posts.spanHours)}:` : 'New posts:', lines.post],
     ['Private messages to you:', lines.chat],
   ]
     .filter(([, list]) => list.length)

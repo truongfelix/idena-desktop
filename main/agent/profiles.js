@@ -43,9 +43,15 @@ const DEFAULT_TIME = '09:00'
  * the last N), its notifications (likes, answers, tips to it), its private messages. Reading spends nothing: it is
  * what the model is sent.
  */
-const POST_WINDOWS = ['off', 'day', 'count']
+const POST_WINDOWS = ['off', 'day', 'count', 'span']
 const MAX_POSTS_READ = 50
 const DEFAULT_POSTS_READ = 10
+/**
+ * A fixed window (B-336): each run reads the posts of the last N hours, whatever ran before (a digest, weekly news).
+ * From one hour to 30 days; a week when not set. A build before reads such a row as the last 24 hours.
+ */
+const MAX_SPAN_HOURS = 30 * 24
+const DEFAULT_SPAN_HOURS = 7 * 24
 /**
  * The events that start a run besides the schedule: a like, an answer, a tip or a private message to it, a post that
  * tags it (B-264).
@@ -61,7 +67,18 @@ const READ_ACTIONS = [
   'readTags',
 ]
 
-/** The posts' window of Read all Social posts: the last 24 hours, or the last N posts. */
+/** The hours of a fixed window, a whole number from 1 to MAX_SPAN_HOURS, else the default. */
+function spanHoursOf(value) {
+  const hours = Number(value)
+  return (typeof value === 'number' || typeof value === 'string') &&
+    Number.isInteger(hours) &&
+    hours >= 1 &&
+    hours <= MAX_SPAN_HOURS
+    ? hours
+    : DEFAULT_SPAN_HOURS
+}
+
+/** The posts' window of Read all Social posts: the last 24 hours, the last N posts, or the last N hours (B-336). */
 function postsWindow(row) {
   const count = Number(row.count)
   // B-281: the most posts of one run with the window of a day (1 to MAX_POSTS_READ), and the most a day (from 0);
@@ -82,7 +99,8 @@ function postsWindow(row) {
     perDay >= 0
       ? {perDay}
       : {}),
-    window: row.window === 'count' ? 'count' : 'day',
+    window: ['count', 'span'].includes(row.window) ? row.window : 'day',
+    ...(row.window === 'span' ? {spanHours: spanHoursOf(row.spanHours)} : {}),
     count:
       Number.isInteger(count) && count >= 1 && count <= MAX_POSTS_READ
         ? count
@@ -100,6 +118,7 @@ function readsOf(actions) {
       ? {
           window: posts.window,
           count: posts.count,
+          ...(posts.window === 'span' ? {spanHours: posts.spanHours} : {}),
           ...(typeof posts.perRun === 'number' ? {perRun: posts.perRun} : {}),
           ...(typeof posts.perDay === 'number' ? {perDay: posts.perDay} : {}),
         }
@@ -628,6 +647,7 @@ module.exports = {
   READ_ACTIONS,
   MAX_AGENTS,
   MAX_POSTS_READ,
+  MAX_SPAN_HOURS,
   POST_WINDOWS,
   SCHEDULES,
   SINGLE_HOLDER_ACTIONS,
