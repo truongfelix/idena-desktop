@@ -190,7 +190,7 @@ export const ranFully = (result) =>
 /**
  * One run of an agent now, whatever its schedule: `why` is what started it, named in Activity (B-274): 'try' (the
  * agent page's Try a run, B-336), 'daily', 'hourly', 'calendar' (its time come), 'event'. `options`: Try a run's
- * (social/run.js runSocialAgent): `practice`, `keepPoint`, `readAgainHours`.
+ * (social/run.js runSocialAgent): `practice`, `keepPoint`, `readAgainHours`; `onlyFlips`: its Flips steps alone.
  */
 export async function runAgentNow(agent, social, t, why = 'now', options = {}) {
   if (running.has(agent.id)) return {result: 'running', detail: ''}
@@ -208,7 +208,8 @@ export async function runAgentNow(agent, social, t, why = 'now', options = {}) {
       return {result: 'failed', detail: agentErrorText(error)}
     }
     const outcome = bothRuns(
-      onSocial
+      // Try a run's Flips steps alone (B-336): no Social part.
+      onSocial && !options.onlyFlips
         ? await runSocial(agent, social, t, why, options).catch(failed)
         : null,
       // A practice sends nothing: its Flips steps (stories, pictures, submits) do not run (B-336).

@@ -2660,5 +2660,6 @@
   "No line of its own.": "No line of its own.",
   "A practice runs its Social part only: its Flips steps do not run.": "A practice runs its Social part only: its Flips steps do not run.",
   "No last line: the app may have closed during it.": "No last line: the app may have closed during it.",
-  "NO END": "NO END"
+  "NO END": "NO END",
+  "Run its Flips steps only": "Run its Flips steps only"
 }

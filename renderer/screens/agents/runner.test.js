@@ -344,6 +344,12 @@ describe('one run (B-274, B-273)', () => {
       detail: 'social · flips',
     })
     expect(runFlipsAgent).toHaveBeenCalledTimes(1)
+    // Its Flips steps alone: no Social part.
+    runSocialAgent.mockClear()
+    await expect(
+      runAgentNow(both, social, t, 'try', {onlyFlips: true})
+    ).resolves.toEqual({result: 'done', detail: 'flips'})
+    expect(runSocialAgent).not.toHaveBeenCalled()
   })
 
   test("the message after a failed Run now holds the reason alone, without Electron's wrapping", () => {

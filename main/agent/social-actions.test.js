@@ -283,15 +283,20 @@ describe('Social actions', () => {
     const agent = start([social({reply: {level: 'ask'}})])
     ask.mockImplementationOnce(async (config, system, parts, options) => {
       options.onUsage({input: 2000, output: 10})
+      options.onSearches(2)
       throw new Error('no answer before the deadline')
     })
     await expect(
       agent.handle('planSocial', {agentId: ID, input: 'x'})
     ).rejects.toThrow('deadline')
     const lines = await agent.handle('activity', {agentId: ID})
-    // Newest first: the failure after the question, the question once.
-    expect(lines.map(({action}) => action)).toEqual(['social', 'model'])
-    expect(lines[1]).toMatchObject({
+    // Newest first: the failure after what it billed (the question, its searches), each once.
+    const at = (action) => lines.findIndex((line) => line.action === action)
+    expect(lines.filter(({action}) => action === 'model')).toHaveLength(1)
+    expect(lines.filter(({action}) => action === 'webSearch')).toHaveLength(1)
+    expect(at('social')).toBeLessThan(at('model'))
+    expect(at('social')).toBeLessThan(at('webSearch'))
+    expect(lines[at('model')]).toMatchObject({
       decision: 'asked',
       detail: expect.stringContaining('2000 tokens in, 10 out'),
     })

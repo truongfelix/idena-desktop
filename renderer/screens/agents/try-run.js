@@ -124,21 +124,6 @@ export function verdictOf(found, practice) {
   return {asks: true, can: true, why: null}
 }
 
-/**
- * Whether Try a run runs an agent's Flips steps with its Social part asking the model nothing: outside a practice,
- * when that part has nothing to read or its check failed; never while it would ask the model with every action
- * blocked, nor while a run goes on.
- */
-export function flipsWithoutModel({onSocial, practice, flips, verdict, found}) {
-  return (
-    onSocial &&
-    !practice &&
-    flips &&
-    !(verdict && verdict.asks) &&
-    !(found && found.result === 'running')
-  )
-}
-
 function Verdict({verdict, t}) {
   if (!verdict) return null
   const good = verdict.asks && verdict.can
@@ -235,18 +220,13 @@ export function TryRun({agent, paused, onDone}) {
   else if (isFlipsAgent(agent) && !flipsReady({identity, epoch}))
     waits = 'flips'
   const verdict = verdictOf(found, practice)
-  const flipsOnly = flipsWithoutModel({
-    onSocial,
-    practice,
-    flips: isFlipsAgent(agent),
-    verdict,
-    found,
-  })
   const canRun =
     !isRunning &&
     !checking &&
     hours !== null &&
-    (!onSocial || (verdict && verdict.asks && verdict.can) || flipsOnly)
+    (!onSocial || (verdict && verdict.asks && verdict.can))
+  // An agent with Flips steps too runs them alone with its own button (B-336): no Social part, no model for it.
+  const flipsAlso = onSocial && isFlipsAgent(agent)
 
   const open = () => {
     setLine(null)
@@ -257,17 +237,25 @@ export function TryRun({agent, paused, onDone}) {
     check(undefined)
   }
 
-  const run = async () => {
+  const run = async (onlyFlips = false) => {
     setIsRunning(true)
     let said
     try {
       said = runLine(
-        await runAgentNow(agent, social, t, 'try', {
-          // Its boxes are a Social agent's: an agent only in the Flips area runs as on its schedule.
-          practice: onSocial && practice,
-          keepPoint,
-          readAgainHours: hours || undefined,
-        }),
+        await runAgentNow(
+          agent,
+          social,
+          t,
+          'try',
+          onlyFlips
+            ? {onlyFlips: true}
+            : {
+                // Its boxes are a Social agent's: an agent only in the Flips area runs as on its schedule.
+                practice: onSocial && practice,
+                keepPoint,
+                readAgainHours: hours || undefined,
+              }
+        ),
         t
       )
     } catch (error) {
@@ -419,12 +407,17 @@ export function TryRun({agent, paused, onDone}) {
           <SecondaryButton onClick={() => setIsOpen(false)}>
             {t('Close')}
           </SecondaryButton>
+          {flipsAlso && (
+            <SecondaryButton isDisabled={isRunning} onClick={() => run(true)}>
+              {t('Run its Flips steps only')}
+            </SecondaryButton>
+          )}
           <PrimaryButton
             isDisabled={!canRun}
             isLoading={isRunning}
-            onClick={run}
+            onClick={() => run()}
           >
-            {onSocial && !flipsOnly ? t('Ask the model') : t('Run')}
+            {onSocial ? t('Ask the model') : t('Run')}
           </PrimaryButton>
         </DialogFooter>
       </Dialog>

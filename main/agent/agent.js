@@ -619,6 +619,24 @@ function createAgent({
       let answered = null
       // The question named in Activity with what it billed, once, also when it failed after a billed request.
       let named = false
+      // Its searches named in Activity, also when the run failed after them (each one was billed, B-274), the pages
+      // it opened too (B-296), once.
+      let searchesNamed = false
+      const logSearches = () => {
+        if (searchesNamed || !(searched || opened)) return
+        searchesNamed = true
+        log({
+          agentId,
+          action: 'webSearch',
+          decision: 'alone',
+          detail: [
+            searched && `${searched} ${searched === 1 ? 'search' : 'searches'}`,
+            opened && `${opened} ${opened === 1 ? 'page' : 'pages'} opened`,
+          ]
+            .filter(Boolean)
+            .join(', '),
+        })
+      }
       const logQuestion = () => {
         if (named || (answered === null && !tokens.told)) return
         named = true
@@ -682,8 +700,9 @@ function createAgent({
           ),
         }
       } catch (error) {
-        // What it billed before it failed, then the failure (B-336).
+        // What it billed before it failed (the question, its searches), then the failure (B-336).
         logQuestion()
+        logSearches()
         log({
           agentId,
           action: 'social',
@@ -693,21 +712,7 @@ function createAgent({
         throw error
       } finally {
         logQuestion()
-        // Its searches named in Activity, also when the run failed after them (each one was billed, B-274).
-        // The pages it opened too (B-296), beside them.
-        if (searched || opened)
-          log({
-            agentId,
-            action: 'webSearch',
-            decision: 'alone',
-            detail: [
-              searched &&
-                `${searched} ${searched === 1 ? 'search' : 'searches'}`,
-              opened && `${opened} ${opened === 1 ? 'page' : 'pages'} opened`,
-            ]
-              .filter(Boolean)
-              .join(', '),
-          })
+        logSearches()
         writing.delete(controller)
       }
     },

@@ -2684,5 +2684,6 @@
   "No line of its own.": "Aucune ligne à lui.",
   "A practice runs its Social part only: its Flips steps do not run.": "Un essai ne lance que sa partie Social : ses étapes de flips ne s'exécutent pas.",
   "No last line: the app may have closed during it.": "Pas de dernière ligne : l'application s'est peut-être fermée pendant ce passage.",
-  "NO END": "SANS FIN"
+  "NO END": "SANS FIN",
+  "Run its Flips steps only": "Lancer seulement ses étapes de flips"
 }
