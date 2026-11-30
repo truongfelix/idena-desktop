@@ -2649,5 +2649,13 @@
   "Ask the model": "Ask the model",
   "Run": "Run",
   "The model proposed nothing: “{{note}}”": "The model proposed nothing: “{{note}}”",
-  "The model proposed nothing.": "The model proposed nothing."
+  "The model proposed nothing.": "The model proposed nothing.",
+  "Asked the model: {{detail}}": "Asked the model: {{detail}}",
+  "Try a run: started by you": "Try a run: started by you",
+  "Nothing new to read: the model was not asked.": "Nothing new to read: the model was not asked.",
+  "RUNNING": "RUNNING",
+  "DONE": "DONE",
+  "NOTHING NEW": "NOTHING NEW",
+  "NOT ALLOWED": "NOT ALLOWED",
+  "No line of its own.": "No line of its own."
 }

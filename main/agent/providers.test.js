@@ -4,6 +4,7 @@ const {
   checkAddress,
   replyText,
   stopProblem,
+  usageOf,
 } = require('./providers')
 
 const parts = [
@@ -311,5 +312,58 @@ describe('agent provider calls', () => {
     await expect(
       ask(config, 's', parts, {request, signal: controller.signal})
     ).rejects.toThrow(/^stopped$/u)
+  })
+})
+
+// B-336: the tokens each answer billed, as the service says them, over every request of a paused turn.
+describe('the tokens an answer billed', () => {
+  test("Anthropic's and an OpenAI-compatible service's, none when not said", () => {
+    expect(usageOf({usage: {input_tokens: 12, output_tokens: 3}})).toEqual({
+      input: 12,
+      output: 3,
+    })
+    expect(usageOf({usage: {prompt_tokens: 7, completion_tokens: 2}})).toEqual({
+      input: 7,
+      output: 2,
+    })
+    expect(usageOf({usage: {input_tokens: -1, output_tokens: 'x'}})).toBe(null)
+    expect(usageOf({})).toBe(null)
+    expect(usageOf(null)).toBe(null)
+  })
+
+  test('each request of a paused turn is told', async () => {
+    const config = {
+      provider: 'anthropic',
+      address: 'https://api.anthropic.com',
+      model: 'm',
+      key: 'k',
+    }
+    const request = jest
+      .fn()
+      .mockResolvedValueOnce({
+        data: {
+          stop_reason: 'pause_turn',
+          content: [{type: 'text', text: 'Looking'}],
+          usage: {input_tokens: 100, output_tokens: 10},
+        },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          stop_reason: 'end_turn',
+          content: [{type: 'text', text: 'ok'}],
+          usage: {input_tokens: 150, output_tokens: 5},
+        },
+      })
+    const told = []
+    await expect(
+      ask(config, 's', [{type: 'text', text: 'q'}], {
+        request,
+        onUsage: (usage) => told.push(usage),
+      })
+    ).resolves.toContain('ok')
+    expect(told).toEqual([
+      {input: 100, output: 10},
+      {input: 150, output: 5},
+    ])
   })
 })

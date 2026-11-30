@@ -248,20 +248,48 @@ describe('one run (B-274, B-273)', () => {
     const before = Date.now()
     await runAgentNow(agent, social, t)
     expect(started).toBe('now')
+    // Its first and last lines in Activity (B-336), then its start kept.
     expect(calls).toEqual([
+      ['runStarted', {agentId: agent.id, why: 'now'}],
+      ['runEnded', {agentId: agent.id, result: 'done', detail: ''}],
       ['setLastRun', {agentId: agent.id, at: expect.any(Number)}],
     ])
-    expect(calls[0][1].at).toBeGreaterThanOrEqual(before)
+    expect(calls[2][1].at).toBeGreaterThanOrEqual(before)
     calls = []
     runSocialAgent.mockResolvedValueOnce({result: 'nothing new', detail: ''})
     await runAgentNow(agent, social, t, 'daily')
-    expect(calls.map(([command]) => command)).toEqual(['setLastRun'])
+    expect(calls.map(([command]) => command)).toEqual([
+      'runStarted',
+      'runEnded',
+      'setLastRun',
+    ])
     calls = []
+    // A run that threw: failed, its reason in its last line, its start not kept.
     runSocialAgent.mockRejectedValueOnce(new Error('the answer was cut short'))
-    await expect(runAgentNow(agent, social, t, 'event')).rejects.toThrow(
-      'cut short'
-    )
-    expect(calls).toEqual([])
+    await expect(runAgentNow(agent, social, t, 'event')).resolves.toEqual({
+      result: 'failed',
+      detail: 'the answer was cut short',
+    })
+    expect(calls).toEqual([
+      ['runStarted', {agentId: agent.id, why: 'event'}],
+      [
+        'runEnded',
+        {
+          agentId: agent.id,
+          result: 'failed',
+          detail: 'the answer was cut short',
+        },
+      ],
+    ])
+    calls = []
+    // A practice is not its run (B-336): its start not kept.
+    runSocialAgent.mockResolvedValueOnce({result: 'done', detail: ''})
+    await runAgentNow(agent, social, t, 'try', {practice: true})
+    expect(calls.map(([command]) => command)).toEqual([
+      'runStarted',
+      'runEnded',
+    ])
+    calls = []
     // An hourly agent never reads it: nothing written.
     runSocialAgent.mockResolvedValueOnce({result: 'done', detail: ''})
     await runAgentNow(
@@ -270,7 +298,11 @@ describe('one run (B-274, B-273)', () => {
       t,
       'hourly'
     )
-    expect(calls).toEqual([])
+    expect(calls.map(([command]) => command)).toEqual([
+      'runStarted',
+      'runEnded',
+    ])
+    calls = []
     // An agent on a calendar keeps it, as a daily one (B-328).
     runSocialAgent.mockResolvedValueOnce({result: 'done', detail: ''})
     await runAgentNow(
@@ -279,7 +311,11 @@ describe('one run (B-274, B-273)', () => {
       t,
       'calendar'
     )
-    expect(calls.map(([command]) => command)).toEqual(['setLastRun'])
+    expect(calls.map(([command]) => command)).toEqual([
+      'runStarted',
+      'runEnded',
+      'setLastRun',
+    ])
   })
 
   test("the message after a failed Run now holds the reason alone, without Electron's wrapping", () => {

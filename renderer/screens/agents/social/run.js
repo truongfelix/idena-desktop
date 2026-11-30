@@ -282,7 +282,6 @@ export async function runSocialAgent(agent, social, deps) {
     agentId: agent.id,
     input: digest.text,
     ...(pictures.length ? {pictures} : {}),
-    why: deps.why,
   })
   const plan = readPlan(
     answer,

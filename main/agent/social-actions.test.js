@@ -248,16 +248,35 @@ describe('Social actions', () => {
     expect(fs.readJsonSync(file).runs).toEqual({})
   })
 
-  test('each question of a run names what started it in Activity, one of four kinds (B-274)', async () => {
+  test('each question of a run is named in Activity with its tokens; a run has a first and a last line (B-274, B-336)', async () => {
     const agent = start([social({reply: {level: 'ask'}})])
-    await agent.handle('planSocial', {agentId: ID, input: 'x', why: 'daily'})
-    await agent.handle('planSocial', {agentId: ID, input: 'x', why: 'weekly'})
+    await agent.handle('runStarted', {agentId: ID, why: 'calendar'})
     await agent.handle('planSocial', {agentId: ID, input: 'x'})
-    const lines = await agent.handle('activity', {agentId: ID})
-    expect(lines.filter((line) => line.action === 'run')).toEqual([
-      expect.objectContaining({agentId: ID, action: 'run', decision: 'daily'}),
+    await agent.handle('runEnded', {agentId: ID, result: 'done', detail: 'ok'})
+    const lines = (await agent.handle('activity', {agentId: ID})).reverse()
+    expect(lines.map(({action, decision}) => [action, decision])).toEqual([
+      ['run', 'calendar'],
+      ['model', 'asked'],
+      ['runEnd', 'done'],
     ])
-    expect(ask).toHaveBeenCalledTimes(3)
+    expect(lines[1].detail).toMatch(/characters out|tokens in/u)
+    expect(lines[2].detail).toBe('ok')
+    expect(ask).toHaveBeenCalledTimes(1)
+    // Only the app's kinds and results.
+    await expect(
+      agent.handle('runStarted', {agentId: ID, why: 'weekly'})
+    ).rejects.toThrow('unknown run kind')
+    await expect(
+      agent.handle('runEnded', {agentId: ID, result: 'great'})
+    ).rejects.toThrow('unknown run result')
+    // A long line is cut.
+    await agent.handle('runEnded', {
+      agentId: ID,
+      result: 'failed',
+      detail: 'x'.repeat(5000),
+    })
+    const [last] = await agent.handle('activity', {agentId: ID})
+    expect(last.detail).toHaveLength(1000)
   })
 
   test('the run is asked with the frame, the Instructions before the format, only the actions not Off', async () => {

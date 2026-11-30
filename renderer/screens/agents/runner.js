@@ -194,8 +194,17 @@ export async function runAgentNow(agent, social, t, why = 'now', options = {}) {
     const onSocial = isSocialAgent(agent)
     if (!onSocial && !isFlipsAgent(agent)) return {result: 'off', detail: ''}
     const startedAt = Date.now()
+    // Its run in Activity (B-336): a first line (what started it) and a last one (how it went); a line that cannot
+    // be written stops nothing.
+    await agentCall('runStarted', {agentId: agent.id, why}).catch(() => {})
+    const failed = (error) => ({
+      result: 'failed',
+      detail: String(error?.message || error),
+    })
     const outcome = bothRuns(
-      onSocial ? await runSocial(agent, social, t, why, options) : null,
+      onSocial
+        ? await runSocial(agent, social, t, why, options).catch(failed)
+        : null,
       isFlipsAgent(agent)
         ? await runFlipsAgent(
             agent,
@@ -205,15 +214,16 @@ export async function runAgentNow(agent, social, t, why = 'now', options = {}) {
               judgeSent: deletesSent(flipsState.list),
             },
             flipsDeps({settings: flipsState.settings, t})
-          ).catch((error) => ({
-            result: 'failed',
-            detail: String(error?.message || error),
-          }))
+          ).catch(failed)
         : null
     )
+    await agentCall('runEnded', {
+      agentId: agent.id,
+      result: outcome.result,
+      detail: outcome.detail || '',
+    }).catch(() => {})
     // Only a daily agent and one on a calendar read it: the time the run started, so a run begun before its time is
-    // not its run.
-    // A practice is not its run: its calendar's run still comes.
+    // not its run. A practice is not its run: its calendar's run still comes.
     if (
       ['daily', 'calendar'].includes(agent.schedule?.kind) &&
       ranFully(outcome.result) &&
