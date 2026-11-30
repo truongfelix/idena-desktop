@@ -36,7 +36,13 @@ describe("an agent's calendar fields (B-328)", () => {
   })
 
   test('moving the first day: a single weekday follows it, other days stay, an end date before it moves to it', () => {
-    const sunday = {...newCalendar(), days: [0], endDate: ''}
+    // A Sunday first day, whatever today is (newCalendar starts today).
+    const sunday = {
+      ...newCalendar(),
+      date: '2026-11-29',
+      days: [0],
+      endDate: '',
+    }
     // 2026-12-04 is a Friday.
     expect(movedTo(sunday, '2026-12-04')).toEqual({
       date: '2026-12-04',
