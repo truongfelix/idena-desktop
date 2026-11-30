@@ -1,18 +1,32 @@
 /* eslint-disable react/prop-types */
 import * as React from 'react'
-import {Box, Button, Checkbox, Flex, Stack, Text, Wrap} from '@chakra-ui/react'
+import {
+  Box,
+  Button,
+  ButtonGroup,
+  Checkbox,
+  Flex,
+  Stack,
+  Text,
+  Wrap,
+} from '@chakra-ui/react'
 import {useTranslation} from 'react-i18next'
 import {
   FormControlWithLabel,
   Input,
-  Select,
   Textarea,
 } from '../../shared/components/components'
 import {SettingsSection} from '../settings/components'
 import {useAppTexts} from './app-texts'
 import {eventReadBy} from './social/events'
-import {CalendarFields, movedTo, newCalendar} from './calendar-fields'
+import {
+  CalendarFields,
+  movedTo,
+  newCalendar,
+  withCalendar,
+} from './calendar-fields'
 import {stamped} from './calendar'
+import {actionCatalog, actionsLine, readsList, runsLine} from './catalog'
 
 // The agent page's sections (B-255): its Instructions, when it runs and what it spends (what it reads is among its
 // actions since B-262). Each says
@@ -189,6 +203,101 @@ function eventNames(t) {
 export const eventsOffered = (agent, names) =>
   Object.entries(names).filter(([id]) => eventReadBy(id, agent.reads))
 
+/** How an agent runs (B-336): every hour, day, week or month is a calendar (its presets). */
+const RUN_KINDS = ['calendar', 'validation', 'manual']
+
+/**
+ * The calendar's presets (B-336): every hour, day, week (on its first day's weekday) or month, from its first day and
+ * at its time; the one it matches is shown picked. `every` and the rest stay editable below.
+ */
+export function presetOf(calendar) {
+  if (!calendar || calendar.every !== 1) return null
+  if (calendar.unit === 'week')
+    return (calendar.days || []).length <= 1 ? 'week' : null
+  return ['hour', 'day', 'month'].includes(calendar.unit) ? calendar.unit : null
+}
+
+/** The calendar's fields for a preset, from the calendar `saved` (its first day kept). */
+export function presetCalendar(saved, unit) {
+  const [year, month, day] = (saved.date || '').split('-').map(Number)
+  const weekday = saved.date ? new Date(year, month - 1, day).getDay() : null
+  return {
+    unit,
+    every: 1,
+    ...(unit === 'week' && weekday !== null ? {days: [weekday]} : {}),
+    ...(unit === 'month' ? {monthBy: 'date'} : {}),
+  }
+}
+
+function Presets({schedule, onChange}) {
+  const {t} = useTranslation()
+  const picked = presetOf(schedule.calendar)
+  const names = {
+    hour: t('Every hour'),
+    day: t('Every day'),
+    week: t('Every week'),
+    month: t('Every month'),
+  }
+  return (
+    <Wrap spacing={2} align="center">
+      <Text color="muted">{t('Quick start:', {nsSeparator: '!!'})}</Text>
+      {Object.entries(names).map(([unit, label]) => (
+        <Button
+          key={unit}
+          size="sm"
+          borderRadius="full"
+          variant="outline"
+          colorScheme={picked === unit ? 'blue' : 'gray'}
+          aria-pressed={picked === unit}
+          onClick={() =>
+            onChange((a) =>
+              withCalendar(
+                a,
+                (saved) => presetCalendar(saved, unit),
+                Date.now()
+              )
+            )
+          }
+        >
+          {label}
+        </Button>
+      ))}
+    </Wrap>
+  )
+}
+
+/**
+ * The agent in short (B-336), under When it runs: when it runs next, what each run reads, what it may do. The same
+ * lines as its card in the list.
+ */
+function RunSummary({agent}) {
+  const {t, i18n} = useTranslation()
+  const catalog = actionCatalog(t)
+  const acting = catalog.filter(({kind}) => kind !== 'read')
+  return (
+    <Stack spacing={1} p={4} borderRadius="md" bg="gray.50" fontSize="sm">
+      <Text>
+        <Text as="span" fontWeight={500}>
+          {t('Runs')}
+        </Text>
+        {` · ${runsLine(agent, t, i18n.language)}`}
+      </Text>
+      <Text>
+        <Text as="span" fontWeight={500}>
+          {t('Each run reads')}
+        </Text>
+        {` · ${readsList(agent, catalog, t).join(', ')}`}
+      </Text>
+      <Text>
+        <Text as="span" fontWeight={500}>
+          {t('It may')}
+        </Text>
+        {` · ${actionsLine(agent, acting, t)}`}
+      </Text>
+    </Stack>
+  )
+}
+
 /** A calendar for an agent picking "On a calendar": its settings kept, from today when it has no first day. */
 function firstCalendar(saved) {
   const fresh = newCalendar()
@@ -207,6 +316,11 @@ export function ScheduleSection({agent, onChange: change}) {
     })
   const [time, setTime] = useDraft(agent.schedule.time)
   const events = eventsOffered(agent, eventNames(t))
+  const kindNames = {
+    calendar: t('On a calendar'),
+    validation: t('At each validation'),
+    manual: t('Only when I ask'),
+  }
   return (
     <SettingsSection
       title={t('When it runs')}
@@ -215,45 +329,40 @@ export function ScheduleSection({agent, onChange: change}) {
         'On its schedule, and when something comes to it. What it may spend is set on each action that costs money.',
         {nsSeparator: '!!'}
       )}
-      summary={
-        {
-          validation: t('At each validation'),
-          hourly: t('Every hour'),
-          daily: t('Every day'),
-          calendar: t('On a calendar'),
-          manual: t('When I ask'),
-        }[agent.schedule.kind]
-      }
+      summary={kindNames[agent.schedule.kind] || kindNames.manual}
     >
       <Stack spacing={4} maxW="xl">
         <Flex gap={4} wrap="wrap" align="flex-end">
-          <FormControlWithLabel label={t('Runs')} flex="1 1 200px">
-            <Select
-              value={agent.schedule.kind}
-              onChange={(e) => {
-                const kind = e.target.value
-                // A first calendar starts today (B-328); one set before keeps its settings.
-                onChange((a) => ({
-                  ...a,
-                  schedule: {
-                    ...a.schedule,
-                    kind,
-                    // Its settings kept; a missing first day is today, its days and end date following it.
-                    ...(kind === 'calendar' && !a.schedule.calendar?.date
-                      ? {calendar: firstCalendar(a.schedule.calendar)}
-                      : {}),
-                  },
-                }))
-              }}
-            >
-              <option value="validation">{t('At each validation')}</option>
-              <option value="hourly">{t('Every hour')}</option>
-              <option value="daily">{t('Every day')}</option>
-              <option value="calendar">{t('On a calendar')}</option>
-              <option value="manual">{t('When I ask')}</option>
-            </Select>
+          <FormControlWithLabel label={t('Runs')} flex="1 1 auto">
+            <ButtonGroup size="md" isAttached variant="outline">
+              {RUN_KINDS.map((kind) => (
+                <Button
+                  key={kind}
+                  aria-pressed={agent.schedule.kind === kind}
+                  colorScheme={agent.schedule.kind === kind ? 'blue' : 'gray'}
+                  variant={agent.schedule.kind === kind ? 'solid' : 'outline'}
+                  onClick={() => {
+                    if (kind === agent.schedule.kind) return
+                    // A first calendar starts today (B-328); one set before keeps its settings.
+                    onChange((a) => ({
+                      ...a,
+                      schedule: {
+                        ...a.schedule,
+                        kind,
+                        // Its settings kept; a missing first day is today, its days and end date following it.
+                        ...(kind === 'calendar' && !a.schedule.calendar?.date
+                          ? {calendar: firstCalendar(a.schedule.calendar)}
+                          : {}),
+                      },
+                    }))
+                  }}
+                >
+                  {kindNames[kind]}
+                </Button>
+              ))}
+            </ButtonGroup>
           </FormControlWithLabel>
-          {['daily', 'calendar'].includes(agent.schedule.kind) && (
+          {agent.schedule.kind === 'calendar' && (
             <FormControlWithLabel label={t('At')} w="140px">
               <Input
                 type="time"
@@ -271,6 +380,9 @@ export function ScheduleSection({agent, onChange: change}) {
             </FormControlWithLabel>
           )}
         </Flex>
+        {agent.schedule.kind === 'calendar' && (
+          <Presets schedule={agent.schedule} onChange={onChange} />
+        )}
         {agent.schedule.kind === 'calendar' && (
           <CalendarFields
             key={agent.id}
@@ -307,6 +419,7 @@ export function ScheduleSection({agent, onChange: change}) {
             </Wrap>
           </Stack>
         )}
+        <RunSummary agent={agent} />
       </Stack>
     </SettingsSection>
   )

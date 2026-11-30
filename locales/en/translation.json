@@ -2611,5 +2611,9 @@
   "How many hours or days": "How many hours or days",
   "Hours or days": "Hours or days",
   "Those since its last run, of the last 24 hours": "Those since its last run, of the last 24 hours",
-  "A fixed window, at each run": "A fixed window, at each run"
+  "A fixed window, at each run": "A fixed window, at each run",
+  "Quick start:": "Quick start:",
+  "Each run reads": "Each run reads",
+  "It may": "It may",
+  "Only when I ask": "Only when I ask"
 }

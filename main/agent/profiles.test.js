@@ -286,7 +286,7 @@ describe('agent profiles', () => {
         budgetPerDay: 0.05,
       })
     ).toMatchObject({
-      schedule: {kind: 'daily', time: '07:30'},
+      schedule: {kind: 'calendar', time: '07:30'},
       budgetPerDay: 0.05,
     })
   })

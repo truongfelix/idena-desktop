@@ -32,8 +32,8 @@ const MAX_INSTRUCTIONS_LENGTH = 20000
 const ID_PATTERN = /^[0-9a-f]{16}$/u
 
 /**
- * When an agent runs: at each validation, every hour, every day at a time, on a calendar (B-328: a first run, how
- * it repeats, when it ends), or only when the person asks.
+ * When an agent runs: at each validation, on a calendar (B-328: a first run, how it repeats, when it ends), or only
+ * when the person asks. Every hour and every day, saved by builds before B-336, are read as calendars (asCalendar).
  */
 const SCHEDULES = ['validation', 'hourly', 'daily', 'calendar', 'manual']
 const DEFAULT_TIME = '09:00'
@@ -231,6 +231,39 @@ function text(value, max, fallback) {
   return typeof value === 'string' ? value.trim().slice(0, max) : fallback
 }
 
+/** A day of the computer's clock as the date field writes it (YYYY-MM-DD). */
+function localDate(ms) {
+  const date = new Date(ms)
+  const two = (n) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(
+    date.getDate()
+  )}`
+}
+
+/**
+ * The schedule of an agent saved as Every hour or Every day (before B-336): the same runs on a calendar, from the day
+ * it is read (`now`, ms), its other calendar settings kept. Every hour runs at each o'clock, Every day at its time;
+ * as before, a run of a day before is never caught up (its first day is today), nor one that ran since its time.
+ */
+function asCalendar(schedule, now) {
+  const hourly = schedule.kind === 'hourly'
+  return {
+    kind: 'calendar',
+    time: hourly ? '00:00' : normalizeTime(schedule.time),
+    calendar: normalizeCalendar({
+      ...(schedule.calendar && typeof schedule.calendar === 'object'
+        ? schedule.calendar
+        : {}),
+      date: localDate(now),
+      unit: hourly ? 'hour' : 'day',
+      every: 1,
+      end: 'never',
+      missed: 'catchUp',
+      since: 0,
+    }),
+  }
+}
+
 function normalizeTime(value) {
   const match = /^(\d{2}):(\d{2})$/u.exec(
     typeof value === 'string' ? value : ''
@@ -318,8 +351,12 @@ function normalizeAgent(input, {id = newAgentId} = {}) {
             : 0,
       },
     }
-  const schedule =
+  const saved =
     value.schedule && typeof value.schedule === 'object' ? value.schedule : {}
+  // Every hour and Every day are calendars since B-336.
+  const schedule = ['hourly', 'daily'].includes(saved.kind)
+    ? asCalendar(saved, Date.now())
+    : saved
   // A number, or a number written as text; anything else (an empty field included) is no budget.
   const appParts = normalizeParts(value.appParts, defaultParts())
   const budget =
@@ -648,6 +685,7 @@ module.exports = {
   MAX_AGENTS,
   MAX_POSTS_READ,
   MAX_SPAN_HOURS,
+  asCalendar,
   POST_WINDOWS,
   SCHEDULES,
   SINGLE_HOLDER_ACTIONS,
