@@ -26,7 +26,8 @@ const MIN_TIMEOUT_MS = 1000
 const MAX_TIMEOUT_MS = 120 * 1000
 const MAX_ACTIVITY = 200
 // What starts a Social run (B-274): its time of the day, its hour, an event it reads, or Run now.
-const RUN_KINDS = ['daily', 'hourly', 'calendar', 'event', 'now']
+// 'try': Try a run on the agent page (B-336), 'now' before it.
+const RUN_KINDS = ['daily', 'hourly', 'calendar', 'event', 'now', 'try']
 /** What an agent is given to read for a text (the joke agent: its recent jokes), and what its answer may be. */
 const MAX_INPUT_TEXT = 20000
 const MAX_ANSWER_TEXT = 4000

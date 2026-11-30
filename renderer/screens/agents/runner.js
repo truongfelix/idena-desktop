@@ -183,10 +183,11 @@ export const ranFully = (result) =>
   result === 'done' || result === 'nothing new'
 
 /**
- * One run of an agent now, whatever its schedule: `why` is what started it, named in Activity (B-274): 'now' (the
- * agent page's Run now), 'daily', 'hourly' (its time come), 'event'.
+ * One run of an agent now, whatever its schedule: `why` is what started it, named in Activity (B-274): 'try' (the
+ * agent page's Try a run, B-336), 'daily', 'hourly', 'calendar' (its time come), 'event'. `options`: Try a run's
+ * (social/run.js runSocialAgent): `practice`, `keepPoint`, `readAgainHours`.
  */
-export async function runAgentNow(agent, social, t, why = 'now') {
+export async function runAgentNow(agent, social, t, why = 'now', options = {}) {
   if (running.has(agent.id)) return {result: 'running', detail: ''}
   running.add(agent.id)
   try {
@@ -194,7 +195,7 @@ export async function runAgentNow(agent, social, t, why = 'now') {
     if (!onSocial && !isFlipsAgent(agent)) return {result: 'off', detail: ''}
     const startedAt = Date.now()
     const outcome = bothRuns(
-      onSocial ? await runSocial(agent, social, t, why) : null,
+      onSocial ? await runSocial(agent, social, t, why, options) : null,
       isFlipsAgent(agent)
         ? await runFlipsAgent(
             agent,
@@ -212,9 +213,11 @@ export async function runAgentNow(agent, social, t, why = 'now') {
     )
     // Only a daily agent and one on a calendar read it: the time the run started, so a run begun before its time is
     // not its run.
+    // A practice is not its run: its calendar's run still comes.
     if (
       ['daily', 'calendar'].includes(agent.schedule?.kind) &&
-      ranFully(outcome.result)
+      ranFully(outcome.result) &&
+      !options.practice
     )
       await agentCall('setLastRun', {agentId: agent.id, at: startedAt}).catch(
         () => {}
@@ -225,10 +228,34 @@ export async function runAgentNow(agent, social, t, why = 'now') {
   }
 }
 
+/**
+ * What a run of the agent would read and may do, the model not asked (Try a run, B-336): its Social part's check
+ * (social/run.js), and each of its Social actions' state now (the main process's mayDo: Off, Ask me, Alone, or past
+ * its limit). An agent only in the Flips area has no check: null.
+ */
+export async function checkAgentRun(agent, social, t, options = {}) {
+  if (!isSocialAgent(agent)) return null
+  if (running.has(agent.id)) return {result: 'running', detail: ''}
+  const outcome = await runSocial(agent, social, t, 'try', {
+    ...options,
+    check: true,
+  })
+  const actions = await Promise.all(
+    heldSocial(agent).map((action) =>
+      agentCall('mayDo', {agentId: agent.id, action}).then(
+        (state) => ({action, ...state}),
+        (error) => ({action, decision: 'off', reason: String(error?.message)})
+      )
+    )
+  )
+  return {...outcome, actions}
+}
+
 /** The Social part of a run (B-239). */
-function runSocial(agent, social, t, why) {
+function runSocial(agent, social, t, why, options = {}) {
   const state = socialState(social)
   return runSocialAgent(agent, state, {
+    ...options,
     t,
     why,
     agent: agentCall,

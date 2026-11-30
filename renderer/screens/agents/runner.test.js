@@ -17,7 +17,7 @@ import {
   flipsReady,
 } from './runner'
 import {runSocialAgent} from './social/run'
-import {failedLine} from './run-now'
+import {failedLine} from './try-run'
 
 jest.mock('../social/provider', () => ({useSocial: () => null}))
 jest.mock('./social/run', () => ({

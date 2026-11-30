@@ -4,8 +4,8 @@ import path from 'path'
 import fs from 'fs-extra'
 import {socialDigest} from './digest'
 import {doneOnFeed, readPlan} from './plan'
-import {runSocialAgent} from './run'
-import {hoursOf} from '../read-again'
+import {readFrom, runSocialAgent} from './run'
+import {hoursOf} from '../try-run'
 
 // Read again the last N hours (B-295): the read point goes back, never forward; what the agent already answered
 // (its reply on the feed, its comment that answers, a reply waiting in To approve) is not read again.
@@ -15,7 +15,6 @@ const {
   createAgentProfiles,
   validationAgentSettings,
 } = require('../../../../main/agent/profiles')
-const {createReadPoints} = require('../../../../main/agent/read-points')
 
 const ME = '0x34004a3ea52bd8c90daba56e400cfe9991b9b850'
 const ANN = '0xa110000000000000000000000000000000000001'
@@ -45,39 +44,23 @@ const social = (feed) => ({
 })
 
 describe('the point read again (B-295)', () => {
-  test('back N hours of blocks before the head, never forward, within a day', () => {
-    const {commands} = createReadPoints()
-    commands.setReadPoint({agentId: ID, height: 9900})
-    expect(commands.readAgain({agentId: ID, hours: 2, head: 10000})).toBe(9640)
-    // A later point than the one it has: kept.
-    expect(commands.readAgain({agentId: ID, hours: 1, head: 10000})).toBe(9640)
-    // Never run yet: its first run reads a day already, nothing changes.
-    expect(
-      commands.readAgain({agentId: 'eeeeeeeeeeeeeeee', hours: 24, head: 3000})
-    ).toBeNull()
-    expect(() =>
-      commands.readAgain({agentId: ID, hours: 25, head: 10000})
-    ).toThrow('not a number of hours')
-    expect(() =>
-      commands.readAgain({agentId: ID, hours: 0, head: 10000})
-    ).toThrow('not a number of hours')
-    expect(() =>
-      commands.readAgain({agentId: ID, hours: 1.5, head: 10000})
-    ).toThrow('not a number of hours')
-    expect(() => commands.readAgain({agentId: ID, hours: 2, head: -1})).toThrow(
-      'not a block height'
-    )
-    // The point a run then saves moves forward again, as before.
-    expect(commands.setReadPoint({agentId: ID, height: 10000})).toBe(10000)
+  test('back N hours of blocks before the scanned block, for one run, never forward', () => {
+    expect(readFrom(9900, 10000, 2)).toBe(9640)
+    // A later point than the one it has: its own.
+    expect(readFrom(9000, 10000, 2)).toBe(9000)
+    // Never run yet: its first run reads a day already.
+    expect(readFrom(null, 10000, 24)).toBeNull()
+    expect(readFrom(9900, 10000, undefined)).toBe(9900)
+    expect(readFrom(100, 1000, 24)).toBe(0)
   })
 
-  test('the hours typed: a whole number from 1 to 24', () => {
+  test('the hours typed: a whole number from 1 to 24, none when empty', () => {
     expect(hoursOf('2')).toBe(2)
     expect(hoursOf(' 24 ')).toBe(24)
     expect(hoursOf('0')).toBeNull()
     expect(hoursOf('25')).toBeNull()
     expect(hoursOf('1.5')).toBeNull()
-    expect(hoursOf('')).toBeNull()
+    expect(hoursOf('')).toBe(0)
   })
 })
 
@@ -286,8 +269,10 @@ describe('what it answered already is not read again (B-295)', () => {
         cost: 0,
         skipOverLimit: true,
       })
-      await main.handle('readAgain', {agentId: ID, hours: 2, head: HEAD})
-      await runSocialAgent(agent, social(feed), deps())
+      await runSocialAgent(agent, social(feed), {
+        ...deps(),
+        readAgainHours: 2,
+      })
       expect(ask).toHaveBeenCalledTimes(1)
       const input = ask.mock.calls[0][2][0].text
       expect(input).toContain('@minitel passed over before')

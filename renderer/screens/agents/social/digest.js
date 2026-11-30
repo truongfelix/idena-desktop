@@ -668,6 +668,9 @@ export function socialDigest(
     // The pictures named in the text, in their order: [{id, media}] (the run sends those it loaded).
     pictures: [...picked.entries()].map(([media, {id}]) => ({id, media})),
     postsPassed,
+    // How many of each kind it is shown, and of its own last posts (Try a run, B-336).
+    counts: {...counts},
+    own: own.length,
     tagsShown: counts.tag,
     postsShown: counts.post,
     tagsPassed,

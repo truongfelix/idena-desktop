@@ -498,6 +498,8 @@ describe('a Social run', () => {
   let dir
   let main
   let answer
+  // The model, as the main process asks it.
+  let model
 
   const start = (actions, more = {}) => {
     fs.writeJsonSync(path.join(dir, 'agents.json'), {
@@ -534,7 +536,7 @@ describe('a Social run', () => {
         set: () => {},
         clear: () => {},
       },
-      ask: jest.fn(async () => answer),
+      ask: (model = jest.fn(async () => answer)),
       now: () => new Date(2026, 10, 15, 12).getTime(),
     })
     return profiles.read().agents[0]
@@ -631,6 +633,73 @@ describe('a Social run', () => {
     })
     expect(again.sent).toEqual([])
     await expect(main.handle('pending')).resolves.toEqual([])
+  })
+
+  test('Try a run checks first (B-336): what it would read, the model not asked, nothing counted or moved', async () => {
+    const agent = start({
+      like: {level: 'alone', limit: 2},
+      post: {level: 'alone', limit: 1},
+    })
+    await main.handle('setReadPoint', {agentId: ID, height: 9000})
+    const d = {...deps(), check: true}
+    const found = await runSocialAgent(agent, state(), d)
+    expect(found).toMatchObject({
+      result: 'check',
+      asks: true,
+      from: 9000,
+      to: HEAD,
+    })
+    expect(found.read.post).toBe(1)
+    expect(found.characters).toBeGreaterThan(0)
+    expect(model).not.toHaveBeenCalled()
+    expect(d.prepare).not.toHaveBeenCalled()
+    await expect(main.handle('readPoint', {agentId: ID})).resolves.toBe(9000)
+    const activity = await main.handle('activity', {agentId: ID})
+    expect(activity.filter(({action}) => action === 'run')).toEqual([])
+    // Nothing new and no Post: the model would not be asked.
+    const liker = start({like: {level: 'alone', limit: 2}})
+    await main.handle('setReadPoint', {agentId: ID, height: HEAD})
+    await expect(
+      runSocialAgent(liker, state(), {...deps(), check: true})
+    ).resolves.toMatchObject({result: 'check', asks: false})
+    // Read again 2 hours, for this check only: something to read, the point as it was.
+    await expect(
+      runSocialAgent(liker, state(), {
+        ...deps(),
+        check: true,
+        readAgainHours: 2,
+      })
+    ).resolves.toMatchObject({result: 'check', asks: true, from: HEAD - 360})
+    await expect(main.handle('readPoint', {agentId: ID})).resolves.toBe(HEAD)
+  })
+
+  test('a practice (B-336): an action Alone waits in To approve, nothing counted; its point kept when asked', async () => {
+    const agent = start({like: {level: 'alone', limit: 1}})
+    await main.handle('setReadPoint', {agentId: ID, height: 9000})
+    // A like of Ann's post (block 9990), by the label the run gives it.
+    const [label] = [
+      ...socialDigest(state(), read(['like']), {point: 9000, scanned: HEAD})
+        .labels,
+    ].find(([, item]) => item.node?.id === 30)
+    answer = JSON.stringify({actions: [{do: 'like', to: label}]})
+    const d = {...deps(), practice: true, keepPoint: true}
+    await expect(runSocialAgent(agent, state(), d)).resolves.toMatchObject({
+      result: 'done',
+      count: {alone: 0, ask: 1, skipped: 0, failed: 0},
+    })
+    expect(model).toHaveBeenCalledTimes(1)
+    expect(d.sent).toEqual([])
+    const waiting = await main.handle('pending')
+    expect(waiting.map(({action}) => action)).toEqual(['like'])
+    // Its point stayed: the same posts again at the next try.
+    await expect(main.handle('readPoint', {agentId: ID})).resolves.toBe(9000)
+    // Nothing counted in its day: a run Alone still likes once.
+    const alone = deps()
+    await main.handle('decline', {id: waiting[0].id})
+    await expect(runSocialAgent(agent, state(), alone)).resolves.toMatchObject({
+      count: {alone: 1},
+    })
+    await expect(main.handle('readPoint', {agentId: ID})).resolves.toBe(HEAD)
   })
 
   test('Ask me: each action waits in To approve with its text and what it acts on; the point moves', async () => {

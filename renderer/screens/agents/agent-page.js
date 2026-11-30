@@ -39,8 +39,7 @@ import {AgentBadge} from './agents-list'
 import {actionCatalog} from './catalog'
 import {useAgents} from './use-agents'
 import {InstructionsSection, ScheduleSection, useDraft} from './page-sections'
-import {RunNow} from './run-now'
-import {ReadAgain} from './read-again'
+import {TryRun} from './try-run'
 
 function NameField({value, onSave}) {
   const {t} = useTranslation()
@@ -162,8 +161,7 @@ export function AgentPage({id}) {
           </Box>
         </Flex>
         <Flex gap={3} align="center">
-          <RunNow agent={agent} paused={list.paused} onDone={refreshActivity} />
-          <ReadAgain agent={agent} onDone={refreshActivity} />
+          <TryRun agent={agent} paused={list.paused} onDone={refreshActivity} />
           <SecondaryButton
             onClick={() =>
               run(() => saveAgentFile(id)).then(() => refreshActivity())
