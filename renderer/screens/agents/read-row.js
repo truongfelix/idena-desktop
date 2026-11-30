@@ -53,8 +53,10 @@ export function spanHours(n, unit) {
 /** A fixed window's fields (B-336): the last N hours or days. */
 function SpanFields({hours, onChange}) {
   const {t} = useTranslation()
-  const parts = spanParts(hours)
-  const [n, setN] = useDraft(String(parts.n))
+  // The unit picked shows the same window in it (48 hours: 2 days), the hours kept; days round to whole days.
+  const [unit, setUnit] = React.useState(spanParts(hours).unit)
+  const shown = unit === 'day' ? Math.max(1, Math.round(hours / 24)) : hours
+  const [n, setN] = useDraft(String(shown))
   return (
     <Flex align="center" gap={2}>
       <Text>{t('The last')}</Text>
@@ -68,8 +70,8 @@ function SpanFields({hours, onChange}) {
         onChange={(e) => setN(e.target.value)}
         onBlur={(e) => {
           const next = readNumber(e.currentTarget.value, {min: 1})
-          const value = next === null ? null : spanHours(next, parts.unit)
-          if (value === null) setN(String(parts.n))
+          const value = next === null ? null : spanHours(next, unit)
+          if (value === null) setN(String(shown))
           else if (value !== hours) onChange({spanHours: value})
         }}
       />
@@ -77,10 +79,18 @@ function SpanFields({hours, onChange}) {
         size="sm"
         w="auto"
         aria-label={t('Hours or days')}
-        value={parts.unit}
+        value={unit}
         onChange={(e) => {
-          const value = spanHours(parts.n, e.target.value)
-          onChange({spanHours: value === null ? MAX_SPAN_HOURS : value})
+          const next = e.target.value
+          setUnit(next)
+          // Days: the hours rounded to whole days, within the limit.
+          if (next === 'day' && hours % 24 !== 0)
+            onChange({
+              spanHours: Math.min(
+                MAX_SPAN_HOURS,
+                Math.max(1, Math.round(hours / 24)) * 24
+              ),
+            })
         }}
       >
         <option value="hour">{t('hours')}</option>
@@ -160,14 +170,16 @@ function PostsWindow({row, onChange}) {
           }
         />
       )}
-      <NumberField
-        label={t('posts at most a day (a day in UTC)')}
-        value={typeof row.perDay === 'number' ? row.perDay : null}
-        min={0}
-        optional
-        placeholder={t('None', {nsSeparator: '!!'})}
-        onSave={(perDay) => onChange({perDay})}
-      />
+      {row.window !== 'span' && (
+        <NumberField
+          label={t('posts at most a day (a day in UTC)')}
+          value={typeof row.perDay === 'number' ? row.perDay : null}
+          min={0}
+          optional
+          placeholder={t('None', {nsSeparator: '!!'})}
+          onSave={(perDay) => onChange({perDay})}
+        />
+      )}
     </Stack>
   )
 }

@@ -955,6 +955,20 @@ function createAgent({
       const {agentId, result, detail} = data || {}
       if (typeof agentId !== 'string') throw new Error('no agent named')
       if (!RUN_RESULTS.includes(result)) throw new Error('unknown run result')
+      // A run on its own that read nothing, or was not allowed, with no line between: its first line goes and no
+      // last one is written (as before B-336), so the shared log is not filled with them. One started by the person
+      // keeps both.
+      let last = activity.length - 1
+      while (last >= 0 && activity[last].agentId !== agentId) last -= 1
+      if (
+        ['nothing new', 'off'].includes(result) &&
+        last >= 0 &&
+        activity[last].action === 'run' &&
+        !['try', 'now'].includes(activity[last].decision)
+      ) {
+        activity.splice(last, 1)
+        return null
+      }
       log({
         agentId,
         action: 'runEnd',

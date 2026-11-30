@@ -18,11 +18,16 @@ import {
 } from './runner'
 import {runSocialAgent} from './social/run'
 import {failedLine} from './try-run'
+import {runFlipsAgent} from './flips/run'
 
 jest.mock('../social/provider', () => ({useSocial: () => null}))
 jest.mock('./social/run', () => ({
   ...jest.requireActual('./social/run'),
   runSocialAgent: jest.fn(),
+}))
+jest.mock('./flips/run', () => ({
+  ...jest.requireActual('./flips/run'),
+  runFlipsAgent: jest.fn(),
 }))
 
 const DAY = 'Sat Nov 14 2026'
@@ -316,6 +321,24 @@ describe('one run (B-274, B-273)', () => {
       'runEnded',
       'setLastRun',
     ])
+  })
+
+  test('a practice runs the Social part only: its Flips steps never run (B-336)', async () => {
+    const both = {
+      ...agent,
+      actions: {post: {level: 'alone'}, flipStory: {level: 'alone'}},
+    }
+    runFlipsAgent.mockResolvedValue({result: 'done', detail: 'flips'})
+    runSocialAgent.mockResolvedValue({result: 'done', detail: 'social'})
+    await expect(
+      runAgentNow(both, social, t, 'try', {practice: true})
+    ).resolves.toEqual({result: 'done', detail: 'social'})
+    expect(runFlipsAgent).not.toHaveBeenCalled()
+    await expect(runAgentNow(both, social, t, 'try')).resolves.toEqual({
+      result: 'done',
+      detail: 'social · flips',
+    })
+    expect(runFlipsAgent).toHaveBeenCalledTimes(1)
   })
 
   test("the message after a failed Run now holds the reason alone, without Electron's wrapping", () => {

@@ -127,6 +127,33 @@ describe('Activity by run (B-336)', () => {
     ])
     expect(blocks[2].rows).toEqual([])
     expect(blocks[4].text).toBe('its start is gone')
+    // A run whose last line never came, the next run started: no end, not running.
+    const cut = runBlocks(
+      [
+        {at: 3, action: 'run', decision: 'calendar'},
+        {at: 2, action: 'model', decision: 'asked', detail: 'x'},
+        {at: 1, action: 'run', decision: 'event'},
+      ],
+      t
+    )
+    expect(cut.map((block) => block.end)).toEqual([null, {decision: 'unknown'}])
+    // The person's lines meanwhile stay apart, after the run's block.
+    const approved = runBlocks(
+      [
+        {at: 5, action: 'runEnd', decision: 'done', detail: 'ok'},
+        {at: 4, action: 'model', decision: 'asked', detail: 'x'},
+        {at: 3, action: 'tip', decision: 'approved', detail: ''},
+        {at: 2, action: 'settings', decision: 'saved'},
+        {at: 1, action: 'run', decision: 'calendar'},
+      ],
+      t
+    )
+    expect(approved.map(({kind, at}) => [kind, at])).toEqual([
+      ['row', 3],
+      ['row', 2],
+      ['run', 1],
+    ])
+    expect(approved[2].rows).toHaveLength(1)
     // A run with no last line yet goes on.
     const going = runBlocks(
       [{at: 2, action: 'model', decision: 'asked', detail: 'x'}, log[4]],

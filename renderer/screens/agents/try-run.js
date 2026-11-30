@@ -57,7 +57,7 @@ export const failedLine = (error, t) =>
 /** The hours typed to read again, as a whole number from 1 to MAX_READ_AGAIN_HOURS; empty: none (0); else null. */
 export function hoursOf(text) {
   const value = String(text).trim()
-  if (!value) return 0
+  if (!value || value === '0') return 0
   if (!/^[0-9]{1,2}$/.test(value)) return null
   const hours = Number(value)
   return hours >= 1 && hours <= MAX_READ_AGAIN_HOURS ? hours : null
@@ -225,7 +225,8 @@ export function TryRun({agent, paused, onDone}) {
     try {
       said = runLine(
         await runAgentNow(agent, social, t, 'try', {
-          practice,
+          // Its boxes are a Social agent's: an agent only in the Flips area runs as on its schedule.
+          practice: onSocial && practice,
           keepPoint,
           readAgainHours: hours || undefined,
         }),
@@ -322,7 +323,9 @@ export function TryRun({agent, paused, onDone}) {
                   })}
                 </Checkbox>
                 <Checkbox
-                  isChecked={keepPoint}
+                  // Only a practice keeps it: a run that acts alone moves it (social/run.js).
+                  isChecked={keepPoint && practice}
+                  isDisabled={!practice}
                   onChange={(e) => setKeepPoint(e.target.checked)}
                 >
                   {t('Keep its read point: its next run reads the same again', {
@@ -347,6 +350,16 @@ export function TryRun({agent, paused, onDone}) {
                   />
                   <Text>{t('hours (at most 24)')}</Text>
                 </Flex>
+                {practice && isFlipsAgent(agent) && (
+                  <Text color="muted">
+                    {t(
+                      'A practice runs its Social part only: its Flips steps do not run.',
+                      {
+                        nsSeparator: '!!',
+                      }
+                    )}
+                  </Text>
+                )}
                 {hours === null && (
                   <Text color="red.500">
                     {t('Hours to read again, from 1 to 24')}

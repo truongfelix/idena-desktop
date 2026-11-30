@@ -205,7 +205,8 @@ export async function runAgentNow(agent, social, t, why = 'now', options = {}) {
       onSocial
         ? await runSocial(agent, social, t, why, options).catch(failed)
         : null,
-      isFlipsAgent(agent)
+      // A practice sends nothing: its Flips steps (stories, pictures, submits) do not run (B-336).
+      isFlipsAgent(agent) && !options.practice
         ? await runFlipsAgent(
             agent,
             {

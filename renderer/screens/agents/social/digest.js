@@ -284,17 +284,19 @@ export function socialDigest(
         readsFrom('posts', call.author, call.message, topicOf(call.channel))
     )
     // The feed is newest first: the last day's posts, or the last N.
+    // A fixed window (B-336) is cut by its own hours (inWindow), then as the day's window by its posts a run.
     fresh =
       window === 'day' || span
         ? fresh
-            .filter(({call}) => call.time >= now / 1000 - DAY_S)
+            .filter(({call}) => span || call.time >= now / 1000 - DAY_S)
             .slice(
               0,
               Math.min(MAX_POSTS_DAY, reads.posts.perRun || MAX_POSTS_DAY)
             )
         : fresh.slice(0, reads.posts.count)
     // Its posts left today (B-281): the newest stay, the others are passed over for good, as those past the window.
-    if (!collect) {
+    // Not a fixed window's: read again at each run, they are neither counted nor passed over (B-336).
+    if (!collect && !span) {
       const left = Math.max(0, postsLeft)
       postsPassed = Math.max(0, fresh.length - left)
       fresh = fresh.slice(0, left)
@@ -360,7 +362,12 @@ export function socialDigest(
           conversation,
         })
     })
-  candidates.sort((a, b) => a.height - b.height)
+  // In chain order, oldest first (where a run stops reading); a fixed window's posts last, newest first, so that what
+  // does not fit in the question is its oldest (they hold no read point back, B-336).
+  candidates.sort((a, b) => {
+    if (Boolean(a.span) !== Boolean(b.span)) return a.span ? 1 : -1
+    return a.span ? b.height - a.height : a.height - b.height
+  })
 
   const labels = new Map()
   let posts = 0
@@ -672,7 +679,8 @@ export function socialDigest(
     counts: {...counts},
     own: own.length,
     tagsShown: counts.tag,
-    postsShown: counts.post,
+    // A fixed window's posts are not counted in its posts of the day (B-336).
+    postsShown: span ? 0 : counts.post,
     tagsPassed,
   }
 }

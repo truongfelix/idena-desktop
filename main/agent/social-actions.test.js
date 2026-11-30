@@ -279,6 +279,38 @@ describe('Social actions', () => {
     expect(last.detail).toHaveLength(1000)
   })
 
+  test('a run on its own that read nothing leaves no line; one started by the person keeps both (B-336)', async () => {
+    const agent = start([social({reply: {level: 'ask'}})])
+    const lines = async () =>
+      (await agent.handle('activity', {agentId: ID})).map(
+        ({action, decision}) => `${action} ${decision}`
+      )
+    await agent.handle('runStarted', {agentId: ID, why: 'calendar'})
+    await agent.handle('runEnded', {agentId: ID, result: 'nothing new'})
+    await agent.handle('runStarted', {agentId: ID, why: 'event'})
+    await agent.handle('runEnded', {agentId: ID, result: 'off', detail: 'x'})
+    await expect(lines()).resolves.toEqual([])
+    // A line between them (a question to its model): both kept.
+    await agent.handle('runStarted', {agentId: ID, why: 'calendar'})
+    await agent.handle('planSocial', {agentId: ID, input: 'x'})
+    await agent.handle('runEnded', {agentId: ID, result: 'nothing new'})
+    await expect(lines()).resolves.toEqual([
+      'runEnd nothing new',
+      'model asked',
+      'run calendar',
+    ])
+    // Try a run: kept, to say why it did nothing.
+    await agent.handle('runStarted', {agentId: ID, why: 'try'})
+    await agent.handle('runEnded', {agentId: ID, result: 'nothing new'})
+    await expect(lines()).resolves.toEqual([
+      'runEnd nothing new',
+      'run try',
+      'runEnd nothing new',
+      'model asked',
+      'run calendar',
+    ])
+  })
+
   test('the run is asked with the frame, the Instructions before the format, only the actions not Off', async () => {
     const agent = start([
       social({

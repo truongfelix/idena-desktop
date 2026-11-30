@@ -110,8 +110,8 @@ export function readFrom(point, scanned, hours) {
  * One run of `agent` over `social` (the feed, `me`, the conversations, the claimed `names`, `blocked`, the chain's
  * `head`, the scan's `cache`). Returns {result, detail}: 'nothing new', 'done' (with how many actions went where), or what refused it.
  * Try a run (B-336) passes in `deps`: `check` (read, then stop before the model: {result: 'check', …}), `practice`
- * (what it proposes waits in To approve, nothing counts in its day), `keepPoint` (its read point stays where it
- * was), `readAgainHours` (read again the last hours, this run only).
+ * (what it proposes waits in To approve, nothing counts in its day), `keepPoint` (in a practice, its read point
+ * stays where it was), `readAgainHours` (read again the last hours, this run only).
  */
 export async function runSocialAgent(agent, social, deps) {
   const {t, check = false, practice = false, keepPoint = false} = deps
@@ -128,7 +128,9 @@ export async function runSocialAgent(agent, social, deps) {
   )
   // Nothing it is shown counts, nor moves its point: a check reads only, a practice leaves its day as it was.
   const counts = !check && !practice
-  const moves = !check && !keepPoint
+  // Its point is kept only in a practice: a run that acts alone moves it, or its next run would act again on the
+  // same items.
+  const moves = !check && !(keepPoint && practice)
   // Its questions left today (B-264): the posts that tag it it may still read, a day in UTC, asked before anything
   // else is read. Unknown, the run fails before reading (passed over, they would be lost), as for its read point: a
   // later run reads them.

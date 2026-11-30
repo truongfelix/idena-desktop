@@ -110,12 +110,22 @@ export function runEndText({decision, detail}, t) {
     })
   if (decision === 'off')
     return t('Not allowed: {{detail}}', {detail, nsSeparator: '!!'})
+  if (decision === 'unknown')
+    return t('No last line: the app may have closed during it.', {
+      nsSeparator: '!!',
+    })
   return t('It failed: {{detail}}', {detail, nsSeparator: '!!'})
 }
 
-/** The mark of a run (B-336): how it ended, or that it goes on. */
+/** The person's own lines (settings, keys, an action approved or declined): never inside a run's block. */
+const isPersons = ({action, decision}) =>
+  ['settings', 'key'].includes(action) ||
+  ['approved', 'declined'].includes(decision)
+
+/** The mark of a run (B-336): how it ended, that it goes on, or that its last line never came (the app closed). */
 function runMark(end, t) {
   if (!end) return t('RUNNING')
+  if (end.decision === 'unknown') return t('NO END')
   if (end.decision === 'done') return t('DONE')
   if (end.decision === 'nothing new') return t('NOTHING NEW')
   if (end.decision === 'off') return t('NOT ALLOWED')
@@ -165,11 +175,10 @@ export function runBlocks(activity, t) {
   }
   const close = () => {
     if (!open) return
-    blocks.push({
-      ...open,
-      rows: groupActivity(open.lines.slice().reverse(), t),
-    })
+    const {after, ...run} = open
+    blocks.push({...run, rows: groupActivity(open.lines.slice().reverse(), t)})
     open = null
+    outside = after
   }
   // Oldest first, as the lines were written.
   activity
@@ -177,13 +186,24 @@ export function runBlocks(activity, t) {
     .reverse()
     .forEach((entry) => {
       if (entry.action === 'run') {
+        // A run still open when the next one starts never wrote its last line.
+        if (open) open.end = {decision: 'unknown'}
         close()
         flush()
-        open = {kind: 'run', at: entry.at, start: entry, end: null, lines: []}
+        // `after`: the person's lines meanwhile, shown as lines of their own after the block.
+        open = {
+          kind: 'run',
+          at: entry.at,
+          start: entry,
+          end: null,
+          lines: [],
+          after: [],
+        }
       } else if (entry.action === 'runEnd' && open) {
         open.end = entry
         close()
-      } else if (open) open.lines.push(entry)
+      } else if (open && isPersons(entry)) open.after.push(entry)
+      else if (open) open.lines.push(entry)
       else outside.push(entry)
     })
   close()
