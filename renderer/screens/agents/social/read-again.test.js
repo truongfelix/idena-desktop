@@ -5,7 +5,6 @@ import fs from 'fs-extra'
 import {socialDigest} from './digest'
 import {doneOnFeed, readPlan} from './plan'
 import {readFrom, runSocialAgent} from './run'
-import {hoursOf} from '../try-run'
 
 // Read again the last N hours (B-295): the read point goes back, never forward; what the agent already answered
 // (its reply on the feed, its comment that answers, a reply waiting in To approve) is not read again.
@@ -52,15 +51,6 @@ describe('the point read again (B-295)', () => {
     expect(readFrom(null, 10000, 24)).toBeNull()
     expect(readFrom(9900, 10000, undefined)).toBe(9900)
     expect(readFrom(100, 1000, 24)).toBe(0)
-  })
-
-  test('the hours typed: a whole number from 1 to 24, none when empty', () => {
-    expect(hoursOf('2')).toBe(2)
-    expect(hoursOf(' 24 ')).toBe(24)
-    expect(hoursOf('0')).toBeNull()
-    expect(hoursOf('25')).toBeNull()
-    expect(hoursOf('1.5')).toBeNull()
-    expect(hoursOf('')).toBe(0)
   })
 })
 

@@ -88,6 +88,7 @@ describe('Try a run', () => {
   test('the hours read again: empty is none, 1 to 24, else wrong', () => {
     expect(hoursOf('')).toBe(0)
     expect(hoursOf('0')).toBe(0)
+    expect(hoursOf('00')).toBe(0)
     expect(hoursOf('6')).toBe(6)
     expect(hoursOf('24')).toBe(24)
     expect(hoursOf('25')).toBe(null)

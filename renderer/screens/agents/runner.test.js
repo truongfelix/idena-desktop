@@ -270,7 +270,12 @@ describe('one run (B-274, B-273)', () => {
     ])
     calls = []
     // A run that threw: failed, its reason in its last line, its start not kept.
-    runSocialAgent.mockRejectedValueOnce(new Error('the answer was cut short'))
+    // Electron's wrapping taken off (B-273).
+    runSocialAgent.mockRejectedValueOnce(
+      new Error(
+        "Error invoking remote method 'agent': Error: the answer was cut short"
+      )
+    )
     await expect(runAgentNow(agent, social, t, 'event')).resolves.toEqual({
       result: 'failed',
       detail: 'the answer was cut short',

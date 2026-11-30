@@ -614,8 +614,9 @@ function createAgent({
         parts.splice(1, 0, {type: 'text', text: pagesText(pages.open)})
       let searched = 0
       let opened = 0
-      // The tokens the service says it billed, over every request of this answer (B-336).
+      // The tokens the service says it billed, over every request of this answer (B-336), and its answer once it came.
       const tokens = {input: 0, output: 0, told: false}
+      let answered = null
       const controller = new AbortController()
       writing.add(controller)
       try {
@@ -655,14 +656,7 @@ function createAgent({
             },
           }
         )
-        log({
-          agentId,
-          action: 'model',
-          decision: 'asked',
-          detail: tokens.told
-            ? `${agent.model} · ${tokens.input} tokens in, ${tokens.output} out`
-            : `${agent.model} · ${String(answer || '').length} characters out`,
-        })
+        answered = String(answer || '')
         // The limit the model was told goes back with the answer: the check uses the same one (B-331).
         return {
           held,
@@ -682,6 +676,16 @@ function createAgent({
         })
         throw error
       } finally {
+        // The question named in Activity with what it billed, also when it failed after a billed request (B-336).
+        if (answered !== null || tokens.told)
+          log({
+            agentId,
+            action: 'model',
+            decision: 'asked',
+            detail: tokens.told
+              ? `${agent.model} · ${tokens.input} tokens in, ${tokens.output} out`
+              : `${agent.model} · ${answered.length} characters out`,
+          })
         // Its searches named in Activity, also when the run failed after them (each one was billed, B-274).
         // The pages it opened too (B-296), beside them.
         if (searched || opened)
@@ -1008,6 +1012,15 @@ function createAgent({
     /** The window loaded (again): an approved action it was doing is no longer being done (pending.js). */
     windowLoaded: () => {
       if (pending) pending.interrupted()
+      // A run the window was doing (it writes each run's last line) ended with it: its block shows no end (B-336).
+      const open = new Map()
+      activity.forEach((entry) => {
+        if (entry.action === 'run') open.set(entry.agentId, true)
+        if (entry.action === 'runEnd') open.delete(entry.agentId)
+      })
+      open.forEach((_, agentId) =>
+        log({agentId, action: 'runEnd', decision: 'unknown', detail: ''})
+      )
     },
   }
 }

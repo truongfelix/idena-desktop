@@ -7,7 +7,12 @@ import {useSettingsState} from '../../shared/providers/settings-context'
 import {shownNames} from '../social/profiles'
 import {blockedAddresses} from '../social/people'
 import {historyDone} from '../social/scan'
-import {agentsList, lastAgentsList, onAgentsChange} from '../settings/agent/api'
+import {
+  agentErrorText,
+  agentsList,
+  lastAgentsList,
+  onAgentsChange,
+} from '../settings/agent/api'
 import {decliners, executors} from './pending-api'
 import {heldFlipSteps} from './flips/drafts'
 import {runFlipsAgent} from './flips/run'
@@ -197,10 +202,11 @@ export async function runAgentNow(agent, social, t, why = 'now', options = {}) {
     // Its run in Activity (B-336): a first line (what started it) and a last one (how it went); a line that cannot
     // be written stops nothing.
     await agentCall('runStarted', {agentId: agent.id, why}).catch(() => {})
-    const failed = (error) => ({
-      result: 'failed',
-      detail: String(error?.message || error),
-    })
+    // Its reason alone, without Electron's wrapping (B-273), and in the app's log too.
+    const failed = (error) => {
+      global.logger?.error('agent run failed', error?.message)
+      return {result: 'failed', detail: agentErrorText(error)}
+    }
     const outcome = bothRuns(
       onSocial
         ? await runSocial(agent, social, t, why, options).catch(failed)

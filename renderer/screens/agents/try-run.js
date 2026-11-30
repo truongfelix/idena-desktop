@@ -57,9 +57,10 @@ export const failedLine = (error, t) =>
 /** The hours typed to read again, as a whole number from 1 to MAX_READ_AGAIN_HOURS; empty: none (0); else null. */
 export function hoursOf(text) {
   const value = String(text).trim()
-  if (!value || value === '0') return 0
+  if (!value) return 0
   if (!/^[0-9]{1,2}$/.test(value)) return null
   const hours = Number(value)
+  if (hours === 0) return 0
   return hours >= 1 && hours <= MAX_READ_AGAIN_HOURS ? hours : null
 }
 
@@ -200,6 +201,13 @@ export function TryRun({agent, paused, onDone}) {
     [agent, social, t, onSocial]
   )
 
+  // A run going on (its schedule's) when the dialog opened: checked again until it ends.
+  React.useEffect(() => {
+    if (!isOpen || !found || found.result !== 'running') return undefined
+    const timer = setTimeout(() => check(hours || undefined), 5000)
+    return () => clearTimeout(timer)
+  }, [isOpen, found, check, hours])
+
   if (!onSocial && !isFlipsAgent(agent)) return null
   let waits = null
   if (onSocial && !socialReady(social)) waits = 'social'
@@ -210,7 +218,10 @@ export function TryRun({agent, paused, onDone}) {
     !isRunning &&
     !checking &&
     hours !== null &&
-    (!onSocial || (verdict && verdict.asks && verdict.can))
+    (!onSocial ||
+      (verdict && verdict.asks && verdict.can) ||
+      // Its Flips steps run outside a practice, whatever its Social part finds (that part then asks nothing).
+      (!practice && isFlipsAgent(agent) && verdict !== null))
 
   const open = () => {
     setLine(null)
@@ -386,7 +397,9 @@ export function TryRun({agent, paused, onDone}) {
             isLoading={isRunning}
             onClick={run}
           >
-            {onSocial ? t('Ask the model') : t('Run')}
+            {onSocial && (!verdict || verdict.asks)
+              ? t('Ask the model')
+              : t('Run')}
           </PrimaryButton>
         </DialogFooter>
       </Dialog>

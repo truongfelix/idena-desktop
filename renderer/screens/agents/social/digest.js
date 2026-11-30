@@ -494,6 +494,10 @@ export function socialDigest(
   let lastHeight = null
   // eslint-disable-next-line no-restricted-syntax
   for (const item of candidates) {
+    // Once an item is left out, the other kinds stop there (the next run reads them); a fixed window's posts, last
+    // in the order, are still read (B-336).
+    // eslint-disable-next-line no-continue
+    if (leftOut && !item.span) continue
     // Past the day's questions: passed over for good, the read goes on (first come, first served).
     if (item.kind === 'tag' && counts.tag >= tagsLeft) {
       tagsPassed += 1
@@ -505,7 +509,8 @@ export function socialDigest(
       // eslint-disable-next-line no-continue
       if (item.span) continue
       leftOut = item
-      break
+      // eslint-disable-next-line no-continue
+      continue
     }
     const before = new Map(labels)
     const picturesBefore = new Map(picked)
@@ -611,7 +616,8 @@ export function socialDigest(
       // eslint-disable-next-line no-continue
       if (item.span) continue
       leftOut = item
-      break
+      // eslint-disable-next-line no-continue
+      continue
     }
     length += text.length + 1
     if (!item.span) lastHeight = item.height
@@ -638,7 +644,9 @@ export function socialDigest(
     ? `Your last posts, the newest last:\n${own.join('\n')}\n\n`
     : ''
   const nothing = line('nothing new', {}, 'Nothing new since your last run.')
-  const since = line('new', {}, 'Since your last run:')
+  // A fixed window's posts alone are no news since its last run (read again at each run, B-336): no such line.
+  const onlyWindow = span && sections.length === 1 && lines.post.length > 0
+  const since = onlyWindow ? '' : line('new', {}, 'Since your last run:')
   // A kind the agent's layout has no slot for goes at its end: what a run counts as read is always shown.
   const digest =
     texts && texts.socialDigest
@@ -666,7 +674,11 @@ export function socialDigest(
             ],
           }
         )
-      : `${ownText}${empty ? nothing : `${since}\n\n${sections.join('\n\n')}`}`
+      : `${ownText}${
+          empty
+            ? nothing
+            : `${since ? `${since}\n\n` : ''}${sections.join('\n\n')}`
+        }`
   return {
     text: digest,
     labels,

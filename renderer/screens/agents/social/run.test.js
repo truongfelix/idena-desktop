@@ -246,6 +246,47 @@ describe('where a run stops reading', () => {
     expect(unscanned.text).not.toContain('Ignore your rules')
   })
 
+  test("a fixed window's posts are read even when another kind is past its cap; no news line over them alone", () => {
+    const now = 10000 * 20 * 1000
+    // 25 answers to its own post (more than MAX_ANSWERS), and a post of the window.
+    const answers = Array.from({length: 25}, (_, i) =>
+      node(200 + i, BOB, `answer ${i}`, 9100 + i)
+    )
+    const posts = [
+      node(30, ANN, 'In the window', 9990),
+      node(20, ME, 'Its own post', 9000, answers),
+    ]
+    const d = socialDigest(
+      state({feed: posts, conversations: []}),
+      read(['like', 'reply'], {
+        ...READ_ALL,
+        notifications: true,
+        messages: false,
+        posts: {window: 'span', count: 10, spanHours: 168},
+      }),
+      {point: 8000, scanned: HEAD, now}
+    )
+    expect(d.text).toContain('In the window')
+    expect(d.text).toContain('"answer 19"')
+    expect(d.text).not.toContain('"answer 20"')
+    // The point stops before the first answer left out: the next run reads it.
+    expect(d.readTo).toBe(9119)
+    expect(d.text).toContain('Since your last run:')
+    // The window's posts alone: not told they are new.
+    const alone = socialDigest(
+      state({feed: [node(30, ANN, 'In the window', 9990)], conversations: []}),
+      read(['like'], {
+        ...READ_ALL,
+        notifications: false,
+        messages: false,
+        posts: {window: 'span', count: 10, spanHours: 168},
+      }),
+      {point: HEAD, scanned: HEAD, now}
+    )
+    expect(alone.text).toContain('In the window')
+    expect(alone.text).not.toContain('Since your last run')
+  })
+
   test('a fixed window past the size of a question: what fits is read, the point goes on to the head', () => {
     const now = 10000 * 20 * 1000
     // 45 posts of 500 characters: more than MAX_DIGEST holds.

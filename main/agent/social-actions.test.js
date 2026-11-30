@@ -279,6 +279,35 @@ describe('Social actions', () => {
     expect(last.detail).toHaveLength(1000)
   })
 
+  test('a question that failed after a billed request still names its tokens (B-336)', async () => {
+    const agent = start([social({reply: {level: 'ask'}})])
+    ask.mockImplementationOnce(async (config, system, parts, options) => {
+      options.onUsage({input: 2000, output: 10})
+      throw new Error('no answer before the deadline')
+    })
+    await expect(
+      agent.handle('planSocial', {agentId: ID, input: 'x'})
+    ).rejects.toThrow('deadline')
+    const lines = await agent.handle('activity', {agentId: ID})
+    expect(lines.find(({action}) => action === 'model')).toMatchObject({
+      decision: 'asked',
+      detail: expect.stringContaining('2000 tokens in, 10 out'),
+    })
+  })
+
+  test('a run the window was doing when it loaded again ends with no end line of its own (B-336)', async () => {
+    const agent = start([social({reply: {level: 'ask'}})])
+    await agent.handle('runStarted', {agentId: ID, why: 'calendar'})
+    await agent.handle('planSocial', {agentId: ID, input: 'x'})
+    agent.windowLoaded()
+    const [last] = await agent.handle('activity', {agentId: ID})
+    expect(last).toMatchObject({action: 'runEnd', decision: 'unknown'})
+    // Closed once: a second load adds nothing.
+    agent.windowLoaded()
+    const lines = await agent.handle('activity', {agentId: ID})
+    expect(lines.filter(({action}) => action === 'runEnd')).toHaveLength(1)
+  })
+
   test('a run on its own that read nothing leaves no line; one started by the person keeps both (B-336)', async () => {
     const agent = start([social({reply: {level: 'ask'}})])
     const lines = async () =>
