@@ -124,6 +124,21 @@ export function verdictOf(found, practice) {
   return {asks: true, can: true, why: null}
 }
 
+/**
+ * Whether Try a run runs an agent's Flips steps with its Social part asking the model nothing: outside a practice,
+ * when that part has nothing to read or its check failed; never while it would ask the model with every action
+ * blocked, nor while a run goes on.
+ */
+export function flipsWithoutModel({onSocial, practice, flips, verdict, found}) {
+  return (
+    onSocial &&
+    !practice &&
+    flips &&
+    !(verdict && verdict.asks) &&
+    !(found && found.result === 'running')
+  )
+}
+
 function Verdict({verdict, t}) {
   if (!verdict) return null
   const good = verdict.asks && verdict.can
@@ -177,6 +192,9 @@ export function TryRun({agent, paused, onDone}) {
   const [isRunning, setIsRunning] = React.useState(false)
   const [line, setLine] = React.useState(null)
   const hours = hoursOf(hoursText)
+  // The hours read again as the next check takes them (none while the field is wrong).
+  const hoursRef = React.useRef(undefined)
+  hoursRef.current = hours || undefined
   const onSocial = isSocialAgent(agent)
 
   // The check again whenever what it reads changes (its hours read again); the latest one only.
@@ -202,11 +220,14 @@ export function TryRun({agent, paused, onDone}) {
   )
 
   // A run going on (its schedule's) when the dialog opened: checked again until it ends.
+  // The latest check, so that Social's updates do not restart the wait.
+  const checkRef = React.useRef(check)
+  checkRef.current = check
   React.useEffect(() => {
     if (!isOpen || !found || found.result !== 'running') return undefined
-    const timer = setTimeout(() => check(hours || undefined), 5000)
+    const timer = setTimeout(() => checkRef.current(hoursRef.current), 5000)
     return () => clearTimeout(timer)
-  }, [isOpen, found, check, hours])
+  }, [isOpen, found])
 
   if (!onSocial && !isFlipsAgent(agent)) return null
   let waits = null
@@ -214,20 +235,26 @@ export function TryRun({agent, paused, onDone}) {
   else if (isFlipsAgent(agent) && !flipsReady({identity, epoch}))
     waits = 'flips'
   const verdict = verdictOf(found, practice)
+  const flipsOnly = flipsWithoutModel({
+    onSocial,
+    practice,
+    flips: isFlipsAgent(agent),
+    verdict,
+    found,
+  })
   const canRun =
     !isRunning &&
     !checking &&
     hours !== null &&
-    (!onSocial ||
-      (verdict && verdict.asks && verdict.can) ||
-      // Its Flips steps run outside a practice, whatever its Social part finds (that part then asks nothing).
-      (!practice && isFlipsAgent(agent) && verdict !== null))
+    (!onSocial || (verdict && verdict.asks && verdict.can) || flipsOnly)
 
   const open = () => {
     setLine(null)
     setFound(null)
+    // Each opening reads from its point: hours typed before are not kept.
+    setHoursText('')
     setIsOpen(true)
-    check(hours || undefined)
+    check(undefined)
   }
 
   const run = async () => {
@@ -397,9 +424,7 @@ export function TryRun({agent, paused, onDone}) {
             isLoading={isRunning}
             onClick={run}
           >
-            {onSocial && (!verdict || verdict.asks)
-              ? t('Ask the model')
-              : t('Run')}
+            {onSocial && !flipsOnly ? t('Ask the model') : t('Run')}
           </PrimaryButton>
         </DialogFooter>
       </Dialog>

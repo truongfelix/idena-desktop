@@ -617,6 +617,20 @@ function createAgent({
       // The tokens the service says it billed, over every request of this answer (B-336), and its answer once it came.
       const tokens = {input: 0, output: 0, told: false}
       let answered = null
+      // The question named in Activity with what it billed, once, also when it failed after a billed request.
+      let named = false
+      const logQuestion = () => {
+        if (named || (answered === null && !tokens.told)) return
+        named = true
+        log({
+          agentId,
+          action: 'model',
+          decision: 'asked',
+          detail: tokens.told
+            ? `${agent.model} · ${tokens.input} tokens in, ${tokens.output} out`
+            : `${agent.model} · ${answered.length} characters out`,
+        })
+      }
       const controller = new AbortController()
       writing.add(controller)
       try {
@@ -668,6 +682,8 @@ function createAgent({
           ),
         }
       } catch (error) {
+        // What it billed before it failed, then the failure (B-336).
+        logQuestion()
         log({
           agentId,
           action: 'social',
@@ -676,16 +692,7 @@ function createAgent({
         })
         throw error
       } finally {
-        // The question named in Activity with what it billed, also when it failed after a billed request (B-336).
-        if (answered !== null || tokens.told)
-          log({
-            agentId,
-            action: 'model',
-            decision: 'asked',
-            detail: tokens.told
-              ? `${agent.model} · ${tokens.input} tokens in, ${tokens.output} out`
-              : `${agent.model} · ${answered.length} characters out`,
-          })
+        logQuestion()
         // Its searches named in Activity, also when the run failed after them (each one was billed, B-274).
         // The pages it opened too (B-296), beside them.
         if (searched || opened)

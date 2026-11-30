@@ -289,7 +289,9 @@ describe('Social actions', () => {
       agent.handle('planSocial', {agentId: ID, input: 'x'})
     ).rejects.toThrow('deadline')
     const lines = await agent.handle('activity', {agentId: ID})
-    expect(lines.find(({action}) => action === 'model')).toMatchObject({
+    // Newest first: the failure after the question, the question once.
+    expect(lines.map(({action}) => action)).toEqual(['social', 'model'])
+    expect(lines[1]).toMatchObject({
       decision: 'asked',
       detail: expect.stringContaining('2000 tokens in, 10 out'),
     })

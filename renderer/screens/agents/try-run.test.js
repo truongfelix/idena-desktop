@@ -1,4 +1,10 @@
-import {actionLine, hoursOf, readLines, verdictOf} from './try-run'
+import {
+  actionLine,
+  flipsWithoutModel,
+  hoursOf,
+  readLines,
+  verdictOf,
+} from './try-run'
 
 const t = (text, values = {}) =>
   text.replace(/\{\{(\w+)\}\}/gu, (_, name) => String(values[name]))
@@ -93,5 +99,31 @@ describe('Try a run', () => {
     expect(hoursOf('24')).toBe(24)
     expect(hoursOf('25')).toBe(null)
     expect(hoursOf('x')).toBe(null)
+  })
+
+  test("an agent's Flips steps run without the model only when its Social part would ask nothing", () => {
+    const base = {onSocial: true, practice: false, flips: true}
+    const nothing = {asks: false, can: true, why: 'nothing'}
+    const blocked = {asks: true, can: false, why: 'blocked'}
+    expect(flipsWithoutModel({...base, verdict: nothing, found: found()})).toBe(
+      true
+    )
+    // A check that failed: its Flips steps still run.
+    expect(
+      flipsWithoutModel({...base, verdict: null, found: {result: 'failed'}})
+    ).toBe(true)
+    // Every Social action blocked: the model would be asked for nothing.
+    expect(flipsWithoutModel({...base, verdict: blocked, found: found()})).toBe(
+      false
+    )
+    expect(flipsWithoutModel({...base, practice: true, verdict: nothing})).toBe(
+      false
+    )
+    expect(flipsWithoutModel({...base, flips: false, verdict: nothing})).toBe(
+      false
+    )
+    expect(
+      flipsWithoutModel({...base, verdict: null, found: {result: 'running'}})
+    ).toBe(false)
   })
 })
