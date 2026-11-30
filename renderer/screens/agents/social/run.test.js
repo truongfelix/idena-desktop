@@ -482,6 +482,38 @@ describe('the plan read from the answer', () => {
   })
 })
 
+describe("the model's reason when it does nothing (B-336)", () => {
+  const digest = socialDigest(state(), read(['like']), {
+    point: null,
+    scanned: HEAD,
+  })
+
+  test('kept on one line, cut, none when not given', () => {
+    expect(
+      readPlan(
+        JSON.stringify({actions: [], note: '  Only two posts\nthis week. '}),
+        digest,
+        ['like'],
+        ME
+      ).note
+    ).toBe('Only two posts this week.')
+    expect(
+      readPlan(
+        JSON.stringify({actions: [], note: 'x'.repeat(400)}),
+        digest,
+        ['like'],
+        ME
+      ).note
+    ).toHaveLength(300)
+    expect(readPlan('{"actions": []}', digest, ['like'], ME).note).toBe('')
+    expect(
+      readPlan(JSON.stringify({actions: [], note: 7}), digest, ['like'], ME)
+        .note
+    ).toBe('')
+    expect(readPlan('no json', digest, ['like'], ME).note).toBe('')
+  })
+})
+
 describe('the line of a planned action', () => {
   test('an author without a claimed name is shown by the short address', () => {
     expect(
@@ -700,6 +732,22 @@ describe('a Social run', () => {
       count: {alone: 1},
     })
     await expect(main.handle('readPoint', {agentId: ID})).resolves.toBe(HEAD)
+  })
+
+  test('a run where the model proposes nothing says its reason (B-336)', async () => {
+    const agent = start({like: {level: 'alone', limit: 2}})
+    answer = JSON.stringify({actions: [], note: 'Nothing worth a like.'})
+    await expect(runSocialAgent(agent, state(), deps())).resolves.toEqual({
+      result: 'done',
+      detail: 'The model proposed nothing: “Nothing worth a like.”',
+      count: {alone: 0, ask: 0, skipped: 0, failed: 0},
+      note: 'Nothing worth a like.',
+    })
+    answer = '{"actions": []}'
+    // The same posts again (its point moved to the head).
+    await expect(
+      runSocialAgent(agent, state(), {...deps(), readAgainHours: 24})
+    ).resolves.toMatchObject({detail: 'The model proposed nothing.'})
   })
 
   test('Ask me: each action waits in To approve with its text and what it acts on; the point moves', async () => {

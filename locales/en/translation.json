@@ -2647,5 +2647,7 @@
   "hours (at most 24)": "hours (at most 24)",
   "Its run": "Its run",
   "Ask the model": "Ask the model",
-  "Run": "Run"
+  "Run": "Run",
+  "The model proposed nothing: “{{note}}”": "The model proposed nothing: “{{note}}”",
+  "The model proposed nothing.": "The model proposed nothing."
 }

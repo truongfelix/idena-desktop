@@ -457,9 +457,22 @@ export async function runSocialAgent(agent, social, deps) {
       })
     }
   }
+  // It proposed nothing (B-336): its reason, when it gave one, rather than a line of zeros.
+  if (!plan.actions.length && !plan.dropped.length)
+    return {
+      result: 'done',
+      detail: plan.note
+        ? t('The model proposed nothing: “{{note}}”', {
+            note: plan.note,
+            nsSeparator: '!!',
+          })
+        : t('The model proposed nothing.'),
+      count,
+      note: plan.note,
+    }
   const done = t(
     '{{alone}} done alone, {{ask}} in To approve, {{skipped}} not done, {{failed}} failed',
     {...count, nsSeparator: '!!'}
   )
-  return {result: 'done', detail: done, count}
+  return {result: 'done', detail: done, count, note: plan.note}
 }
