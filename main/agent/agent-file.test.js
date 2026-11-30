@@ -82,7 +82,12 @@ describe('an agent as a file', () => {
         readOwnPosts: {level: 'alone', limit: null},
         readNotifications: {level: 'alone', limit: null},
       },
-      schedule: {kind: 'daily', time: '09:00'},
+      // Every day is a calendar since B-336.
+      schedule: {
+        kind: 'calendar',
+        time: '09:00',
+        calendar: expect.objectContaining({unit: 'day', every: 1}),
+      },
       budgetPerDay: 0.05,
       reads: {
         posts: {window: 'off', count: 10},

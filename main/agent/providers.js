@@ -122,6 +122,20 @@ function anthropicBody(model, system, parts, maxTokens, effort, tools) {
 }
 
 /** The text of a reply, whichever shape the server gave it. */
+/**
+ * The tokens one answer billed (B-336), {input, output}, as the service says them: Anthropic's input_tokens and
+ * output_tokens, an OpenAI-compatible service's prompt_tokens and completion_tokens; null when it says none.
+ */
+function usageOf(data) {
+  const usage = data && data.usage
+  if (!usage || typeof usage !== 'object') return null
+  const count = (value) =>
+    Number.isSafeInteger(value) && value >= 0 ? value : null
+  const input = count(usage.input_tokens ?? usage.prompt_tokens)
+  const output = count(usage.output_tokens ?? usage.completion_tokens)
+  return input === null && output === null ? null : {input, output}
+}
+
 function replyText(provider, data) {
   if (provider === 'anthropic') {
     const all = Array.isArray(data && data.content) ? data.content : []
@@ -258,6 +272,7 @@ async function ask(
     tools,
     onSearches = () => {},
     onPages = () => {},
+    onUsage = () => {},
     request = axios.request,
   } = {}
 ) {
@@ -291,6 +306,7 @@ async function ask(
     }
   }
   let response = await send(body)
+  onUsage(usageOf(response.data))
   if (config.provider === 'anthropic') {
     onSearches(searchesOf(response.data))
     onPages(pagesOf(response.data))
@@ -314,6 +330,7 @@ async function ask(
     const messages = [...body.messages, {role: 'assistant', content: turn}]
     // eslint-disable-next-line no-await-in-loop
     response = await send({...body, messages})
+    onUsage(usageOf(response.data))
     onSearches(searchesOf(response.data))
     onPages(pagesOf(response.data))
   }
@@ -433,6 +450,7 @@ module.exports = {
   checkAddress,
   drawImage,
   replyText,
+  usageOf,
   providerError,
   stopProblem,
 }

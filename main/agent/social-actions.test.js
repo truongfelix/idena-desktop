@@ -248,16 +248,103 @@ describe('Social actions', () => {
     expect(fs.readJsonSync(file).runs).toEqual({})
   })
 
-  test('each question of a run names what started it in Activity, one of four kinds (B-274)', async () => {
+  test('each question of a run is named in Activity with its tokens; a run has a first and a last line (B-274, B-336)', async () => {
     const agent = start([social({reply: {level: 'ask'}})])
-    await agent.handle('planSocial', {agentId: ID, input: 'x', why: 'daily'})
-    await agent.handle('planSocial', {agentId: ID, input: 'x', why: 'weekly'})
+    await agent.handle('runStarted', {agentId: ID, why: 'calendar'})
     await agent.handle('planSocial', {agentId: ID, input: 'x'})
-    const lines = await agent.handle('activity', {agentId: ID})
-    expect(lines.filter((line) => line.action === 'run')).toEqual([
-      expect.objectContaining({agentId: ID, action: 'run', decision: 'daily'}),
+    await agent.handle('runEnded', {agentId: ID, result: 'done', detail: 'ok'})
+    const lines = (await agent.handle('activity', {agentId: ID})).reverse()
+    expect(lines.map(({action, decision}) => [action, decision])).toEqual([
+      ['run', 'calendar'],
+      ['model', 'asked'],
+      ['runEnd', 'done'],
     ])
-    expect(ask).toHaveBeenCalledTimes(3)
+    expect(lines[1].detail).toMatch(/characters out|tokens in/u)
+    expect(lines[2].detail).toBe('ok')
+    expect(ask).toHaveBeenCalledTimes(1)
+    // Only the app's kinds and results.
+    await expect(
+      agent.handle('runStarted', {agentId: ID, why: 'weekly'})
+    ).rejects.toThrow('unknown run kind')
+    await expect(
+      agent.handle('runEnded', {agentId: ID, result: 'great'})
+    ).rejects.toThrow('unknown run result')
+    // A long line is cut.
+    await agent.handle('runEnded', {
+      agentId: ID,
+      result: 'failed',
+      detail: 'x'.repeat(5000),
+    })
+    const [last] = await agent.handle('activity', {agentId: ID})
+    expect(last.detail).toHaveLength(1000)
+  })
+
+  test('a question that failed after a billed request still names its tokens (B-336)', async () => {
+    const agent = start([social({reply: {level: 'ask'}})])
+    ask.mockImplementationOnce(async (config, system, parts, options) => {
+      options.onUsage({input: 2000, output: 10})
+      options.onSearches(2)
+      throw new Error('no answer before the deadline')
+    })
+    await expect(
+      agent.handle('planSocial', {agentId: ID, input: 'x'})
+    ).rejects.toThrow('deadline')
+    const lines = await agent.handle('activity', {agentId: ID})
+    // Newest first: the failure after what it billed (the question, its searches), each once.
+    const at = (action) => lines.findIndex((line) => line.action === action)
+    expect(lines.filter(({action}) => action === 'model')).toHaveLength(1)
+    expect(lines.filter(({action}) => action === 'webSearch')).toHaveLength(1)
+    expect(at('social')).toBeLessThan(at('model'))
+    expect(at('social')).toBeLessThan(at('webSearch'))
+    expect(lines[at('model')]).toMatchObject({
+      decision: 'asked',
+      detail: expect.stringContaining('2000 tokens in, 10 out'),
+    })
+  })
+
+  test('a run the window was doing when it loaded again ends with no end line of its own (B-336)', async () => {
+    const agent = start([social({reply: {level: 'ask'}})])
+    await agent.handle('runStarted', {agentId: ID, why: 'calendar'})
+    await agent.handle('planSocial', {agentId: ID, input: 'x'})
+    agent.windowLoaded()
+    const [last] = await agent.handle('activity', {agentId: ID})
+    expect(last).toMatchObject({action: 'runEnd', decision: 'unknown'})
+    // Closed once: a second load adds nothing.
+    agent.windowLoaded()
+    const lines = await agent.handle('activity', {agentId: ID})
+    expect(lines.filter(({action}) => action === 'runEnd')).toHaveLength(1)
+  })
+
+  test('a run on its own that read nothing leaves no line; one started by the person keeps both (B-336)', async () => {
+    const agent = start([social({reply: {level: 'ask'}})])
+    const lines = async () =>
+      (await agent.handle('activity', {agentId: ID})).map(
+        ({action, decision}) => `${action} ${decision}`
+      )
+    await agent.handle('runStarted', {agentId: ID, why: 'calendar'})
+    await agent.handle('runEnded', {agentId: ID, result: 'nothing new'})
+    await agent.handle('runStarted', {agentId: ID, why: 'event'})
+    await agent.handle('runEnded', {agentId: ID, result: 'off', detail: 'x'})
+    await expect(lines()).resolves.toEqual([])
+    // A line between them (a question to its model): both kept.
+    await agent.handle('runStarted', {agentId: ID, why: 'calendar'})
+    await agent.handle('planSocial', {agentId: ID, input: 'x'})
+    await agent.handle('runEnded', {agentId: ID, result: 'nothing new'})
+    await expect(lines()).resolves.toEqual([
+      'runEnd nothing new',
+      'model asked',
+      'run calendar',
+    ])
+    // Try a run: kept, to say why it did nothing.
+    await agent.handle('runStarted', {agentId: ID, why: 'try'})
+    await agent.handle('runEnded', {agentId: ID, result: 'nothing new'})
+    await expect(lines()).resolves.toEqual([
+      'runEnd nothing new',
+      'run try',
+      'runEnd nothing new',
+      'model asked',
+      'run calendar',
+    ])
   })
 
   test('the run is asked with the frame, the Instructions before the format, only the actions not Off', async () => {

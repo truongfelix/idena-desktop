@@ -88,6 +88,17 @@ function readUpTo(leftOut, lastHeight, from, scanned) {
   return Math.max(from, leftOut.height - 1)
 }
 
+/** The title of a fixed window's posts (B-336): in days when whole days, else in hours. */
+export function spanTitle(hours = 24) {
+  if (hours % 24 === 0)
+    return hours === 24
+      ? 'Posts of the last day'
+      : `Posts of the last ${hours / 24} days`
+  return hours === 1
+    ? 'Posts of the last hour'
+    : `Posts of the last ${hours} hours`
+}
+
 /** The most characters of a run's input: below what the main process sends the model (MAX_INPUT_TEXT, 20,000). */
 export const MAX_DIGEST = 15000
 
@@ -256,35 +267,42 @@ export function socialDigest(
         )
     })
   }
+  // A fixed window (B-336): the posts of its last hours, whatever its read point (read again at each run).
+  const span = window === 'span'
+  const spanFrom = now / 1000 - (reads?.posts?.spanHours || 24) * 60 * 60
+  const inWindow = (call) =>
+    span ? call.height <= scanned && call.time >= spanFrom : isNew(call)
   if (window !== 'off') {
     let fresh = feed.filter(
       ({id, call}) =>
         typeof id === 'number' &&
         call.author !== me &&
         !isBlocked(call.author) &&
-        isNew(call) &&
+        inWindow(call) &&
         !isTag({call}) &&
         !isAnswered({id}) &&
         readsFrom('posts', call.author, call.message, topicOf(call.channel))
     )
     // The feed is newest first: the last day's posts, or the last N.
+    // A fixed window (B-336) is cut by its own hours (inWindow), then as the day's window by its posts a run.
     fresh =
-      window === 'day'
+      window === 'day' || span
         ? fresh
-            .filter(({call}) => call.time >= now / 1000 - DAY_S)
+            .filter(({call}) => span || call.time >= now / 1000 - DAY_S)
             .slice(
               0,
               Math.min(MAX_POSTS_DAY, reads.posts.perRun || MAX_POSTS_DAY)
             )
         : fresh.slice(0, reads.posts.count)
     // Its posts left today (B-281): the newest stay, the others are passed over for good, as those past the window.
-    if (!collect) {
+    // Not a fixed window's: read again at each run, they are neither counted nor passed over (B-336).
+    if (!collect && !span) {
       const left = Math.max(0, postsLeft)
       postsPassed = Math.max(0, fresh.length - left)
       fresh = fresh.slice(0, left)
     }
     fresh.forEach((node) =>
-      candidates.push({kind: 'post', height: node.call.height, node})
+      candidates.push({kind: 'post', height: node.call.height, node, span})
     )
   }
   // The posts, replies and comments that tag it (B-264): its questions, with the post each one answers.
@@ -344,7 +362,12 @@ export function socialDigest(
           conversation,
         })
     })
-  candidates.sort((a, b) => a.height - b.height)
+  // In chain order, oldest first (where a run stops reading); a fixed window's posts last, newest first, so that what
+  // does not fit in the question is its oldest (they hold no read point back, B-336).
+  candidates.sort((a, b) => {
+    if (Boolean(a.span) !== Boolean(b.span)) return a.span ? 1 : -1
+    return a.span ? b.height - a.height : a.height - b.height
+  })
 
   const labels = new Map()
   let posts = 0
@@ -471,15 +494,23 @@ export function socialDigest(
   let lastHeight = null
   // eslint-disable-next-line no-restricted-syntax
   for (const item of candidates) {
+    // Once an item is left out, the other kinds stop there (the next run reads them); a fixed window's posts, last
+    // in the order, are still read (B-336).
+    // eslint-disable-next-line no-continue
+    if (leftOut && !item.span) continue
     // Past the day's questions: passed over for good, the read goes on (first come, first served).
     if (item.kind === 'tag' && counts.tag >= tagsLeft) {
       tagsPassed += 1
       // eslint-disable-next-line no-continue
       continue
     }
+    // A post of a fixed window left out holds nothing back: the next run reads its window again (B-336).
     if (counts[item.kind] >= caps[item.kind]) {
+      // eslint-disable-next-line no-continue
+      if (item.span) continue
       leftOut = item
-      break
+      // eslint-disable-next-line no-continue
+      continue
     }
     const before = new Map(labels)
     const picturesBefore = new Map(picked)
@@ -582,11 +613,14 @@ export function socialDigest(
       posts = kept.posts
       chats = kept.chats
       people = kept.people
+      // eslint-disable-next-line no-continue
+      if (item.span) continue
       leftOut = item
-      break
+      // eslint-disable-next-line no-continue
+      continue
     }
     length += text.length + 1
-    lastHeight = item.height
+    if (!item.span) lastHeight = item.height
     counts[item.kind] += 1
     lines[item.kind].push(text)
   }
@@ -596,7 +630,7 @@ export function socialDigest(
     ['Likes to you:', lines.like],
     ['Answers to you:', lines.answer],
     ['Posts that tag you:', lines.tag],
-    ['New posts:', lines.post],
+    [span ? `${spanTitle(reads.posts.spanHours)}:` : 'New posts:', lines.post],
     ['Private messages to you:', lines.chat],
   ]
     .filter(([, list]) => list.length)
@@ -610,7 +644,9 @@ export function socialDigest(
     ? `Your last posts, the newest last:\n${own.join('\n')}\n\n`
     : ''
   const nothing = line('nothing new', {}, 'Nothing new since your last run.')
-  const since = line('new', {}, 'Since your last run:')
+  // A fixed window's posts alone are no news since its last run (read again at each run, B-336): no such line.
+  const onlyWindow = span && sections.length === 1 && lines.post.length > 0
+  const since = onlyWindow ? '' : line('new', {}, 'Since your last run:')
   // A kind the agent's layout has no slot for goes at its end: what a run counts as read is always shown.
   const digest =
     texts && texts.socialDigest
@@ -638,7 +674,11 @@ export function socialDigest(
             ],
           }
         )
-      : `${ownText}${empty ? nothing : `${since}\n\n${sections.join('\n\n')}`}`
+      : `${ownText}${
+          empty
+            ? nothing
+            : `${since ? `${since}\n\n` : ''}${sections.join('\n\n')}`
+        }`
   return {
     text: digest,
     labels,
@@ -647,8 +687,12 @@ export function socialDigest(
     // The pictures named in the text, in their order: [{id, media}] (the run sends those it loaded).
     pictures: [...picked.entries()].map(([media, {id}]) => ({id, media})),
     postsPassed,
+    // How many of each kind it is shown, and of its own last posts (Try a run, B-336).
+    counts: {...counts},
+    own: own.length,
     tagsShown: counts.tag,
-    postsShown: counts.post,
+    // A fixed window's posts are not counted in its posts of the day (B-336).
+    postsShown: span ? 0 : counts.post,
     tagsPassed,
   }
 }

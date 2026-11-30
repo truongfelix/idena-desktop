@@ -1,4 +1,12 @@
-import {activityText, formatTime, groupActivity} from './activity-section'
+import React from 'react'
+import {renderToStaticMarkup} from 'react-dom/server'
+import {
+  ActivitySection,
+  activityText,
+  formatTime,
+  groupActivity,
+  runBlocks,
+} from './activity-section'
 
 const t = (text, values = {}) =>
   text.replace(/\{\{(\w+)\}\}/gu, (_, name) => String(values[name]))
@@ -75,5 +83,110 @@ describe('what started a Social run (B-274)', () => {
       t
     )
     expect(rows.map((row) => row.count)).toEqual([1, 1, 1, 1])
+  })
+})
+
+// B-336: Activity by run, every line whole.
+describe('Activity by run (B-336)', () => {
+  // Newest first, as the log comes.
+  const log = [
+    {at: 9, action: 'settings', decision: 'saved'},
+    {
+      at: 8,
+      action: 'runEnd',
+      decision: 'done',
+      detail: 'The model proposed nothing.',
+    },
+    {
+      at: 7,
+      action: 'model',
+      decision: 'asked',
+      detail: 'm · 10 tokens in, 2 out',
+    },
+    {at: 6, action: 'webSearch', decision: 'off', detail: 'no searches left'},
+    {at: 5, action: 'run', decision: 'calendar'},
+    {at: 4, action: 'runEnd', decision: 'failed', detail: 'cut short'},
+    {at: 3, action: 'run', decision: 'try'},
+    {at: 2, action: 'key', decision: 'saved'},
+    {at: 1, action: 'runEnd', decision: 'done', detail: 'its start is gone'},
+  ]
+
+  test("each run's lines in one block between its first and last line; the others as lines", () => {
+    const blocks = runBlocks(log, t)
+    expect(blocks.map(({kind, at}) => [kind, at])).toEqual([
+      ['row', 9],
+      ['run', 5],
+      ['run', 3],
+      ['row', 2],
+      ['row', 1],
+    ])
+    expect(blocks[1].end.detail).toBe('The model proposed nothing.')
+    expect(blocks[1].rows.map((row) => row.text)).toEqual([
+      'Asked the model: m · 10 tokens in, 2 out',
+      'webSearch: refused (no searches left)',
+    ])
+    expect(blocks[2].rows).toEqual([])
+    expect(blocks[4].text).toBe('its start is gone')
+    // A run whose last line never came, the next run started: no end, not running.
+    const cut = runBlocks(
+      [
+        {at: 3, action: 'run', decision: 'calendar'},
+        {at: 2, action: 'model', decision: 'asked', detail: 'x'},
+        {at: 1, action: 'run', decision: 'event'},
+      ],
+      t
+    )
+    expect(cut.map((block) => block.end)).toEqual([null, {decision: 'unknown'}])
+    // The person's lines meanwhile stay apart, after the run's block.
+    const approved = runBlocks(
+      [
+        {at: 5, action: 'runEnd', decision: 'done', detail: 'ok'},
+        {at: 4, action: 'model', decision: 'asked', detail: 'x'},
+        {at: 3, action: 'tip', decision: 'approved', detail: ''},
+        {at: 2, action: 'settings', decision: 'saved'},
+        {at: 1, action: 'run', decision: 'calendar'},
+      ],
+      t
+    )
+    expect(approved.map(({kind, at}) => [kind, at])).toEqual([
+      ['row', 3],
+      ['row', 2],
+      ['run', 1],
+    ])
+    expect(approved[2].rows).toHaveLength(1)
+    // A run with no last line yet goes on.
+    const going = runBlocks(
+      [{at: 2, action: 'model', decision: 'asked', detail: 'x'}, log[4]],
+      t
+    )
+    expect(going).toHaveLength(1)
+    expect(going[0]).toMatchObject({kind: 'run', end: null})
+  })
+
+  test('the lines it writes in words', () => {
+    expect(activityText({action: 'run', decision: 'try'}, t)).toBe(
+      'Try a run: started by you'
+    )
+    expect(
+      activityText({action: 'model', decision: 'asked', detail: 'm · 1'}, t)
+    ).toBe('Asked the model: m · 1')
+  })
+
+  test('a long line shows whole, with Copy; the newest run open', () => {
+    const long = `could not open router.com: ${'x'.repeat(300)} END`
+    const html = renderToStaticMarkup(
+      <ActivitySection
+        activity={[
+          {at: 3, action: 'runEnd', decision: 'failed', detail: long},
+          {at: 2, action: 'webSearch', decision: 'off', detail: long},
+          {at: 1, action: 'run', decision: 'now'},
+        ]}
+      />
+    )
+    // No translation here: the texts as written; the run's last line gets Copy.
+    expect(html).not.toContain('text-overflow:ellipsis')
+    expect(html).toContain('>Copy<')
+    expect(html).toContain('aria-expanded="true"')
+    expect(html).toContain('FAILED')
   })
 })

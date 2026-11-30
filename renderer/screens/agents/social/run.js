@@ -93,19 +93,44 @@ export function scannedHeight(social, withMessages = false) {
   return typeof head === 'number' ? Math.min(high, head) : high
 }
 
+/** Read again (Try a run, B-336): at most a day back, in hours of blocks (20 s each). */
+export const MAX_READ_AGAIN_HOURS = 24
+const BLOCKS_PER_HOUR = 180
+
+/**
+ * The point a run reads from: its own, or `hours` of blocks before the scanned block when that is earlier (Read again,
+ * B-295; for one run since B-336). Never run (null), its first run reads a day anyway.
+ */
+export function readFrom(point, scanned, hours) {
+  if (!hours || point === null || point === undefined) return point
+  return Math.min(point, Math.max(0, scanned - hours * BLOCKS_PER_HOUR))
+}
+
 /**
  * One run of `agent` over `social` (the feed, `me`, the conversations, the claimed `names`, `blocked`, the chain's
  * `head`, the scan's `cache`). Returns {result, detail}: 'nothing new', 'done' (with how many actions went where), or what refused it.
+ * Try a run (B-336) passes in `deps`: `check` (read, then stop before the model: {result: 'check', …}), `practice`
+ * (what it proposes waits in To approve, nothing counts in its day), `keepPoint` (in a practice, its read point
+ * stays where it was), `readAgainHours` (read again the last hours, this run only).
  */
 export async function runSocialAgent(agent, social, deps) {
-  const {t} = deps
+  const {t, check = false, practice = false, keepPoint = false} = deps
   const call = deps.agent
   const held = heldSocial(agent)
   if (!held.length) return {result: 'off', detail: t('no Social action on')}
   const scanned = scannedHeight(social, readsMessages(agent))
   if (typeof scanned !== 'number')
     return {result: 'failed', detail: t('Social has not read the chain yet')}
-  const point = await call('readPoint', {agentId: agent.id})
+  const point = readFrom(
+    await call('readPoint', {agentId: agent.id}),
+    scanned,
+    deps.readAgainHours
+  )
+  // Nothing it is shown counts, nor moves its point: a check reads only, a practice leaves its day as it was.
+  const counts = !check && !practice
+  // Its point is kept only in a practice: a run that acts alone moves it, or its next run would act again on the
+  // same items.
+  const moves = !check && !(keepPoint && practice)
   // Its questions left today (B-264): the posts that tag it it may still read, a day in UTC, asked before anything
   // else is read. Unknown, the run fails before reading (passed over, they would be lost), as for its read point: a
   // later run reads them.
@@ -177,7 +202,11 @@ export async function runSocialAgent(agent, social, deps) {
   // The pictures of the posts it reads (B-293), when its model is shown them: those the digest would name, loaded
   // first; only those loaded are named (the others keep the placeholder), within MAX_PICTURES.
   let loaded = null
-  if (agent.postPictures === 'send' && typeof deps.loadPicture === 'function') {
+  if (
+    !check &&
+    agent.postPictures === 'send' &&
+    typeof deps.loadPicture === 'function'
+  ) {
     const wanted = new Map()
     socialDigest(
       social,
@@ -225,10 +254,27 @@ export async function runSocialAgent(agent, social, deps) {
         )
       : null
   // Nothing to read, and no post of its own to write: the model is not asked (its service bills each question).
-  if (digest.empty && !held.includes('post')) {
-    await call('setReadPoint', {agentId: agent.id, height: digest.readTo})
-    await tellPassed()
-    await tellPostsPassed()
+  const nothing = digest.empty && !held.includes('post')
+  if (check)
+    return {
+      result: 'check',
+      detail: '',
+      asks: !nothing,
+      read: digest.counts,
+      own: digest.own,
+      characters: digest.text.length,
+      from: point,
+      to: digest.readTo,
+      postsPassed: digest.postsPassed,
+      tagsPassed: digest.tagsPassed,
+      tagsLeft,
+      postsLeft,
+    }
+  if (nothing) {
+    if (moves)
+      await call('setReadPoint', {agentId: agent.id, height: digest.readTo})
+    if (moves) await tellPassed()
+    if (moves) await tellPostsPassed()
     return {result: 'nothing new', detail: ''}
   }
   const pictures = loaded
@@ -238,7 +284,6 @@ export async function runSocialAgent(agent, social, deps) {
     agentId: agent.id,
     input: digest.text,
     ...(pictures.length ? {pictures} : {}),
-    why: deps.why,
   })
   const plan = readPlan(
     answer,
@@ -255,13 +300,15 @@ export async function runSocialAgent(agent, social, deps) {
   // shows the same items again, and never tips or messages twice; what it did not do yet is lost instead.
   // The posts that tag it it was shown count as its questions of the day, first (a failed save of the point must
   // not give them again).
-  if (digest.tagsShown)
+  if (counts && digest.tagsShown)
     await call('countTags', {agentId: agent.id, n: digest.tagsShown})
-  if (digest.postsShown && postsLeft !== Infinity)
+  if (counts && digest.postsShown && postsLeft !== Infinity)
     await call('countPosts', {agentId: agent.id, n: digest.postsShown})
-  await call('setReadPoint', {agentId: agent.id, height: digest.readTo})
-  await tellPassed()
-  await tellPostsPassed()
+  if (moves) {
+    await call('setReadPoint', {agentId: agent.id, height: digest.readTo})
+    await tellPassed()
+    await tellPostsPassed()
+  }
   // eslint-disable-next-line no-restricted-syntax
   // eslint-disable-next-line no-await-in-loop
   for (const {action, reason} of plan.dropped.slice(0, DROPPED_LINES))
@@ -361,6 +408,8 @@ export async function runSocialAgent(agent, social, deps) {
       amount: 1,
       cost,
       skipOverLimit: true,
+      // A practice (B-336): it waits in To approve, whatever its level; nothing counted.
+      ...(practice ? {practice: true} : {}),
     })
     if (decision.decision === 'ask') count.ask += 1
     else if (decision.decision !== 'alone') count.skipped += 1
@@ -409,9 +458,22 @@ export async function runSocialAgent(agent, social, deps) {
       })
     }
   }
+  // It proposed nothing (B-336): its reason, when it gave one, rather than a line of zeros.
+  if (!plan.actions.length && !plan.dropped.length)
+    return {
+      result: 'done',
+      detail: plan.note
+        ? t('The model proposed nothing: “{{note}}”', {
+            note: plan.note,
+            nsSeparator: '!!',
+          })
+        : t('The model proposed nothing.'),
+      count,
+      note: plan.note,
+    }
   const done = t(
     '{{alone}} done alone, {{ask}} in To approve, {{skipped}} not done, {{failed}} failed',
     {...count, nsSeparator: '!!'}
   )
-  return {result: 'done', detail: done, count}
+  return {result: 'done', detail: done, count, note: plan.note}
 }

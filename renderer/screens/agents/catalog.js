@@ -279,6 +279,18 @@ export function socialReadsList({reads}, t) {
   const out = []
   if (reads.posts.window === 'day')
     out.push(t('The posts of the last 24 hours'))
+  if (reads.posts.window === 'span') {
+    const hours = reads.posts.spanHours
+    out.push(
+      hours % 24 === 0
+        ? t('The posts of the last {{n}} days, at each run', {
+            n: hours / 24,
+          })
+        : t('The posts of the last {{n}} hours, at each run', {
+            n: hours,
+          })
+    )
+  }
   if (reads.posts.window === 'count')
     out.push(t('The last {{count}} posts', {count: reads.posts.count}))
   if (reads.own) out.push(t('Its own last posts'))

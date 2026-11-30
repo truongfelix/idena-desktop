@@ -34,6 +34,39 @@ describe('agent profiles', () => {
   })
   afterEach(() => fs.removeSync(dir))
 
+  test('a fixed window of posts (B-336): its hours kept, checked, a week when not set', () => {
+    const posts = (row) =>
+      normalizeAgent({actions: {readPosts: {level: 'alone', ...row}}})
+    expect(
+      posts({window: 'span', count: 10, spanHours: 72}).actions.readPosts
+    ).toEqual({
+      level: 'alone',
+      limit: null,
+      window: 'span',
+      count: 10,
+      spanHours: 72,
+    })
+    expect(posts({window: 'span', spanHours: 72}).reads.posts).toEqual({
+      window: 'span',
+      count: 10,
+      spanHours: 72,
+    })
+    expect(
+      posts({window: 'span', spanHours: 0}).actions.readPosts.spanHours
+    ).toBe(168)
+    expect(
+      posts({window: 'span', spanHours: 31 * 24}).actions.readPosts.spanHours
+    ).toBe(168)
+    expect(posts({window: 'span'}).actions.readPosts.spanHours).toBe(168)
+    // Another window holds no hours.
+    expect(posts({window: 'day', spanHours: 72}).actions.readPosts).toEqual({
+      level: 'alone',
+      limit: null,
+      window: 'day',
+      count: 10,
+    })
+  })
+
   test("the model's longest answer and effort: checked, a broken one the app's or the model's default", () => {
     expect(normalizeAgent({maxTokens: '2048', effort: 'xhigh'})).toMatchObject({
       maxTokens: 2048,
@@ -253,7 +286,7 @@ describe('agent profiles', () => {
         budgetPerDay: 0.05,
       })
     ).toMatchObject({
-      schedule: {kind: 'daily', time: '07:30'},
+      schedule: {kind: 'calendar', time: '07:30'},
       budgetPerDay: 0.05,
     })
   })

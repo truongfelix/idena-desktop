@@ -7,7 +7,12 @@ import {useSettingsState} from '../../shared/providers/settings-context'
 import {shownNames} from '../social/profiles'
 import {blockedAddresses} from '../social/people'
 import {historyDone} from '../social/scan'
-import {agentsList, lastAgentsList, onAgentsChange} from '../settings/agent/api'
+import {
+  agentErrorText,
+  agentsList,
+  lastAgentsList,
+  onAgentsChange,
+} from '../settings/agent/api'
 import {decliners, executors} from './pending-api'
 import {heldFlipSteps} from './flips/drafts'
 import {runFlipsAgent} from './flips/run'
@@ -183,19 +188,32 @@ export const ranFully = (result) =>
   result === 'done' || result === 'nothing new'
 
 /**
- * One run of an agent now, whatever its schedule: `why` is what started it, named in Activity (B-274): 'now' (the
- * agent page's Run now), 'daily', 'hourly' (its time come), 'event'.
+ * One run of an agent now, whatever its schedule: `why` is what started it, named in Activity (B-274): 'try' (the
+ * agent page's Try a run, B-336), 'daily', 'hourly', 'calendar' (its time come), 'event'. `options`: Try a run's
+ * (social/run.js runSocialAgent): `practice`, `keepPoint`, `readAgainHours`; `onlyFlips`: its Flips steps alone.
  */
-export async function runAgentNow(agent, social, t, why = 'now') {
+export async function runAgentNow(agent, social, t, why = 'now', options = {}) {
   if (running.has(agent.id)) return {result: 'running', detail: ''}
   running.add(agent.id)
   try {
     const onSocial = isSocialAgent(agent)
     if (!onSocial && !isFlipsAgent(agent)) return {result: 'off', detail: ''}
     const startedAt = Date.now()
+    // Its run in Activity (B-336): a first line (what started it) and a last one (how it went); a line that cannot
+    // be written stops nothing.
+    await agentCall('runStarted', {agentId: agent.id, why}).catch(() => {})
+    // Its reason alone, without Electron's wrapping (B-273), and in the app's log too.
+    const failed = (error) => {
+      global.logger?.error('agent run failed', error?.message)
+      return {result: 'failed', detail: agentErrorText(error)}
+    }
     const outcome = bothRuns(
-      onSocial ? await runSocial(agent, social, t, why) : null,
-      isFlipsAgent(agent)
+      // Try a run's Flips steps alone (B-336): no Social part.
+      onSocial && !options.onlyFlips
+        ? await runSocial(agent, social, t, why, options).catch(failed)
+        : null,
+      // A practice sends nothing: its Flips steps (stories, pictures, submits) do not run (B-336).
+      isFlipsAgent(agent) && !options.practice
         ? await runFlipsAgent(
             agent,
             {
@@ -204,17 +222,20 @@ export async function runAgentNow(agent, social, t, why = 'now') {
               judgeSent: deletesSent(flipsState.list),
             },
             flipsDeps({settings: flipsState.settings, t})
-          ).catch((error) => ({
-            result: 'failed',
-            detail: String(error?.message || error),
-          }))
+          ).catch(failed)
         : null
     )
+    await agentCall('runEnded', {
+      agentId: agent.id,
+      result: outcome.result,
+      detail: outcome.detail || '',
+    }).catch(() => {})
     // Only a daily agent and one on a calendar read it: the time the run started, so a run begun before its time is
-    // not its run.
+    // not its run. A practice is not its run: its calendar's run still comes.
     if (
       ['daily', 'calendar'].includes(agent.schedule?.kind) &&
-      ranFully(outcome.result)
+      ranFully(outcome.result) &&
+      !options.practice
     )
       await agentCall('setLastRun', {agentId: agent.id, at: startedAt}).catch(
         () => {}
@@ -225,10 +246,34 @@ export async function runAgentNow(agent, social, t, why = 'now') {
   }
 }
 
+/**
+ * What a run of the agent would read and may do, the model not asked (Try a run, B-336): its Social part's check
+ * (social/run.js), and each of its Social actions' state now (the main process's mayDo: Off, Ask me, Alone, or past
+ * its limit). An agent only in the Flips area has no check: null.
+ */
+export async function checkAgentRun(agent, social, t, options = {}) {
+  if (!isSocialAgent(agent)) return null
+  if (running.has(agent.id)) return {result: 'running', detail: ''}
+  const outcome = await runSocial(agent, social, t, 'try', {
+    ...options,
+    check: true,
+  })
+  const actions = await Promise.all(
+    heldSocial(agent).map((action) =>
+      agentCall('mayDo', {agentId: agent.id, action}).then(
+        (state) => ({action, ...state}),
+        (error) => ({action, decision: 'off', reason: String(error?.message)})
+      )
+    )
+  )
+  return {...outcome, actions}
+}
+
 /** The Social part of a run (B-239). */
-function runSocial(agent, social, t, why) {
+function runSocial(agent, social, t, why, options = {}) {
   const state = socialState(social)
   return runSocialAgent(agent, state, {
+    ...options,
     t,
     why,
     agent: agentCall,

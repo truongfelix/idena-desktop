@@ -26,7 +26,11 @@ const MIN_TIMEOUT_MS = 1000
 const MAX_TIMEOUT_MS = 120 * 1000
 const MAX_ACTIVITY = 200
 // What starts a Social run (B-274): its time of the day, its hour, an event it reads, or Run now.
-const RUN_KINDS = ['daily', 'hourly', 'calendar', 'event', 'now']
+// 'try': Try a run on the agent page (B-336), 'now' before it.
+const RUN_KINDS = ['daily', 'hourly', 'calendar', 'event', 'now', 'try']
+/** How a run ends (renderer/screens/agents/runner.js), and the longest line kept of it. */
+const RUN_RESULTS = ['done', 'nothing new', 'failed', 'off']
+const MAX_RUN_LINE = 1000
 /** What an agent is given to read for a text (the joke agent: its recent jokes), and what its answer may be. */
 const MAX_INPUT_TEXT = 20000
 const MAX_ANSWER_TEXT = 4000
@@ -553,7 +557,7 @@ function createAgent({
      * Social actions it holds (not Off). Returns the model's answer, a plan the app reads and checks action by action
      * (each one then goes through propose).
      */
-    async planSocial({agentId, input, pictures, why, timeoutMs} = {}) {
+    async planSocial({agentId, input, pictures, timeoutMs} = {}) {
       if (!profiles) throw new Error('no agents')
       const file = profiles.read()
       const agent = file.agents.find((one) => one.id === agentId)
@@ -569,8 +573,8 @@ function createAgent({
         log({agentId, action: 'social', decision: 'off', detail: reason})
         throw new Error(`the agent may not do it (${reason})`)
       }
-      // What started the run, before its question (B-274): every question billed is named in Activity.
-      if (RUN_KINDS.includes(why)) log({agentId, action: 'run', decision: why})
+      // What started the run is its first line in Activity, written by the window (runStarted, B-336); each
+      // question billed is named after its answer, with its tokens (B-274).
       // Its internet (B-294): the searches left in this answer, within its searches a day; none, no tools.
       const today = pending.searchesToday(agentId)
       const searches = searchesLeft(agent, today)
@@ -610,6 +614,41 @@ function createAgent({
         parts.splice(1, 0, {type: 'text', text: pagesText(pages.open)})
       let searched = 0
       let opened = 0
+      // The tokens the service says it billed, over every request of this answer (B-336), and its answer once it came.
+      const tokens = {input: 0, output: 0, told: false}
+      let answered = null
+      // The question named in Activity with what it billed, once, also when it failed after a billed request.
+      let named = false
+      // Its searches named in Activity, also when the run failed after them (each one was billed, B-274), the pages
+      // it opened too (B-296), once.
+      let searchesNamed = false
+      const logSearches = () => {
+        if (searchesNamed || !(searched || opened)) return
+        searchesNamed = true
+        log({
+          agentId,
+          action: 'webSearch',
+          decision: 'alone',
+          detail: [
+            searched && `${searched} ${searched === 1 ? 'search' : 'searches'}`,
+            opened && `${opened} ${opened === 1 ? 'page' : 'pages'} opened`,
+          ]
+            .filter(Boolean)
+            .join(', '),
+        })
+      }
+      const logQuestion = () => {
+        if (named || (answered === null && !tokens.told)) return
+        named = true
+        log({
+          agentId,
+          action: 'model',
+          decision: 'asked',
+          detail: tokens.told
+            ? `${agent.model} · ${tokens.input} tokens in, ${tokens.output} out`
+            : `${agent.model} · ${answered.length} characters out`,
+        })
+      }
       const controller = new AbortController()
       writing.add(controller)
       try {
@@ -641,8 +680,15 @@ function createAgent({
             onPages: (n) => {
               opened += n
             },
+            onUsage: (usage) => {
+              if (!usage) return
+              tokens.input += usage.input || 0
+              tokens.output += usage.output || 0
+              tokens.told = true
+            },
           }
         )
+        answered = String(answer || '')
         // The limit the model was told goes back with the answer: the check uses the same one (B-331).
         return {
           held,
@@ -654,6 +700,9 @@ function createAgent({
           ),
         }
       } catch (error) {
+        // What it billed before it failed (the question, its searches), then the failure (B-336).
+        logQuestion()
+        logSearches()
         log({
           agentId,
           action: 'social',
@@ -662,21 +711,8 @@ function createAgent({
         })
         throw error
       } finally {
-        // Its searches named in Activity, also when the run failed after them (each one was billed, B-274).
-        // The pages it opened too (B-296), beside them.
-        if (searched || opened)
-          log({
-            agentId,
-            action: 'webSearch',
-            decision: 'alone',
-            detail: [
-              searched &&
-                `${searched} ${searched === 1 ? 'search' : 'searches'}`,
-              opened && `${opened} ${opened === 1 ? 'page' : 'pages'} opened`,
-            ]
-              .filter(Boolean)
-              .join(', '),
-          })
+        logQuestion()
+        logSearches()
         writing.delete(controller)
       }
     },
@@ -922,6 +958,41 @@ function createAgent({
             (since === undefined || entry.at > since))
       )
     },
+    /** A run of the agent began (B-336): what started it, the first line of its run in Activity. */
+    runStarted: (data) => {
+      const {agentId, why} = data || {}
+      if (typeof agentId !== 'string') throw new Error('no agent named')
+      if (!RUN_KINDS.includes(why)) throw new Error('unknown run kind')
+      log({agentId, action: 'run', decision: why})
+      return null
+    },
+    /** Its run ended (B-336): how, and its line (what it did, or why it failed), the last line of its run. */
+    runEnded: (data) => {
+      const {agentId, result, detail} = data || {}
+      if (typeof agentId !== 'string') throw new Error('no agent named')
+      if (!RUN_RESULTS.includes(result)) throw new Error('unknown run result')
+      // A run on its own that read nothing, or was not allowed, with no line between: its first line goes and no
+      // last one is written (as before B-336), so the shared log is not filled with them. One started by the person
+      // keeps both.
+      let last = activity.length - 1
+      while (last >= 0 && activity[last].agentId !== agentId) last -= 1
+      if (
+        ['nothing new', 'off'].includes(result) &&
+        last >= 0 &&
+        activity[last].action === 'run' &&
+        !['try', 'now'].includes(activity[last].decision)
+      ) {
+        activity.splice(last, 1)
+        return null
+      }
+      log({
+        agentId,
+        action: 'runEnd',
+        decision: result,
+        detail: String(detail || '').slice(0, MAX_RUN_LINE),
+      })
+      return null
+    },
     /** Clear: the agent's lines go (B-252); the other agents' stay. */
     clearActivity: (data) => {
       const agentId = data ? data.agentId : undefined
@@ -953,6 +1024,15 @@ function createAgent({
     /** The window loaded (again): an approved action it was doing is no longer being done (pending.js). */
     windowLoaded: () => {
       if (pending) pending.interrupted()
+      // A run the window was doing (it writes each run's last line) ended with it: its block shows no end (B-336).
+      const open = new Map()
+      activity.forEach((entry) => {
+        if (entry.action === 'run') open.set(entry.agentId, true)
+        if (entry.action === 'runEnd') open.delete(entry.agentId)
+      })
+      open.forEach((_, agentId) =>
+        log({agentId, action: 'runEnd', decision: 'unknown', detail: ''})
+      )
     },
   }
 }

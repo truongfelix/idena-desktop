@@ -143,7 +143,7 @@ function socialSystem(held, instructions, custom = null, lines = null) {
     'You may answer only with these actions, each as one JSON object:',
     actionLines(actions, lines),
     '',
-    'Answer with one JSON object and nothing else: {"actions": [ ... ]}. Use only the labels the app gave. Doing nothing: {"actions": []}.',
+    'Answer with one JSON object and nothing else: {"actions": [ ... ]}. Use only the labels the app gave. Doing nothing: {"actions": [], "note": "why, in a few words"}.',
   ].join('\n')
 }
 
