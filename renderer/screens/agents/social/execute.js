@@ -54,13 +54,13 @@ export async function publicKeysOf(others, social, node = nodeMessages()) {
   return keys
 }
 
-/** The author (lowercase) of the post, reply or comment `postId` in `feed`, or null. */
-function authorOfPost(feed, postId) {
+/** The node of the post, reply or comment `postId` in `feed`, or null when the feed does not hold it. */
+function nodeOfPost(feed, postId) {
   const key = idKey(postId)
   const stack = [...feed]
   while (stack.length > 0) {
     const node = stack.pop()
-    if (idKey(node.id) === key) return node.call?.author ?? null
+    if (idKey(node.id) === key) return node
     stack.push(...(node.replies || []))
   }
   return null
@@ -76,14 +76,17 @@ export async function prepareSocialAction(
   {call = socialRpc, node} = {}
 ) {
   const {action, body, target, amount} = item
-  // An action kept in To approve names a post by its number: the post with that number now must still be the
-  // author's it was proposed on (the contract changed on 2026-12-12 and its numbers start again).
-  if (
+  // An action kept in To approve names a post by its number: the post with that number now must still be the one it
+  // was proposed on (the contract changed on 2026-12-12 and its numbers start again), and not deleted since. A post
+  // the feed does not hold (still loading, scan off) is left to the contract, as before.
+  const shown =
     (action === 'like' || action === 'tip' || action === 'reply') &&
-    target?.author &&
-    authorOfPost(social?.feed || [], target.postId) !== target.author
-  )
+    target?.author
+      ? nodeOfPost(social?.feed || [], target.postId)
+      : null
+  if (shown && shown.call?.author !== target.author)
     throw new Error('the post is no longer the one proposed')
+  if (shown?.call?.deleted) throw new Error('the post was deleted')
   switch (action) {
     case 'post':
       return prepareDraft(call, {text: body, target: PostTarget.newPost()})

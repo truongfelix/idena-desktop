@@ -30,6 +30,27 @@ describe('a Social action from To approve', () => {
       ).rejects.toThrow('the post is no longer the one proposed')
   })
 
+  it('is refused on a post deleted since, and left to the contract when the feed does not hold it', async () => {
+    const deleted = [
+      {id: 12, call: {author: '0xyyyy', deleted: true}, replies: []},
+    ]
+    await expect(
+      prepareSocialAction(
+        {action: 'tip', amount: 1, target: {postId: 12, author: '0xyyyy'}},
+        {feed: deleted},
+        {call}
+      )
+    ).rejects.toThrow('the post was deleted')
+    // An empty feed (loading, scan off): no refusal of its own, the call goes on.
+    await expect(
+      prepareSocialAction(
+        {action: 'like', target: {postId: 12, author: '0xxxxx'}},
+        {feed: []},
+        {call}
+      )
+    ).rejects.toThrow('no node call expected')
+  })
+
   it('goes on when the author matches, also for a reply', async () => {
     await expect(
       prepareSocialAction(
