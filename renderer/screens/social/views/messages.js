@@ -326,6 +326,29 @@ function MessageKindChoice({kind, onChange}) {
   )
 }
 
+/**
+ * What a conversation shows of who reads it, by its kind: 'group' (a group of the older contract), or a kind of
+ * contract v7 (message-format.js): 'private' (recipients hidden), 'clear' (recipients shown), 'public'.
+ */
+export function conversationNote(kind, t) {
+  if (kind === 'group')
+    return t(
+      "Only the group's members can read its messages. Who writes and when is public, on the chain for good. The group's name and members are not; how many they are shows each time its creator hands out a key."
+    )
+  if (kind === 'public')
+    return t(
+      'Anyone can read these messages: the text, who writes, who gets it and when are public, on the chain for good.',
+      {nsSeparator: '|'}
+    )
+  if (kind === 'clear')
+    return t(
+      'Only the people in the conversation can read the text. Who writes, who gets it, when and how long the message is are public, on the chain for good.'
+    )
+  return t(
+    'Only the people in the conversation can read the text. Who writes, when, how long the message is and how many people it goes to are public, on the chain for good; who gets it is not.'
+  )
+}
+
 export function ChatView({chatKey, now, openProfile, openChat}) {
   const {t} = useTranslation()
   const {
@@ -423,15 +446,7 @@ export function ChatView({chatKey, now, openProfile, openChat}) {
           )}
         </Stack>
       </HStack>
-      <SmallText>
-        {group
-          ? t(
-              "Only the group's members can read its messages. Who writes and when is public, on the chain for good. The group's name and members are not; how many they are shows each time its creator hands out a key."
-            )
-          : t(
-              'Only the people in the conversation can read the text. Who writes, when, how long the message is and how many people it goes to are public, on the chain for good; who gets it is not.'
-            )}
-      </SmallText>
+      <SmallText>{conversationNote(group ? 'group' : kind, t)}</SmallText>
       {conversation?.isRequest && (
         <HStack spacing={3}>
           <Text flex={1}>{t('Not in your conversations yet.')}</Text>
