@@ -16,6 +16,10 @@ import {shortAddress} from '../people'
 import {fromWei, toWei, totalFee} from '../posting'
 import {MUTED} from './theme'
 
+/** A confirmation's detail as a sentence: the period added unless the text ends with its own punctuation. */
+export const detailSentence = (detail) =>
+  /[.!?…]$/.test(detail) ? `${detail} ` : `${detail}. `
+
 /** The kinds written to the profiles contract. */
 const PROFILE_TITLES = [
   'name',
@@ -77,7 +81,7 @@ export function ConfirmDialog({pending, onSend, onCancel}) {
       <DialogBody>
         <Stack spacing={3}>
           <Text>
-            {pending.detail && `${pending.detail}. `}
+            {pending.detail && detailSentence(pending.detail)}
             {isProfile &&
               t(
                 'It is public: anyone can read it, and every version stays in the blockchain history for good, signed by your identity {{address}}.',
