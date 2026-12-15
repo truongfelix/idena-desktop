@@ -11,6 +11,7 @@ import {
   scanOlderGroups,
   scanOlderMessages,
 } from './scan'
+import {scanV12Tail, v12TailPending} from './scan-v12'
 import {saveSocialCache} from './storage'
 
 /** A new block comes about every 20 seconds. */
@@ -63,6 +64,10 @@ export async function runSocialScan({
           keepGoing: () => !stopped(),
           save,
         })
+      } else if (v12TailPending(current)) {
+        // Once: v12's calls since the switch and its author map, which number its posts (scan-v12.js).
+        // eslint-disable-next-line no-await-in-loop
+        await scanV12Tail(current, source, {save})
       } else if (onPage && messagesPending(current)) {
         // Once, for a scan made before the app read messages: those of the blocks already read.
         // eslint-disable-next-line no-await-in-loop

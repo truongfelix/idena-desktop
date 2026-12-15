@@ -139,10 +139,12 @@ export function ActionBar({node, onAnswers, onProfile, showAnswers = true}) {
   return (
     <HStack spacing={2} align="center">
       <SplitPill
-        label={liked ? t('Liked') : t('Like')}
+        label={liked ? t('Unlike') : t('Like')}
         countLabel={t('Who liked and tipped')}
-        isDisabled={!canAct || liked}
-        onAction={() => sending.prepareLike(target, node.id)}
+        isDisabled={!canAct || sending.pendingLikes.has(node.id)}
+        onAction={() =>
+          liked ? sending.prepareUnlike(node.id) : sending.prepareLike(node.id)
+        }
         count={{action: liked ? LIKE : '♡', text: String(likes)}}
         onCount={likes > 0 ? openWho : null}
       />

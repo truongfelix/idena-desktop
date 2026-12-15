@@ -5,6 +5,7 @@
 
 import {LIKE, MAX_INLINE_MEDIA, MAX_POST_MEDIA} from './contract'
 import {parseMessageCall, publicKeyHex} from './messages'
+import {v17Activity} from './v17'
 
 const textDecoder = new TextDecoder()
 
@@ -157,11 +158,19 @@ export function parseTip(
 
 /**
  * The posts, tips and private messages among contract calls (bcn_contractCalls) of a contract `version` (messages:
- * the current contract only), and the senders' public keys (`keys`, by lowercase address, from the node's
+ * the current contract and v12; contract v7's in v17.js), and the senders' public keys (`keys`, by lowercase address, from the node's
  * senderPubKey). A call the node marks as refused by the contract (`success` false) is left out: it has no post id
  * and moved no coins; its key still counts (it signed it). A node without that mark lists them all.
  */
 export function callsToActivity(calls, version = null) {
+  if (version?.format === 'v17') {
+    const callerKeys = {}
+    for (const call of calls) {
+      const key = publicKeyHex(call.senderPubKey)
+      if (key) callerKeys[String(call.from).toLowerCase()] = key
+    }
+    return {...v17Activity(calls, version.address), keys: callerKeys}
+  }
   const posts = []
   const tips = []
   const messages = []
@@ -180,7 +189,10 @@ export function callsToActivity(calls, version = null) {
     ) {
       const tip = parseTip(call, version)
       if (tip) tips.push(tip)
-    } else if (call.method === 'sendMessage' && !version?.prefix) {
+    } else if (
+      call.method === 'sendMessage' &&
+      (!version?.prefix || version.name === 'v12')
+    ) {
       const message = parseMessageCall(call)
       if (message) messages.push(message)
     }
@@ -214,9 +226,14 @@ function atLeast(a, b) {
  * pays 6, "0.5" pays 0), a whole number of at least 1 and no more than was sent; null otherwise (such a call
  * fails); what was sent beyond the tip stays in the contract. Before v11 (`sent`) the tip is what was sent, if
  * anything; from the tips balance (`fromBalance`), its tipAmount, if anything (the balance it needs is not known
- * here).
+ * here). A contract v7 tip (`atomic`) is the amount its event gives.
  */
-export function validTipAmount({tipAmount, amount, sent, fromBalance}) {
+export function validTipAmount({tipAmount, amount, sent, fromBalance, atomic}) {
+  // Contract v7 (v17.js): the tip as its event gives it, in iDNA with decimals; the contract checked it.
+  if (atomic) {
+    const value = Number(tipAmount)
+    return Number.isFinite(value) && value > 0 ? value : null
+  }
   if (sent || fromBalance) {
     const value = Number(fromBalance ? tipAmount : amount)
     return Number.isFinite(value) && value > 0 ? value : null

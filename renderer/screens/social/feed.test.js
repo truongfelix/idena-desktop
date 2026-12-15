@@ -1,5 +1,5 @@
 import {validTipAmount} from './calls'
-import {LIKE, PostTarget} from './contract'
+import {LIKE, PostTarget, SOCIAL_CONTRACT} from './contract'
 import {
   FeedPeriod,
   FeedSort,
@@ -16,6 +16,8 @@ import {
   tipTotal,
 } from './feed'
 import {a, authorsOf, b, c, post, tip} from './test-helpers'
+import {v17Activity} from './v17'
+import vectors from './v17.test-vectors.json'
 
 // Ported from the phone app's SocialTest.kt: both apps read idena.social the same way.
 
@@ -276,5 +278,191 @@ describe('older contract versions', () => {
     expect(idKey('preV5:07')).toBe('preV5:7')
     expect(idKey('')).toBe('')
     expect(idKey(undefined)).toBe('')
+  })
+})
+
+describe('contract v7 (v17)', () => {
+  /** A v7 post: its id from its event (v17.js). */
+  const v7 = (id, author, message, time, extra = {}) => ({
+    ...post(`h${id}`, author, message, time, extra),
+    id,
+    v17: true,
+  })
+  const likeEvent = (from, postId, height, isLike = true, index = 0) => ({
+    hash: `l${height}${index}`,
+    height,
+    time: height,
+    index,
+    eventIndex: 0,
+    from,
+    postId,
+    like: isLike,
+  })
+  const flat = (feed) =>
+    feed.map((node) => [
+      node.id,
+      node.replies.map((reply) => [
+        reply.id,
+        reply.replies.map((comment) => comment.id),
+      ]),
+    ])
+
+  it('reads the mainnet calls as the website shows them', () => {
+    const {posts, tips, likes, deletes} = v17Activity(
+      vectors.calls,
+      SOCIAL_CONTRACT
+    )
+    const feed = socialFeed(posts, {}, tips, {likes, deletes})
+    // Post 3 was deleted by its author, with nothing under it: gone. Post 4 is in a topic.
+    expect(flat(feed)).toEqual([
+      [10, []],
+      [9, []],
+      [5, []],
+      [4, []],
+      [2, []],
+      [
+        1,
+        [
+          [6, [8]],
+          [7, []],
+        ],
+      ],
+    ])
+    const byId = new Map(
+      feed
+        .flatMap((node) => [node, ...node.replies])
+        .map((node) => [node.id, node])
+    )
+    expect(
+      [1, 2, 6, 7, 10].map((id) => [
+        id,
+        likeCount(byId.get(id)),
+        tipTotal(byId.get(id)),
+      ])
+    ).toEqual([
+      [1, 1, 0.5],
+      [2, 0, 0],
+      [6, 0, 0.25],
+      [7, 1, 0],
+      [10, 1, 500],
+    ])
+  })
+
+  it('takes the ids from the posts, without the authors map', () => {
+    const feed = socialFeed([v7(7, a, 'seven', 20), v7(3, b, 'three', 10)], {
+      1: c,
+    })
+    expect(feed.map(({id, call}) => [id, call.message])).toEqual([
+      [7, 'seven'],
+      [3, 'three'],
+    ])
+  })
+
+  it('shows a "❤️" reply as a reply: a like is an event', () => {
+    const feed = socialFeed([
+      v7(1, a, 'post', 10),
+      v7(2, b, LIKE, 20, {replyTo: '1'}),
+      v7(3, c, 'under the heart', 30, {replyTo: '2'}),
+    ])
+    expect(likeCount(feed[0])).toBe(0)
+    expect(feed[0].replies.map(({id, call}) => [id, call.message])).toEqual([
+      [2, LIKE],
+    ])
+    expect(feed[0].replies[0].replies.map(({id}) => id)).toEqual([3])
+  })
+
+  it('counts each account’s last like of a post: an unlike takes it back', () => {
+    const posts = [v7(1, a, 'post', 10), v7(2, b, 'reply', 20, {replyTo: '1'})]
+    const feed = socialFeed(posts, {}, [], {
+      likes: [
+        likeEvent(b, 1, 30),
+        likeEvent(c, 1, 31),
+        likeEvent(c, 1, 32, false),
+        likeEvent(a, 2, 33),
+        // A like of a post the feed does not have.
+        likeEvent(a, 9, 34),
+      ],
+    })
+    expect(feed[0].likeCalls).toEqual([
+      expect.objectContaining({
+        author: b,
+        message: LIKE,
+        replyTo: '1',
+        height: 30,
+        v17: true,
+      }),
+    ])
+    expect(feed[0].replies[0].likeCalls.map(({author}) => author)).toEqual([a])
+  })
+
+  it('keeps a deleted post without its content while something under it is shown, else leaves it out', () => {
+    const posts = [
+      {
+        ...v7(1, a, 'secret', 10, {hasMedia: true}),
+        media: 'ipfs://b1',
+        mediaType: 'image/webp',
+        more: [{media: 'ipfs://b2', mediaType: 'image/webp'}],
+      },
+      v7(2, b, 'reply', 20, {replyTo: '1'}),
+      v7(3, b, 'alone', 30),
+      v7(4, a, 'kept', 40),
+    ]
+    const deletes = [
+      {postId: 1, from: a, height: 50, index: 0, eventIndex: 0},
+      {postId: 3, from: b, height: 51, index: 0, eventIndex: 0},
+      // Not its author: the post stays.
+      {postId: 4, from: b, height: 52, index: 0, eventIndex: 0},
+    ]
+    const feed = socialFeed(posts, {}, [tip('t', c, '1', '1', '1', 60)], {
+      likes: [likeEvent(c, 1, 61)],
+      deletes,
+    })
+    expect(feed.map(({id}) => id)).toEqual([4, 1])
+    const [, deleted] = feed
+    expect(deleted.call).toMatchObject({
+      deleted: true,
+      message: '',
+      hasMedia: false,
+      media: '',
+      mediaType: '',
+      author: a,
+    })
+    expect(deleted.call.more).toBeUndefined()
+    expect([deleted.likeCalls, deleted.tips]).toEqual([[], []])
+    expect(deleted.replies.map(({id, call}) => [id, call.message])).toEqual([
+      [2, 'reply'],
+    ])
+    expect(feed[0].call.deleted).toBeUndefined()
+    // A deleted reply with nothing under it is gone too.
+    const reply = socialFeed(posts, {}, [], {
+      deletes: [{postId: 2, from: b, height: 50, index: 0, eventIndex: 0}],
+    })
+    expect(reply.find(({id}) => id === 1).replies).toEqual([])
+    // Nor can it be answered any more; what is under it still can.
+    const targets = postTargets(feed)
+    expect(targets.has(1)).toBe(false)
+    expect(targets.get(2)).toEqual(PostTarget.onReply(2))
+  })
+
+  it('counts tips in base units with decimals', () => {
+    const atomic = (hash, tipAmount, height) => ({
+      ...tip(hash, b, '1', tipAmount, tipAmount, height),
+      atomic: true,
+    })
+    const feed = socialFeed([v7(1, a, 'post', 10)], {}, [
+      atomic('t1', '0.25', 20),
+      atomic('t2', '0.000000000000000001', 21),
+      atomic('t3', '3', 22),
+      // Before the post: no tip of it.
+      atomic('t0', '7', 5),
+    ])
+    expect(feed[0].tips.map(({hash}) => hash)).toEqual(['t1', 't2', 't3'])
+    expect(tipTotal(feed[0])).toBeCloseTo(3.25, 10)
+    expect(validTipAmount({tipAmount: '0.25', amount: '0', atomic: true})).toBe(
+      0.25
+    )
+    expect(validTipAmount({tipAmount: '0', atomic: true})).toBeNull()
+    // The same text before v7 is in whole iDNA: no tip.
+    expect(validTipAmount({tipAmount: '0.25', amount: '1'})).toBeNull()
   })
 })

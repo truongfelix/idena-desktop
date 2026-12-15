@@ -1,6 +1,6 @@
 import {getRpcParams} from '../../shared/api/api-client'
 import {callsToActivity, nextPageToken, postAuthors} from './calls'
-import {CURRENT_VERSION} from './versions'
+import {CURRENT_VERSION, versionAt} from './versions'
 
 /** The node drops a request after a minute (its HTTP write timeout): the app gives up a little later. */
 const RPC_TIMEOUT = 70 * 1000
@@ -168,6 +168,13 @@ export function nodeMessages(call = socialRpc, batch = socialRpcBatch) {
         calls.map(({parts}) => [{parts}])
       ),
 
+    // Contract v7's messages (messages-v17.js): each one's message key, opened with the node's key.
+    messageKey: (calls) =>
+      batch(
+        'social_messageKey',
+        calls.map(({content}) => [{content}])
+      ),
+
     encrypt: (publicKeys, message) =>
       call(
         'social_encrypt',
@@ -181,11 +188,17 @@ export function nodeMessages(call = socialRpc, batch = socialRpcBatch) {
     keysAt: async (height) =>
       callsToActivity(
         (await call('bcn_contractCalls', [
-          {contract: CURRENT_VERSION.address, heights: [height]},
+          {
+            contract: (versionAt(height) || CURRENT_VERSION).address,
+            heights: [height],
+          },
         ])) || []
       ).keys,
   }
 }
+
+/** The bcn_contractCalls option that asks for the events: contract v7's calls are read from them (v17.js). */
+const withEvents = (version) => (version.format === 'v17' ? {events: true} : {})
 
 /**
  * idena.social through the app's node: bcn_blocksWithAddress picks the blocks with a call of a contract version
@@ -223,6 +236,7 @@ export function nodeSocialSource(call = socialRpc, now = () => Date.now()) {
           {
             contract: version.address,
             heights: heights.slice(i, i + BLOCKS_PER_CALL),
+            ...withEvents(version),
           },
         ])
         found.push(...(calls || []))
@@ -233,12 +247,14 @@ export function nodeSocialSource(call = socialRpc, now = () => Date.now()) {
     // The calls of a few blocks (at most BLOCKS_PER_CALL) of one contract version, in one read: the batch size stays.
     async callsAt(heights, version = CURRENT_VERSION) {
       const calls = await call('bcn_contractCalls', [
-        {contract: version.address, heights},
+        {contract: version.address, heights, ...withEvents(version)},
       ])
       return callsToActivity(calls || [], version)
     },
 
     async authors(version = CURRENT_VERSION) {
+      // Contract v7's posts carry their ids in their events: its "p:" map is not read.
+      if (version.format === 'v17') return {}
       const authors = {}
       const seen = new Set()
       let token = null

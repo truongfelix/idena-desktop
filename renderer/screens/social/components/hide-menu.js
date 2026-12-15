@@ -264,13 +264,35 @@ export function OwnProfileMenu({onEdit, openSettings}) {
  * ⋯ at the top right of a post, reply or comment of another (none on one's own): Hide (or Show again), Mute (or
  * Unmute) its author, Block its author (asked first), Block its topic; with Community moderation on, Report.
  */
+/** ⋯ on one's own post of contract v7: Delete post…, its fee and what deleting means shown before anything is sent. */
+function OwnPostMenu({call}) {
+  const {t} = useTranslation()
+  const {sending} = useSocial()
+  if (!call.v17 || call.deleted) return null
+  return (
+    <Box onClick={stop} flexShrink={0}>
+      <Menu autoSelect={false} placement="bottom-end" isLazy>
+        <MoreButton label={t('More')} />
+        <MenuList zIndex="popover">
+          <MenuItem
+            isDisabled={!sending.canAct}
+            onClick={() => sending.prepareDelete(call.id)}
+          >
+            {t('Delete post…')}
+          </MenuItem>
+        </MenuList>
+      </Menu>
+    </Box>
+  )
+}
+
 export function PostMenu({call}) {
   const {t} = useTranslation()
   const {me, names, hidden, setPostHidden, setTopicBlocked} = useSocial()
   const [isBlocking, setIsBlocking] = React.useState(false)
   const [isMuted, toggleMute] = useMute(call.author)
   const [reportItems, reportDialog] = useModerationItems(call.author, call.hash)
-  if (call.author === me) return null
+  if (call.author === me) return <OwnPostMenu call={call} />
   const name = displayName(call.author, names)
   const isHidden = hidden.posts.has(String(call.hash).toLowerCase())
   const topic = call.replyTo === '' ? topicOf(call.channel) : null

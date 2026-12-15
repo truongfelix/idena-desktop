@@ -1,7 +1,9 @@
 /* global BigInt */
 import React from 'react'
 import {useTranslation} from 'react-i18next'
-import {LIKE, SocialCall, makePostArgument} from './contract'
+import {SocialCall} from './contract'
+import {encodePrivateMessage, encodePublicMessage} from './message-format'
+import {ownPublicKey} from './own-key'
 import {
   MAX_GROUP_MEMBERS,
   MAX_GROUP_NAME,
@@ -13,8 +15,7 @@ import {
   newGroupId,
   newGroupKey,
 } from './groups'
-import {keccak256Hex} from './keccak'
-import {MESSAGE_AMOUNT, plainMessage, sendMessageArgument} from './messages'
+import {MESSAGE_AMOUNT, sendMessageArgument} from './messages'
 import {topicChannel, typedTopic} from './topics'
 import {socialRpc, socialRpcSettled} from './node'
 import {
@@ -228,6 +229,8 @@ export function useSocialSending({
       reply: t('Reply'),
       comment: t('Comment'),
       like: t('Like'),
+      unlike: t('Unlike'),
+      deletePost: t('Delete the post'),
       tip: t('Tip'),
       message: t('Message'),
       groupKey: t('Group change'),
@@ -301,12 +304,25 @@ export function useSocialSending({
     }
   }
 
-  const prepareLike = (target, postId) =>
+  const prepareLike = (postId) =>
+    prepare('like', () => prepareCall(socialRpc, SocialCall.like(postId)), {
+      likeOf: postId,
+    })
+
+  const prepareUnlike = (postId) =>
+    prepare('unlike', () => prepareCall(socialRpc, SocialCall.unlike(postId)))
+
+  /** Deleting one's own post (contract v7): it leaves the website and the apps, its copies stay on chain. */
+  const prepareDelete = (postId) =>
     prepare(
-      'like',
-      () =>
-        prepareCall(socialRpc, SocialCall.post(makePostArgument(LIKE, target))),
-      {likeOf: postId}
+      'deletePost',
+      () => prepareCall(socialRpc, SocialCall.deletePost(postId)),
+      {
+        detail: t(
+          'The post leaves Idena Social for everyone. Copies stay on the chain: anyone can still read it there.',
+          {nsSeparator: '|'}
+        ),
+      }
     )
 
   const prepareTip = (postId, amount, name) =>
@@ -326,7 +342,7 @@ export function useSocialSending({
    * order (findPublicKey): the plain message in idena.social's format, encrypted by the node for the account and each
    * recipient (social_encrypt), then sendMessage with the website's 0.00002 iDNA.
    */
-  const prepareMessage = (recipients, keys, text, encrypt) =>
+  const prepareMessage = (recipients, keys, text, kind = 'private') =>
     prepare(
       'message',
       async () => {
@@ -337,26 +353,33 @@ export function useSocialSending({
         if (others.length === 0) others = [from]
         if (keys.length !== others.length)
           throw new Error('no public key for every person of the conversation')
-        const plain = plainMessage(from, others, text)
-        const parts = await encrypt(keys, plain)
-        if (!Array.isArray(parts) || parts.length !== others.length + 1)
-          throw new Error(
-            `the node encrypted ${parts?.length} parts for ${
-              others.length + 1
-            } participants`
-          )
-        const socialCall = {
-          method: 'sendMessage',
-          argument: sendMessageArgument(parts, keccak256Hex(plain)),
-          amount: MESSAGE_AMOUNT,
-        }
+        // The account's own entry comes first, wrapped for its own key, so that it reads what it sent.
+        const ownKey = await ownPublicKey(from, socialRpc)
+        if (!ownKey) throw new Error('the node did not give the account key')
+        const participants = [
+          {address: from, pubkey: ownKey},
+          ...others.map((address, i) => ({address, pubkey: keys[i]})),
+        ]
+        const content =
+          kind === 'public'
+            ? encodePublicMessage(
+                participants.map(({address}) => address),
+                {text}
+              )
+            : await encodePrivateMessage(kind, participants, {text})
+        const socialCall = SocialCall.message(content, kind === 'public')
         const fee = await estimateCall(socialRpc, from, socialCall)
         return {from, socialCall, fee, files: []}
       },
       {
-        detail: t('A private message to {{count}} people', {
-          count: recipientCount(recipients),
-        }),
+        detail:
+          kind === 'public'
+            ? t('A public message to {{count}} people', {
+                count: recipientCount(recipients),
+              })
+            : t('A private message to {{count}} people', {
+                count: recipientCount(recipients),
+              }),
       }
     )
 
@@ -760,6 +783,8 @@ export function useSocialSending({
     cancelConfirm: () => setConfirm(null),
     send,
     prepareLike,
+    prepareUnlike,
+    prepareDelete,
     prepareTip,
     prepareMessage,
     prepareGroupKey,

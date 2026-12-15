@@ -1,7 +1,8 @@
-import {SOCIAL_CONTRACT} from './contract'
+import {SOCIAL_CONTRACT, V12_CONTRACT} from './contract'
 import {socialFeed, withPrefix} from './feed'
 import {GROUPS_FROM} from './groups'
 import {BLOCKS_PER_CALL} from './node'
+import {V12, fromV12Cache, v12Feed} from './scan-v12'
 import {
   CURRENT_VERSION,
   HISTORY_START,
@@ -17,7 +18,7 @@ import {
  * `onePartMessagesLow`: its low, high and messagesLow), and the blocks outside, read by a build that dropped them, are
  * read again (scanOlderGroups).
  */
-export const CACHE_VERSION = 3
+export const CACHE_VERSION = 4
 
 export {GROUPS_FROM}
 
@@ -47,6 +48,11 @@ export const emptyCache = (head) => ({
   mediaLow: head + 1,
   mediaTo: head,
   mediaPending: [],
+  likes: [],
+  deletes: [],
+  // Nothing of v12 read yet above v7's first block: its tail (scan-v12.js) from there.
+  v12High: CURRENT_VERSION.from - 1,
+  v12AuthorsHeight: null,
 })
 
 /**
@@ -96,19 +102,27 @@ export function withOnePartGaps(cache) {
  * only the current contract's blocks: it goes on below them.
  */
 export function readCache(saved) {
-  if (
-    !saved ||
-    String(saved.contract).toLowerCase() !== SOCIAL_CONTRACT.toLowerCase()
-  )
-    return null
+  if (!saved) return null
+  const contract = String(saved.contract).toLowerCase()
+  // A scan of v12 while it was current (version 3 and before): v12's from now on, v7's scan on top (scan-v12.js).
+  if (V12 && contract === V12_CONTRACT.toLowerCase() && saved.version <= 3) {
+    const v3 = saved.version === 3 ? saved : readOlderCache(saved)
+    return v3 && fromV12Cache(withMediaGaps(withOnePartGaps(v3)), CACHE_VERSION)
+  }
+  if (contract !== SOCIAL_CONTRACT.toLowerCase()) return null
   if (saved.version === CACHE_VERSION)
     return withMediaGaps(withOnePartGaps(saved))
+  return null
+}
+
+/** A scan of versions 1 and 2 as version 3, or null. */
+function readOlderCache(saved) {
   if (saved.version !== 1 && saved.version !== 2) return null
   // An older scan read no messages: those of its blocks are read again once (scanOlderMessages), one-part calls too;
   // its posts with media, for all their media.
   return withMediaGaps({
     ...saved,
-    version: CACHE_VERSION,
+    version: 3,
     olderAuthors: saved.version === 1 ? {} : saved.olderAuthors,
     messages: [],
     messagesLow: saved.high + 1,
@@ -180,12 +194,15 @@ export async function scanMediaPosts(cache, source, {save = () => {}} = {}) {
   return next
 }
 
+/** The first block with messages the app reads: v12's (its messages carry on in v7's conversations), else v7's. */
+const MESSAGES_FROM = V12 ? V12.from : CURRENT_VERSION.from
+
 /**
  * Whether the current contract has blocks scanned before the app read messages, still to read for them
  * (scanOlderMessages).
  */
 export const messagesPending = ({messagesLow, low}) =>
-  messagesLow > Math.max(low, CURRENT_VERSION.from)
+  messagesLow > Math.max(low, MESSAGES_FROM)
 
 /** The messages with `more` added, each once (a backfill may read blocks again), in chain order. */
 export function withMessages(messages, more = []) {
@@ -223,21 +240,28 @@ export function scannedShare({low, high}) {
  * the scan read all its blocks (its ids count from its first post), with the version's prefix. The versions
  * follow each other in time, so the feed stays newest first.
  */
-export function cacheFeed({
-  posts,
-  tips,
-  authors,
-  authorsHeight,
-  low,
-  olderAuthors = {},
-}) {
-  const current = socialFeed(
-    posts.filter(({version, height}) => !version && height <= authorsHeight),
+export function cacheFeed(cache) {
+  const {
+    posts,
+    tips,
     authors,
-    tips.filter(({version, height}) => !version && height <= authorsHeight)
+    authorsHeight,
+    low,
+    olderAuthors = {},
+    likes = [],
+    deletes = [],
+  } = cache
+  const scanned = ({version, height}) => !version && height <= authorsHeight
+  const current = socialFeed(
+    posts.filter(scanned),
+    authors,
+    tips.filter(scanned),
+    {likes: likes.filter(scanned), deletes: deletes.filter(scanned)}
   )
-  const older = SOCIAL_VERSIONS.slice(1).flatMap((version) =>
-    olderAuthors[version.name] && low <= version.from
+  const older = SOCIAL_VERSIONS.slice(1).flatMap((version) => {
+    // v12 counts its ids from its newest post (scan-v12.js).
+    if (version === V12) return v12Feed(cache)
+    return olderAuthors[version.name] && low <= version.from
       ? withPrefix(
           socialFeed(
             posts.filter((post) => post.version === version.name),
@@ -248,7 +272,7 @@ export function cacheFeed({
           version.prefix
         )
       : []
-  )
+  })
   return current.concat(older)
 }
 
@@ -280,6 +304,8 @@ export async function checkNewBlocks(
         high: to,
         posts: next.posts.concat(found.posts),
         tips: next.tips.concat(found.tips),
+        likes: (next.likes || []).concat(found.likes || []),
+        deletes: (next.deletes || []).concat(found.deletes || []),
         messages: withMessages(next.messages, found.messages),
         keys: {...next.keys, ...found.keys},
         onePartTo: to,
@@ -312,7 +338,8 @@ export async function scanOlderBlocks(cache, source, {save = () => {}} = {}) {
   const from = Math.max(cache.low - source.batchSize(), version.from)
   const older = await source.calls(from, cache.low - 1, version)
   let {olderAuthors = {}} = cache
-  if (version.prefix && !olderAuthors[version.name])
+  // v12's map is read with its tail (scan-v12.js), at the head its posts are numbered from.
+  if (version.prefix && version !== V12 && !olderAuthors[version.name])
     olderAuthors = {
       ...olderAuthors,
       [version.name]: await source.authors(version),
@@ -341,9 +368,11 @@ export async function scanOlderBlocks(cache, source, {save = () => {}} = {}) {
  */
 export async function scanOlderMessages(cache, source, {save = () => {}} = {}) {
   if (!messagesPending(cache)) return cache
-  const bottom = Math.max(cache.low, CURRENT_VERSION.from)
+  // One contract version per batch: v12's blocks with v12, v7's with v7.
+  const version = versionAt(cache.messagesLow - 1)
+  const bottom = Math.max(cache.low, MESSAGES_FROM, version.from)
   const from = Math.max(cache.messagesLow - source.batchSize(), bottom)
-  const read = await source.calls(from, cache.messagesLow - 1)
+  const read = await source.calls(from, cache.messagesLow - 1, version)
   const next = {
     ...cache,
     messages: withMessages(cache.messages, read.messages),
@@ -361,9 +390,11 @@ export async function scanOlderMessages(cache, source, {save = () => {}} = {}) {
  */
 export async function scanOlderGroups(cache, source, {save = () => {}} = {}) {
   if (!groupsPending(cache)) return cache
-  const bottom = Math.max(cache.low, cache.groupsFloor)
+  // Groups are v12's (one-part calls, groups.js): read with the contract of those blocks, one version per batch.
+  const version = versionAt(cache.groupsLow - 1)
+  const bottom = Math.max(cache.low, cache.groupsFloor, version.from)
   const from = Math.max(cache.groupsLow - source.batchSize(), bottom)
-  const read = await source.calls(from, cache.groupsLow - 1)
+  const read = await source.calls(from, cache.groupsLow - 1, version)
   const next = {
     ...cache,
     messages: withMessages(cache.messages, read.messages),

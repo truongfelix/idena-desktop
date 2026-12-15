@@ -299,7 +299,34 @@ function Bubble({message, mine, showSender, names, now}) {
  * The conversation of `chatKey`, as the phone app's: its messages, oldest first, the account's on the right; Accept
  * for a request; and the box to answer, sent to every other participant after the fee is shown.
  */
-export function ChatView({chatKey, now, openProfile, editGroup}) {
+/**
+ * The kind of a new conversation's messages (contract v7, Q-70): private, the recipients hidden (the default, as the
+ * website); private with the recipients shown; public, anyone can read it.
+ */
+function MessageKindChoice({kind, onChange}) {
+  const {t} = useTranslation()
+  const kinds = [
+    ['private', t('Private')],
+    ['clear', t('Private, recipients shown')],
+    ['public', t('Public')],
+  ]
+  return (
+    <HStack spacing={2} wrap="wrap">
+      {kinds.map(([value, label]) => (
+        <Button
+          key={value}
+          size="sm"
+          variant={kind === value ? 'solid' : 'outline'}
+          onClick={() => onChange(value)}
+        >
+          {label}
+        </Button>
+      ))}
+    </HStack>
+  )
+}
+
+export function ChatView({chatKey, now, openProfile, openChat}) {
   const {t} = useTranslation()
   const {
     me,
@@ -316,9 +343,13 @@ export function ChatView({chatKey, now, openProfile, editGroup}) {
   const conversation = conversations.find(({key}) => key === chatKey)
   const group = conversation?.group ?? null
   const isGroupChat = isGroupKey(chatKey)
+  // Contract v7 (message-format.js): "clear:" and "public:" keys hold those kinds' conversations, the others private.
+  const kindPrefix = /^(clear|public):/.exec(chatKey)
+  const kind = kindPrefix ? kindPrefix[1] : 'private'
+  const peopleKey = kindPrefix ? chatKey.slice(kindPrefix[0].length) : chatKey
   let others =
     conversation?.others ??
-    (isGroupChat ? [] : chatKey.split('-').filter((a) => a !== me))
+    (isGroupChat ? [] : peopleKey.split('-').filter((a) => a !== me))
   if (others.length === 0) others = [me]
   const messages = conversation?.messages ?? []
   const [draft, setDraft] = React.useState('')
@@ -389,11 +420,6 @@ export function ChatView({chatKey, now, openProfile, editGroup}) {
             <BannedLabel address={others[0]} fontSize="sm" />
           )}
         </Stack>
-        {group && group.admin === me && (
-          <SecondaryButton onClick={() => editGroup(chatKey)}>
-            {t('Change the group')}
-          </SecondaryButton>
-        )}
       </HStack>
       <SmallText>
         {group
@@ -457,10 +483,26 @@ export function ChatView({chatKey, now, openProfile, editGroup}) {
           )}
         </Text>
       )}
+      {group && (
+        <SmallText>
+          {t(
+            'This group was made before the Idena Social update: it can no longer get new messages. Start a new group with the same people to go on.',
+            {nsSeparator: '|'}
+          )}
+        </SmallText>
+      )}
+      {!group && messages.length === 0 && (
+        <MessageKindChoice
+          kind={kind}
+          onChange={(next) =>
+            openChat(next === 'private' ? peopleKey : `${next}:${peopleKey}`)
+          }
+        />
+      )}
       <HStack
         spacing={2}
         align="flex-end"
-        display={conversation?.removedMe ? 'none' : 'flex'}
+        display={conversation?.removedMe || group ? 'none' : 'flex'}
       >
         <Textarea
           value={draft}
@@ -481,7 +523,7 @@ export function ChatView({chatKey, now, openProfile, editGroup}) {
           }
           onClick={() => {
             if (!group) {
-              sendMessage(others, draft.trim())
+              sendMessage(others, draft.trim(), kind)
               return
             }
             setGroupSend('reading')

@@ -7,7 +7,11 @@ import {
   isMissingMethod,
   nodeSocialSource,
 } from './node'
-import {SOCIAL_CONTRACT} from './contract'
+import {SOCIAL_CONTRACT, V12_CONTRACT} from './contract'
+import {SOCIAL_VERSIONS} from './versions'
+
+// The v12 contract: its calls carry their content in their arguments, its post authors in its "p:" map.
+const V12 = SOCIAL_VERSIONS.find(({name}) => name === 'v12')
 
 const hex = (text) => `0x${Buffer.from(text, 'utf8').toString('hex')}`
 
@@ -46,18 +50,21 @@ describe('the node source', () => {
     })
     const {posts, tips} = await nodeSocialSource(node.call, node.now).calls(
       100,
-      200
+      200,
+      V12
     )
     expect(posts).toHaveLength(19)
     expect(tips).toEqual([])
     expect(node.requests[0]).toEqual({
       method: 'bcn_blocksWithAddress',
-      params: [{address: SOCIAL_CONTRACT, from: 100, to: 200}],
+      params: [{address: V12_CONTRACT, from: 100, to: 200}],
     })
     const chunks = node.requests
       .filter(({method}) => method === 'bcn_contractCalls')
-      .map(({params: [{contract, heights: asked}]}) => {
-        expect(contract).toBe(SOCIAL_CONTRACT)
+      .map(({params: [{contract, heights: asked, events}]}) => {
+        expect(contract).toBe(V12_CONTRACT)
+        // v12's calls are read from their arguments: no events asked.
+        expect(events).toBeUndefined()
         return asked.length
       })
     expect(chunks).toEqual([BLOCKS_PER_CALL, BLOCKS_PER_CALL, 3])
@@ -80,11 +87,11 @@ describe('the node source', () => {
         })),
     })
     const source = nodeSocialSource(node.call, node.now)
-    const {posts} = await source.callsAt([300, 120])
+    const {posts} = await source.callsAt([300, 120], V12)
     expect(node.requests).toEqual([
       {
         method: 'bcn_contractCalls',
-        params: [{contract: SOCIAL_CONTRACT, heights: [300, 120]}],
+        params: [{contract: V12_CONTRACT, heights: [300, 120]}],
       },
     ])
     expect(posts.map(({height, more}) => [height, more?.length])).toEqual([
@@ -103,10 +110,21 @@ describe('the node source', () => {
     expect(await nodeSocialSource(node.call, node.now).calls(1, 2)).toEqual({
       posts: [],
       tips: [],
+      likes: [],
+      deletes: [],
+      messages: [],
+      keys: {},
+    })
+    expect(
+      await nodeSocialSource(node.call, node.now).calls(1, 2, V12)
+    ).toEqual({
+      posts: [],
+      tips: [],
       messages: [],
       keys: {},
     })
     expect(node.requests.map(({method}) => method)).toEqual([
+      'bcn_blocksWithAddress',
       'bcn_blocksWithAddress',
     ])
   })
@@ -173,12 +191,12 @@ describe('the node source', () => {
     }
     const node = scriptedNode({
       contract_iterateMap: (contract, prefix, token) => {
-        expect(contract).toBe(SOCIAL_CONTRACT)
+        expect(contract).toBe(V12_CONTRACT)
         expect(prefix).toBe('p:')
         return pages[token]
       },
     })
-    expect(await nodeSocialSource(node.call, node.now).authors()).toEqual({
+    expect(await nodeSocialSource(node.call, node.now).authors(V12)).toEqual({
       1: '0xaa',
       2: '0xbb',
     })
@@ -189,8 +207,41 @@ describe('the node source', () => {
       contract_iterateMap: () => ({items: [], continuationToken: '0x01'}),
     })
     await expect(
-      nodeSocialSource(node.call, node.now).authors()
+      nodeSocialSource(node.call, node.now).authors(V12)
     ).rejects.toThrow('repeats')
+  })
+
+  it('reads the current contract (v7) with its events, and no author map', async () => {
+    const node = scriptedNode({
+      bcn_blocksWithAddress: [100],
+      bcn_contractCalls: () => [],
+      contract_iterateMap: () => {
+        throw new Error('no map for v7')
+      },
+    })
+    const source = nodeSocialSource(node.call, node.now)
+    await source.calls(100, 200)
+    await source.callsAt([150])
+    expect(
+      node.requests
+        .filter(({method}) => method === 'bcn_contractCalls')
+        .map(({params}) => params)
+    ).toEqual([
+      [{contract: SOCIAL_CONTRACT, heights: [100], events: true}],
+      [{contract: SOCIAL_CONTRACT, heights: [150], events: true}],
+    ])
+    expect(await source.authors()).toEqual({})
+    expect(node.requests.map(({method}) => method)).not.toContain(
+      'contract_iterateMap'
+    )
+    // A node that leaves the events out is no node to read v7 with.
+    const old = scriptedNode({
+      bcn_blocksWithAddress: [100],
+      bcn_contractCalls: () => [makePost(100, 'hi')],
+    })
+    await expect(
+      nodeSocialSource(old.call, old.now).calls(100, 200)
+    ).rejects.toThrow('does not return the events')
   })
 
   it('takes the head from the last block', async () => {

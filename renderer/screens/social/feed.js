@@ -1,5 +1,6 @@
 import {isLike, validTipAmount} from './calls'
-import {PostTarget, topicOf} from './contract'
+import {LIKE, PostTarget, topicOf} from './contract'
+import {deletedIds, lastLikes} from './v17'
 
 const byChainOrder = (a, b) => a.height - b.height || a.index - b.index
 
@@ -40,8 +41,18 @@ const LIKE_LEVEL = 3
  * post it names when its amount is valid and it comes after that post.
  * Each node: {id, call, likeCalls, tips, replies}.
  */
-export function socialFeed(posts, authors, tips = [], {fromOldest} = {}) {
-  const ids = postIds(posts, authors, {fromOldest})
+export function socialFeed(
+  posts,
+  authors,
+  tips = [],
+  {fromOldest, likes: likeEvents = [], deletes = []} = {}
+) {
+  // Contract v7 (v17.js): each post has its id from its event; likes and deletions are events of their own.
+  const given = posts.some((post) => post.v17)
+  const ids = given
+    ? new Map(posts.filter((p) => p.v17).map((p) => [p.hash, p.id]))
+    : postIds(posts, authors, {fromOldest})
+  const deleted = given ? deletedIds(deletes, posts) : new Set()
   const byId = new Map()
   for (const post of posts) {
     const id = ids.get(post.hash)
@@ -89,8 +100,8 @@ export function socialFeed(posts, authors, tips = [], {fromOldest} = {}) {
     if (targetLevel === undefined) continue
     const target = byId.get(targetId)
     // eslint-disable-next-line no-continue
-    if (post.time <= target.time || isLike(target)) continue
-    if (isLike(post)) {
+    if (post.time <= target.time || (!given && isLike(target))) continue
+    if (!given && isLike(post)) {
       push(likes, targetId, post)
       levels.set(id, LIKE_LEVEL)
       // eslint-disable-next-line no-continue
@@ -133,15 +144,57 @@ export function socialFeed(posts, authors, tips = [], {fromOldest} = {}) {
       push(tipsOf, postId, tip)
   }
 
-  const build = (id) => ({
-    id,
-    call: byId.get(id),
-    likeCalls: likes.get(id) || [],
-    tips: (tipsOf.get(id) || []).sort(byChainOrder),
-    replies: (answers.get(id) || []).map(build),
-  })
+  // v7 likes, as the like replies of the older contracts look: each account's last like of a post, after it.
+  if (given)
+    for (const [postId, list] of lastLikes(likeEvents)) {
+      const post = byId.get(postId)
+      // eslint-disable-next-line no-continue
+      if (!post || deleted.has(postId)) continue
+      likes.set(
+        postId,
+        list.map((like) => ({
+          hash: like.hash,
+          height: like.height,
+          time: like.time,
+          index: like.index,
+          author: like.from,
+          message: LIKE,
+          replyTo: String(postId),
+          channel: '',
+          hasMedia: false,
+          media: '',
+          mediaType: '',
+          v17: true,
+        }))
+      )
+    }
 
-  return topLevel.reverse().map(build)
+  // A post its author deleted keeps its place, without its content, while something under it is shown; it is left
+  // out otherwise (as the website).
+  const build = (id) => {
+    const replies = (answers.get(id) || []).map(build).filter(Boolean)
+    if (deleted.has(id) && replies.length === 0) return null
+    const call = byId.get(id)
+    return {
+      id,
+      call: deleted.has(id)
+        ? {
+            ...call,
+            message: '',
+            hasMedia: false,
+            media: '',
+            mediaType: '',
+            more: undefined,
+            deleted: true,
+          }
+        : call,
+      likeCalls: deleted.has(id) ? [] : likes.get(id) || [],
+      tips: deleted.has(id) ? [] : (tipsOf.get(id) || []).sort(byChainOrder),
+      replies,
+    }
+  }
+
+  return topLevel.reverse().map(build).filter(Boolean)
 }
 
 export const likeCount = (node) => node.likeCalls.length
@@ -302,12 +355,15 @@ export const treeContains = (node, id) =>
 export function postTargets(feed) {
   const targets = new Map()
   // Only the current contract's posts can be answered (an older version's ids carry a prefix).
+  // A deleted post (contract v7) can no longer be answered, liked or tipped: what is under it still can.
+  const open = (node) => !node.call.deleted
   for (const post of feed.filter(({id}) => typeof id === 'number')) {
-    targets.set(post.id, PostTarget.onPost(post.id))
+    if (open(post)) targets.set(post.id, PostTarget.onPost(post.id))
     for (const reply of post.replies) {
-      targets.set(reply.id, PostTarget.onReply(reply.id))
+      if (open(reply)) targets.set(reply.id, PostTarget.onReply(reply.id))
       for (const comment of reply.replies)
-        targets.set(comment.id, PostTarget.onComment(reply.id, comment.id))
+        if (open(comment))
+          targets.set(comment.id, PostTarget.onComment(reply.id, comment.id))
     }
   }
   return targets

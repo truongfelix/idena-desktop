@@ -21,7 +21,14 @@ import {loadChatStore, saveChatStore} from './storage'
  * while the node is not `ready`. `people` sets which conversations wait in Requests; those with an account of
  * `blocked` are not shown.
  */
-export function useChats({me, cache, ready, people, blocked = new Set()}) {
+export function useChats({
+  me,
+  cache,
+  ready,
+  people,
+  blocked = new Set(),
+  dropMessage = null,
+}) {
   const [store, setStore] = React.useState(emptyChatStore)
   const [account, setAccount] = React.useState(null)
   const storeRef = React.useRef(store)
@@ -75,7 +82,8 @@ export function useChats({me, cache, ready, people, blocked = new Set()}) {
       return
     }
     busyRef.current = true
-    readNewMessages(storeRef.current, calls, me, nodeMessages().decrypt)
+    const node = nodeMessages()
+    readNewMessages(storeRef.current, calls, me, node.decrypt, node.messageKey)
       .then((next) => {
         if (next !== storeRef.current && account === me) save(me, next)
         readThroughRef.current = Math.max(readThroughRef.current, cacheHigh)
@@ -107,7 +115,10 @@ export function useChats({me, cache, ready, people, blocked = new Set()}) {
       me
         ? visibleConversations(
             listConversations(
-              store.messages,
+              // Community moderation drops public messages it hides (provider.js), as the website.
+              dropMessage
+                ? store.messages.filter((message) => !dropMessage(message))
+                : store.messages,
               me,
               people,
               store.groupKeys,
@@ -116,7 +127,15 @@ export function useChats({me, cache, ready, people, blocked = new Set()}) {
             blocked
           )
         : [],
-    [blocked, me, people, store.messages, store.groupKeys, store.groupMessages]
+    [
+      blocked,
+      dropMessage,
+      me,
+      people,
+      store.messages,
+      store.groupKeys,
+      store.groupMessages,
+    ]
   )
 
   const conversationsRef = React.useRef(conversations)

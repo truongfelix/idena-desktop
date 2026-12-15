@@ -10,6 +10,7 @@ import {
   SmallText,
 } from '../../../shared/components/components'
 import {PrimaryButton, SecondaryButton} from '../../../shared/components/button'
+import {idnaToUnits} from '../contract'
 import {socialRpc} from '../node'
 import {shortAddress} from '../people'
 import {fromWei, toWei, totalFee} from '../posting'
@@ -46,6 +47,8 @@ export function ConfirmDialog({pending, onSend, onCancel}) {
     reply: t('Reply on Idena Social'),
     comment: t('Comment on Idena Social'),
     like: t('Like on Idena Social'),
+    unlike: t('Unlike on Idena Social'),
+    deletePost: t('Delete your post on Idena Social'),
     tip: t('Tip on Idena Social'),
     message: t('Private message on Idena Social'),
     groupKey: t('Group change'),
@@ -224,7 +227,7 @@ export function ConfirmDialog({pending, onSend, onCancel}) {
   )
 }
 
-/** The tip's amount, as the phone app asks it: whole iDNA, with the balance shown. */
+/** The tip's amount in iDNA, decimals allowed (contract v7: up to 18), with the balance shown. */
 export function TipDialog({name, onClose, onNext}) {
   const {t} = useTranslation()
   const [amount, setAmount] = React.useState('1')
@@ -239,14 +242,16 @@ export function TipDialog({name, onClose, onNext}) {
       alive = false
     }
   }, [])
-  const value = /^[0-9]{1,9}$/.test(amount) ? Number(amount) : 0
+  // A tip is passed on as text, never as a float: "0.1" stays exact.
+  const units = idnaToUnits(amount.endsWith('.') ? amount.slice(0, -1) : amount)
+  const value = units === null ? null : amount.replace(/\.$/, '')
   return (
     <Dialog title={t('Tip {{name}}', {name})} isOpen onClose={onClose}>
       <DialogBody>
         <Stack spacing={3}>
           <Text color={MUTED}>
             {t(
-              'The tip goes to the author of this post, through the Idena Social contract. Whole iDNA only.'
+              'The tip goes to the author of this post, through the Idena Social contract.'
             )}
           </Text>
           {balance !== null && (
@@ -260,21 +265,29 @@ export function TipDialog({name, onClose, onNext}) {
           <Input
             autoFocus
             value={amount}
-            inputMode="numeric"
+            inputMode="decimal"
             aria-label={t('iDNA')}
             placeholder={t('iDNA')}
             onChange={(e) =>
-              setAmount(e.target.value.replace(/[^0-9]/g, '').slice(0, 9))
+              setAmount(
+                e.target.value
+                  .replace(',', '.')
+                  .replace(/[^0-9.]/g, '')
+                  .slice(0, 31)
+              )
             }
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && value > 0) onNext(value)
+              if (e.key === 'Enter' && value !== null) onNext(value)
             }}
           />
         </Stack>
       </DialogBody>
       <DialogFooter>
         <SecondaryButton onClick={onClose}>{t('Cancel')}</SecondaryButton>
-        <PrimaryButton isDisabled={value <= 0} onClick={() => onNext(value)}>
+        <PrimaryButton
+          isDisabled={value === null}
+          onClick={() => onNext(value)}
+        >
           {t('Next')}
         </PrimaryButton>
       </DialogFooter>

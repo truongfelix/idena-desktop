@@ -9,13 +9,29 @@ const testContract = /^(0x[0-9a-fA-F]{40})@([0-9]{1,12})$/.exec(
 /** Whether the app reads a test network's contract (which has no older versions). */
 export const isTestContract = Boolean(testContract)
 
-/** The idena.social contract (idena.social-ui v12) and the block where its posts start. */
+/**
+ * The idena.social contract (v7, the one idena.social-ui v17 brought: idena.social 6a03e92, its deployed code equal to
+ * a release build of it) and the block where its posts start.
+ */
 export const SOCIAL_CONTRACT = testContract
   ? testContract[1]
-  : '0x840e092e31e9656fF15E541505039ed77585338E'
+  : '0x4f6b6EcC66d23Ae91ff8074A56E840E9623e5CE6'
 export const SOCIAL_FIRST_BLOCK = testContract
   ? Number(testContract[2])
-  : 10929805
+  : 11692747
+
+/**
+ * The contract before it (website v12), read only since v7 came, and its first block. A test network may give its
+ * copy too (IDENA_SOCIAL_V12_CONTRACT=<address>@<first block>), to try the switch.
+ */
+const testV12 = /^(0x[0-9a-fA-F]{40})@([0-9]{1,12})$/.exec(
+  global.env?.IDENA_SOCIAL_V12_CONTRACT || ''
+)
+export const V12_CONTRACT = testV12
+  ? testV12[1]
+  : '0x840e092e31e9656fF15E541505039ed77585338E'
+export const V12_FIRST_BLOCK = testV12 ? Number(testV12[2]) : 10929805
+export const hasTestV12 = Boolean(testV12)
 
 /** A reply made of this text only is a like of the post it replies to. */
 export const LIKE = '❤️'
@@ -23,8 +39,8 @@ export const LIKE = '❤️'
 /** Inline media larger than this (base64 characters, about 1 MB) is not kept in the scan. */
 export const MAX_INLINE_MEDIA = 1400000
 
-/** idena.social sends this amount (iDNA) with each post; the contract passes it on in its event. */
-export const POST_AMOUNT = '0.00001'
+/** What goes with a post: nothing (contract v7 keeps what is sent with anything but a tip, as the website, Q-70). */
+export const POST_AMOUNT = '0'
 
 /** The channel prefix of a topic. */
 export const TOPIC_PREFIX = 'r/'
@@ -94,16 +110,64 @@ export function makePostArgument(
   return JSON.stringify(arg)
 }
 
-/** The argument of a sendTip call: `amount` whole iDNA for the author of post `postId`. */
-export const sendTipArgument = (postId, amount) =>
-  JSON.stringify({postId: String(postId), tipAmount: String(amount)})
+/** An iDNA amount as text ("0.25", up to 18 decimals) in base units (10^-18 iDNA) as digits, or null. */
+export function idnaToUnits(text) {
+  const m = /^([0-9]{1,12})(?:\.([0-9]{0,18}))?$/.exec(
+    String(text ?? '').trim()
+  )
+  if (!m) return null
+  const digits = `${m[1]}${(m[2] || '').padEnd(18, '0')}`.replace(/^0+/, '')
+  return digits === '' ? null : digits
+}
 
-/** A call of the contract: its method, its one JSON argument, and the iDNA it sends. */
+/** The argument of a sendTip call (contract v7): `amount` iDNA (text, decimals allowed) for post `postId`. */
+export function sendTipArgument(postId, amount) {
+  const tipAmount = idnaToUnits(amount)
+  if (tipAmount === null) throw new Error(`not a tip: ${amount}`)
+  return JSON.stringify({postId: String(postId), tipAmount})
+}
+
+/** The argument of a like or unlike (contract v7): the post id as a uint64, not JSON. */
+const postIdArg = (postId) => {
+  if (!/^[1-9][0-9]{0,15}$/.test(String(postId)))
+    throw new Error(`not a post id: ${postId}`)
+  return [{format: 'uint64', value: String(postId)}]
+}
+
+/**
+ * A call of the contract: its method, its one JSON argument (or its `args`, each with its format), and the iDNA it
+ * sends: a tip sends exactly the tip, everything else nothing.
+ */
 export const SocialCall = {
   post: (argument) => ({method: 'makePost', argument, amount: POST_AMOUNT}),
   tip: (postId, amount) => ({
     method: 'sendTip',
     argument: sendTipArgument(postId, amount),
     amount: String(amount),
+  }),
+  like: (postId) => ({method: 'like', args: postIdArg(postId), amount: '0'}),
+  unlike: (postId) => ({
+    method: 'unlike',
+    args: postIdArg(postId),
+    amount: '0',
+  }),
+  // A message's content (message-format.js) as raw bytes in the second argument, the first the website's '{}'.
+  message: (content, isPublic = false) => ({
+    method: isPublic ? 'sendPublicMessage' : 'sendMessage',
+    args: [
+      {format: 'string', value: '{}'},
+      {
+        format: 'hex',
+        value: `0x${Array.from(content, (b) =>
+          b.toString(16).padStart(2, '0')
+        ).join('')}`,
+      },
+    ],
+    amount: '0',
+  }),
+  deletePost: (postId) => ({
+    method: 'deletePost',
+    argument: JSON.stringify({postId: String(postId)}),
+    amount: '0',
   }),
 }

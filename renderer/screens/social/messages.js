@@ -12,6 +12,8 @@ import {
   groupConversations,
 } from './groups'
 import {keccak256Hex} from './keccak'
+import {conversationKeyOf} from './message-format'
+import {readV17Messages} from './messages-v17'
 
 /** Parts larger than this (base64 characters) are not kept: a message with one is left out. */
 export const MAX_PART = 16000
@@ -175,14 +177,21 @@ export function conversations(
 ) {
   const byKey = new Map()
   for (const message of messages) {
-    const key = conversationKey(message.participants)
+    // A v7 message keeps its kind's conversation (message-format.js): private ones continue the older chats.
+    const key = message.kind
+      ? conversationKeyOf(message.kind, message.participants)
+      : conversationKey(message.participants)
     if (!byKey.has(key)) byKey.set(key, [])
     byKey.get(key).push(message)
   }
   return [...byKey.entries()]
     .map(([key, list]) => {
       const sorted = [...list].sort(byChainOrder)
-      let others = key.split('-').filter((address) => address !== me)
+      const kind = sorted[0].kind ?? 'private'
+      let others = key
+        .replace(/^[a-z]+:/, '')
+        .split('-')
+        .filter((address) => address !== me)
       if (others.length === 0) others = [me]
       const known = others.some(
         (address) => people[address]?.following || people[address]?.message
@@ -193,6 +202,7 @@ export function conversations(
         messages: sorted,
         last: sorted[sorted.length - 1],
         isGroup: others.length > 1,
+        kind,
         isRequest: !known && !sorted.some(({from}) => from === me),
       }
     })
@@ -313,7 +323,27 @@ export const firstChatStore = (now) => ({
  * acceptGroupKey); then the one-part calls opened with the groups' keys (readGroupMessages). A store from a build
  * before groups (`retryFrom`) tries again, once, the calls it failed from that block on: its key messages.
  */
-export async function readNewMessages(store, calls, me, decrypt) {
+export async function readNewMessages(
+  store,
+  allCalls,
+  me,
+  decrypt,
+  openKeys = null
+) {
+  // Contract v7's messages are another format (messages-v17.js), read after the older ones.
+  const v17 = allCalls.filter((call) => call.v17)
+  const older = await readOlderMessages(
+    store,
+    allCalls.filter((call) => !call.v17),
+    me,
+    decrypt
+  )
+  return v17.length > 0 && openKeys
+    ? readV17Messages(older, v17, me, openKeys)
+    : older
+}
+
+async function readOlderMessages(store, calls, me, decrypt) {
   const tried = new Set(store.tried)
   const messages = [...store.messages]
   const known = new Set(messages.map(({hash}) => hash))
