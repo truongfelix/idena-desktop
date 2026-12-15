@@ -349,6 +349,8 @@ export async function scanOlderBlocks(cache, source, {save = () => {}} = {}) {
     low: from,
     posts: older.posts.concat(cache.posts),
     tips: older.tips.concat(cache.tips),
+    likes: (older.likes || []).concat(cache.likes || []),
+    deletes: (older.deletes || []).concat(cache.deletes || []),
     olderAuthors,
     messages: withMessages(cache.messages, older.messages),
     // The messages of these blocks are read, unless older blocks wait for them.

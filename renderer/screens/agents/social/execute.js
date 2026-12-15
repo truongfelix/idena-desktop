@@ -1,5 +1,6 @@
 /* global BigInt */
 import {PostTarget, SocialCall} from '../../social/contract'
+import {idKey} from '../../social/feed'
 import {findPublicKey} from '../../social/messages'
 import {encodePrivateMessage} from '../../social/message-format'
 import {ownPublicKey} from '../../social/own-key'
@@ -53,6 +54,18 @@ export async function publicKeysOf(others, social, node = nodeMessages()) {
   return keys
 }
 
+/** The author (lowercase) of the post, reply or comment `postId` in `feed`, or null. */
+function authorOfPost(feed, postId) {
+  const key = idKey(postId)
+  const stack = [...feed]
+  while (stack.length > 0) {
+    const node = stack.pop()
+    if (idKey(node.id) === key) return node.call?.author ?? null
+    stack.push(...(node.replies || []))
+  }
+  return null
+}
+
 /**
  * One action prepared: `item` is {action, body, target, amount} as To approve keeps it. Returns the pending call
  * (posting.js) to send. Throws the reason it cannot be done (the contract's, the node's, a missing key).
@@ -63,6 +76,14 @@ export async function prepareSocialAction(
   {call = socialRpc, node} = {}
 ) {
   const {action, body, target, amount} = item
+  // An action kept in To approve names a post by its number: the post with that number now must still be the
+  // author's it was proposed on (the contract changed on 2026-12-12 and its numbers start again).
+  if (
+    (action === 'like' || action === 'tip' || action === 'reply') &&
+    target?.author &&
+    authorOfPost(social?.feed || [], target.postId) !== target.author
+  )
+    throw new Error('the post is no longer the one proposed')
   switch (action) {
     case 'post':
       return prepareDraft(call, {text: body, target: PostTarget.newPost()})

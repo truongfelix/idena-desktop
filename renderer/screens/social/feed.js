@@ -99,8 +99,10 @@ export function socialFeed(
     // eslint-disable-next-line no-continue
     if (targetLevel === undefined) continue
     const target = byId.get(targetId)
+    // v7's ids come from its events: a reply has a higher id than its target, maybe in the same block (the loop goes
+    // in id order); the older contracts' ids were numbered by time.
     // eslint-disable-next-line no-continue
-    if (post.time <= target.time || (!given && isLike(target))) continue
+    if (!given && (post.time <= target.time || isLike(target))) continue
     if (!given && isLike(post)) {
       push(likes, targetId, post)
       levels.set(id, LIKE_LEVEL)
@@ -123,7 +125,7 @@ export function socialFeed(
       push(answers, targetId, id)
     } else {
       // eslint-disable-next-line no-continue
-      if (post.time <= byId.get(reply).time) continue
+      if (!given && post.time <= byId.get(reply).time) continue
       levels.set(id, COMMENT)
       replyOf.set(id, reply)
       push(answers, reply, id)
@@ -188,6 +190,8 @@ export function socialFeed(
             deleted: true,
           }
         : call,
+      // Shown as Community moderation's placeholder is (components/moderated.js): one line, no author, no actions.
+      ...(deleted.has(id) ? {moderated: {deleted: true}} : {}),
       likeCalls: deleted.has(id) ? [] : likes.get(id) || [],
       tips: deleted.has(id) ? [] : (tipsOf.get(id) || []).sort(byChainOrder),
       replies,

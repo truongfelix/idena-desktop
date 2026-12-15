@@ -348,8 +348,9 @@ export function SocialProvider({children}) {
   // `kind`: private (recipients hidden, the default), clear (recipients shown) or public (message-format.js).
   const sendMessage = React.useCallback(
     (others, text, kind = 'private') => {
+      // A public message is not encrypted: it needs no key.
       const keys = others.map((address) => messageKeys[address] || '')
-      if (keys.some((key) => key === '')) return
+      if (kind !== 'public' && keys.some((key) => key === '')) return
       sending.prepareMessage(others, keys, text, kind)
     },
     [messageKeys, sending]

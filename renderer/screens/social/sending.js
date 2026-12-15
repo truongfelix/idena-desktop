@@ -351,22 +351,27 @@ export function useSocialSending({
         ).toLowerCase()
         let others = recipients.filter((address) => address !== from)
         if (others.length === 0) others = [from]
-        if (keys.length !== others.length)
-          throw new Error('no public key for every person of the conversation')
-        // The account's own entry comes first, wrapped for its own key, so that it reads what it sent.
-        const ownKey = await ownPublicKey(from, socialRpc)
-        if (!ownKey) throw new Error('the node did not give the account key')
-        const participants = [
-          {address: from, pubkey: ownKey},
-          ...others.map((address, i) => ({address, pubkey: keys[i]})),
-        ]
-        const content =
-          kind === 'public'
-            ? encodePublicMessage(
-                participants.map(({address}) => address),
-                {text}
-              )
-            : await encodePrivateMessage(kind, participants, {text})
+        let content
+        if (kind === 'public') {
+          // Not encrypted: the addresses alone.
+          content = encodePublicMessage([from, ...others], {text})
+        } else {
+          if (keys.length !== others.length)
+            throw new Error(
+              'no public key for every person of the conversation'
+            )
+          // The account's own entry comes first, wrapped for its own key, so that it reads what it sent.
+          const ownKey = await ownPublicKey(from, socialRpc)
+          if (!ownKey) throw new Error('the node did not give the account key')
+          content = await encodePrivateMessage(
+            kind,
+            [
+              {address: from, pubkey: ownKey},
+              ...others.map((address, i) => ({address, pubkey: keys[i]})),
+            ],
+            {text}
+          )
+        }
         const socialCall = SocialCall.message(content, kind === 'public')
         const fee = await estimateCall(socialRpc, from, socialCall)
         return {from, socialCall, fee, files: []}

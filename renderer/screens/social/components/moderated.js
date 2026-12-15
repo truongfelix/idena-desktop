@@ -9,11 +9,19 @@ import {MUTED} from './theme'
 
 /**
  * Where a post hidden by Community moderation stays because answers under it are shown (moderation-feed.js): one
- * line, as on the Idena Social website, with the moderators' reason; no author, text, media or actions.
+ * line, as on the Idena Social website, with the moderators' reason; no author, text, media or actions. A post its
+ * author deleted (contract v7) shows the same way.
  */
 export function ModeratedLine({node, ...props}) {
   const {t} = useTranslation()
   const reason = node.moderated?.reason || ''
+  // A post its author deleted (contract v7, feed.js) keeps its place the same way, as on the website.
+  if (node.moderated?.deleted)
+    return (
+      <Text fontSize="sm" color={MUTED} fontStyle="italic" py={1} {...props}>
+        {t('Post deleted by its author')}
+      </Text>
+    )
   return (
     <Text fontSize="sm" color={MUTED} fontStyle="italic" py={1} {...props}>
       {reason

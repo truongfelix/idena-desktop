@@ -120,6 +120,46 @@ describe('the scan', () => {
     expect(cache.authors).toEqual({1: '0x2'})
   })
 
+  it('keeps the likes and deletions of the v7 blocks the history reads', async () => {
+    const like = {
+      hash: 'l',
+      height: SOCIAL_FIRST_BLOCK + 10,
+      time: 1,
+      index: 0,
+      eventIndex: 0,
+      from: '0xa',
+      postId: 1,
+      like: true,
+    }
+    const del = {
+      hash: 'd',
+      height: SOCIAL_FIRST_BLOCK + 11,
+      time: 1,
+      index: 0,
+      eventIndex: 0,
+      from: '0xa',
+      postId: 2,
+    }
+    const source = {
+      batchSize: () => 1000,
+      calls: async () => ({
+        posts: [],
+        tips: [],
+        likes: [like],
+        deletes: [del],
+        messages: [],
+        keys: {},
+      }),
+      authors: async () => ({}),
+    }
+    const cache = await scanOlderBlocks(
+      {...emptyCache(SOCIAL_FIRST_BLOCK + 800), low: SOCIAL_FIRST_BLOCK + 700},
+      source
+    )
+    expect(cache.likes).toEqual([like])
+    expect(cache.deletes).toEqual([del])
+  })
+
   it('reads the history down through the older contract versions, one version per batch', async () => {
     let cache = {
       ...emptyCache(SOCIAL_FIRST_BLOCK + 800),

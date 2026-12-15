@@ -379,11 +379,13 @@ export function ChatView({chatKey, now, openProfile, openChat}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lastHash])
 
-  const noKey = isGroupChat
-    ? []
-    : others.filter((address) => messageKeys[address] === '')
+  // A public message is not encrypted: no key to look up.
+  const needsKeys = !isGroupChat && kind !== 'public'
+  const noKey = needsKeys
+    ? others.filter((address) => messageKeys[address] === '')
+    : []
   const looking =
-    !isGroupChat && others.some((address) => messageKeys[address] === undefined)
+    needsKeys && others.some((address) => messageKeys[address] === undefined)
   const previous = React.useMemo(
     () => previousKeyLines(conversation?.messages ?? []),
     [conversation]

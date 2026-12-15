@@ -465,4 +465,40 @@ describe('contract v7 (v17)', () => {
     // The same text before v7 is in whole iDNA: no tip.
     expect(validTipAmount({tipAmount: '0.25', amount: '1'})).toBeNull()
   })
+
+  it('keeps a v7 reply and its comment made in the same block as their target', () => {
+    // Same timestamp: the contract took 41 because post 40 existed; the website shows both.
+    const feed = socialFeed(
+      [
+        v7(40, a, 'post', 100),
+        v7(41, b, 'reply', 100, {replyTo: '40'}),
+        v7(42, a, 'comment', 100, {replyTo: '41', channel: 'discuss:41'}),
+      ],
+      {}
+    )
+    expect(flat(feed)).toEqual([[40, [[41, [42]]]]])
+  })
+
+  it('marks a deleted post kept for its answers as the moderation placeholder is marked', () => {
+    const feed = socialFeed(
+      [v7(50, a, 'gone', 100), v7(51, b, 'still here', 101, {replyTo: '50'})],
+      {},
+      [],
+      {
+        deletes: [
+          {
+            hash: 'd',
+            height: 102,
+            time: 102,
+            index: 0,
+            eventIndex: 0,
+            from: a,
+            postId: 50,
+          },
+        ],
+      }
+    )
+    expect(feed[0].moderated).toEqual({deleted: true})
+    expect(feed[0].replies[0].moderated).toBeUndefined()
+  })
 })
