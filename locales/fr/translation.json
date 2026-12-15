@@ -1476,6 +1476,8 @@
   "A public message to {{count}} people_many": "Un message public à {{count}} personnes",
   "A public message to {{count}} people_other": "Un message public à {{count}} personnes",
   "Private": "Privé",
+  "Public message on Idena Social": "Message public sur Idena Social",
+  "Only the people in the conversation can read it. Who they are, that you sent a message, when and its size are public and stay on the blockchain for good, signed by your identity {{address}}.": "Seules les personnes de la discussion peuvent le lire. Qui elles sont, le fait que vous avez envoyé un message, quand et sa taille sont publics et restent pour toujours sur la blockchain, signés par votre identité {{address}}.",
   "Private, recipients shown": "Privé, destinataires visibles",
   "Public": "Public",
   "This group was made before the Idena Social update: it can no longer get new messages. Start a new group with the same people to go on.": "Ce groupe a été créé avant la mise à jour d'Idena Social : il ne peut plus recevoir de messages. Créez un nouveau groupe avec les mêmes personnes pour continuer.",

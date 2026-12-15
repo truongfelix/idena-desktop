@@ -338,9 +338,9 @@ export function useSocialSending({
     )
 
   /**
-   * A private message `text` to `recipients` (lowercase, the account left out), with their public `keys` in the same
-   * order (findPublicKey): the plain message in idena.social's format, encrypted by the node for the account and each
-   * recipient (social_encrypt), then sendMessage with the website's 0.00002 iDNA.
+   * A message `text` to `recipients` (lowercase, the account left out) in the website's format (message-format.js):
+   * `kind` 'private' (recipients hidden), 'clear' (recipients shown) or 'public'; the two private kinds need the
+   * recipients' public `keys` in the same order (findPublicKey). Sent with no coins (sendMessage, sendPublicMessage).
    */
   const prepareMessage = (recipients, keys, text, kind = 'private') =>
     prepare(
@@ -377,6 +377,8 @@ export function useSocialSending({
         return {from, socialCall, fee, files: []}
       },
       {
+        privacy: kind,
+        title: kind === 'public' ? t('Public message on Idena Social') : null,
         detail:
           kind === 'public'
             ? t('A public message to {{count}} people', {

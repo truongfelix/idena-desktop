@@ -20,6 +20,39 @@ import {MUTED} from './theme'
 export const detailSentence = (detail) =>
   /[.!?…]$/.test(detail) ? `${detail} ` : `${detail}. `
 
+/**
+ * Who can read what the confirmation sends, signed by `pending.from`. A message's `privacy` is the kind of contract
+ * v7 (message-format.js): 'private' and 'clear' are read by the conversation only (clear shows its addresses),
+ * 'public' by anyone; 'group' is a group of the older contract.
+ */
+export function privacyNote(pending, isProfile, t) {
+  const address = shortAddress(pending.from)
+  if (isProfile)
+    return t(
+      'It is public: anyone can read it, and every version stays in the blockchain history for good, signed by your identity {{address}}.',
+      {address, nsSeparator: '|'}
+    )
+  if (pending.privacy === 'group')
+    return t(
+      "Only the group's members can read it. That you sent it, when and its size are public and stay on the blockchain for good, signed by your identity {{address}}; a change of the group also shows how many members get its key.",
+      {address}
+    )
+  if (pending.kind === 'message' && pending.privacy === 'clear')
+    return t(
+      'Only the people in the conversation can read it. Who they are, that you sent a message, when and its size are public and stay on the blockchain for good, signed by your identity {{address}}.',
+      {address}
+    )
+  if (pending.kind === 'message' && pending.privacy !== 'public')
+    return t(
+      'Only the people in the conversation can read it. That you sent a message, when, its size and how many people it goes to are public and stay on the blockchain for good, signed by your identity {{address}}.',
+      {address}
+    )
+  return t(
+    'It is public and stays on the blockchain for good, signed by your identity {{address}}.',
+    {address}
+  )
+}
+
 /** The kinds written to the profiles contract. */
 const PROFILE_TITLES = [
   'name',
@@ -82,30 +115,7 @@ export function ConfirmDialog({pending, onSend, onCancel}) {
         <Stack spacing={3}>
           <Text>
             {pending.detail && detailSentence(pending.detail)}
-            {isProfile &&
-              t(
-                'It is public: anyone can read it, and every version stays in the blockchain history for good, signed by your identity {{address}}.',
-                {address: shortAddress(pending.from), nsSeparator: '|'}
-              )}
-            {!isProfile &&
-              pending.privacy === 'group' &&
-              t(
-                "Only the group's members can read it. That you sent it, when and its size are public and stay on the blockchain for good, signed by your identity {{address}}; a change of the group also shows how many members get its key.",
-                {address: shortAddress(pending.from)}
-              )}
-            {!isProfile &&
-            pending.privacy !== 'group' &&
-            pending.kind === 'message'
-              ? t(
-                  'Only the people in the conversation can read it. That you sent a message, when, its size and how many people it goes to are public and stay on the blockchain for good, signed by your identity {{address}}.',
-                  {address: shortAddress(pending.from)}
-                )
-              : !isProfile &&
-                pending.privacy !== 'group' &&
-                t(
-                  'It is public and stays on the blockchain for good, signed by your identity {{address}}.',
-                  {address: shortAddress(pending.from)}
-                )}
+            {privacyNote(pending, isProfile, t)}
           </Text>
           {pending.files.map((file) => {
             if (file.selfHosted)
