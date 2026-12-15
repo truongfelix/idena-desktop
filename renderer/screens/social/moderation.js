@@ -11,13 +11,16 @@ const testContract = /^(0x[0-9a-fA-F]{40})@([0-9]{1,12})$/.exec(
   global.env?.IDENA_MODERATION_CONTRACT || ''
 )
 
-/** Mainnet's contract, deployed 2026-11-22 (tx 0x47a94c52…) at block 11,605,462, and the block its calls start. */
+/**
+ * Mainnet's contract v3 (idena.social-mod 8b253d7), deployed 2026-12-05 (tx 0xc95a6560…) at block 11,663,209, and the
+ * block its calls start. The website follows it since then: v2's decisions (0x8A44…A5E5) no longer count (Q-70).
+ */
 export const MODERATION_CONTRACT = (
-  testContract ? testContract[1] : '0x8A44bA305c09375F6a1f553920e49daE4875A5E5'
+  testContract ? testContract[1] : '0x5e0B5e205114786777887ac9925f290a28927238'
 ).toLowerCase()
 export const MODERATION_FIRST_BLOCK = testContract
   ? Number(testContract[2])
-  : 11605462
+  : 11663209
 
 /** The contract's rules, mirrored to check an action before it is signed: update them with the contract. */
 export const MODERATOR_STAKE = 1000000
