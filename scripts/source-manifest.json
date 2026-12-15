@@ -6,7 +6,7 @@
       "path": "idena-go",
       "url": "https://github.com/truongfelix/idena-go.git",
       "ref": "master",
-      "commit": "c72f8240d6d3fdeb7fdcc32afc533e230cce2db9",
+      "commit": "6c75d34aff6c3bc4c9347d6bb55c84afe9c8c766",
       "requiredFiles": ["go.mod", "main.go"]
     },
     {
