@@ -349,6 +349,19 @@ export function conversationNote(kind, t) {
   )
 }
 
+/**
+ * Whether the conversation of `chatKey` is one `me` is not in (Q-71: opened by its key alone): read only, no kind to
+ * choose, nothing to send (it would start another conversation, one with the account in it). The groups of the older
+ * contract are not keyed by their members.
+ */
+export function isReadOnlyChat(chatKey, me) {
+  if (!me || isGroupKey(chatKey)) return false
+  return !chatKey
+    .replace(/^(clear|public):/, '')
+    .split('-')
+    .includes(me)
+}
+
 export function ChatView({chatKey, now, openProfile, openChat}) {
   const {t} = useTranslation()
   const {
@@ -374,6 +387,7 @@ export function ChatView({chatKey, now, openProfile, openChat}) {
     conversation?.others ??
     (isGroupChat ? [] : peopleKey.split('-').filter((a) => a !== me))
   if (others.length === 0) others = [me]
+  const readOnly = isReadOnlyChat(chatKey, me)
   const messages = conversation?.messages ?? []
   const [draft, setDraft] = React.useState('')
   // A group message first reads the newest blocks: meanwhile, and when that fails, what it says.
@@ -508,7 +522,7 @@ export function ChatView({chatKey, now, openProfile, openChat}) {
           )}
         </SmallText>
       )}
-      {!group && messages.length === 0 && (
+      {!group && !readOnly && messages.length === 0 && (
         <MessageKindChoice
           kind={kind}
           onChange={(next) =>
@@ -519,7 +533,7 @@ export function ChatView({chatKey, now, openProfile, openChat}) {
       <HStack
         spacing={2}
         align="flex-end"
-        display={conversation?.removedMe || group ? 'none' : 'flex'}
+        display={conversation?.removedMe || group || readOnly ? 'none' : 'flex'}
       >
         <Textarea
           value={draft}
