@@ -22,7 +22,7 @@ describe('setup sources script', () => {
         sourceManifest.sources.map(({name, commit}) => [name, commit])
       )
     ).toEqual({
-      'idena-go': 'c72f8240d6d3fdeb7fdcc32afc533e230cce2db9',
+      'idena-go': '6c75d34aff6c3bc4c9347d6bb55c84afe9c8c766',
       'idena-wasm-binding': '8772e6200afe6e0c670b945f275c10ced48bdbe2',
     })
   })

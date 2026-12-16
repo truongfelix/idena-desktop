@@ -38,6 +38,7 @@ import {
 } from './profile-hooks'
 import {profilesEnabled, shownNames} from './profiles'
 import {socialNewsCount} from './news-count'
+import {activeBan, normalHex} from './moderation'
 import {moderatedFeed, moderatedProfile} from './moderation-feed'
 import {ModerationContext, useModeration} from './moderation-hooks'
 
@@ -174,7 +175,16 @@ export function SocialProvider({children}) {
     () => visibleFeed(feed, hidden, me),
     [feed, hidden, me]
   )
-  const chats = useChats({me, cache, ready, people, blocked})
+  // A public message (contract v7) hidden by moderators, or from an account banned, is dropped for everyone, with no
+  // placeholder (idena.social-ui docs/moderation.md); private ones are never moderated.
+  const dropMessage = React.useCallback(
+    (message) =>
+      message.kind === 'public' &&
+      (moderation.state.hidden.has(normalHex(message.hash)) ||
+        Boolean(activeBan(moderation.state, message.from, epochNumber))),
+    [epochNumber, moderation.state]
+  )
+  const chats = useChats({me, cache, ready, people, blocked, dropMessage})
   // The profiles of everyone shown: their claimed names first, the private ones given here beside them (B-72).
   const shownAddresses = React.useMemo(() => {
     const addresses = feedAddresses(feed)
@@ -335,11 +345,13 @@ export function SocialProvider({children}) {
 
   const {messageKeys} = chats
   // Sends `text` to `others` (lowercase) once each one's public key is known.
+  // `kind`: private (recipients hidden, the default), clear (recipients shown) or public (message-format.js).
   const sendMessage = React.useCallback(
-    (others, text) => {
+    (others, text, kind = 'private') => {
+      // A public message is not encrypted: it needs no key.
       const keys = others.map((address) => messageKeys[address] || '')
-      if (keys.some((key) => key === '')) return
-      sending.prepareMessage(others, keys, text, nodeMessages().encrypt)
+      if (kind !== 'public' && keys.some((key) => key === '')) return
+      sending.prepareMessage(others, keys, text, kind)
     },
     [messageKeys, sending]
   )

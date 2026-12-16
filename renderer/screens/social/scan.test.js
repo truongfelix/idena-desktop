@@ -1,4 +1,4 @@
-import {SOCIAL_FIRST_BLOCK} from './contract'
+import {SOCIAL_CONTRACT, SOCIAL_FIRST_BLOCK, V12_CONTRACT} from './contract'
 import {
   CACHE_VERSION,
   cacheFeed,
@@ -23,6 +23,9 @@ import {CURRENT_VERSION, HISTORY_START, SOCIAL_VERSIONS} from './versions'
 
 // Ported from the phone app's SocialTest.kt: both apps read idena.social the same way.
 
+/** Contract v12, current until contract v7 came (SOCIAL_FIRST_BLOCK): the scans saved before that are of it. */
+const V12 = SOCIAL_VERSIONS.find(({name}) => name === 'v12')
+
 /** A node whose head moves as `heads` says, one value per head() call (the last one repeats). */
 function scriptedSource(heads, postsAt = {}, batch = 500) {
   let headCalls = 0
@@ -38,13 +41,13 @@ function scriptedSource(heads, postsAt = {}, batch = 500) {
     },
     calls: async (from, to, version) => {
       source.ranges.push([from, to])
-      source.versions.push(version?.name ?? 'v12')
+      source.versions.push(version?.name ?? CURRENT_VERSION.name)
       const posts = []
       for (let h = from; h <= to; h += 1) if (postsAt[h]) posts.push(postsAt[h])
       return {posts, tips: []}
     },
     authors: async (version) => {
-      source.authorReads.push(version?.name ?? 'v12')
+      source.authorReads.push(version?.name ?? CURRENT_VERSION.name)
       return {1: `0x${source.authorReads.length}`}
     },
   }
@@ -117,6 +120,46 @@ describe('the scan', () => {
     expect(cache.authors).toEqual({1: '0x2'})
   })
 
+  it('keeps the likes and deletions of the v7 blocks the history reads', async () => {
+    const like = {
+      hash: 'l',
+      height: SOCIAL_FIRST_BLOCK + 10,
+      time: 1,
+      index: 0,
+      eventIndex: 0,
+      from: '0xa',
+      postId: 1,
+      like: true,
+    }
+    const del = {
+      hash: 'd',
+      height: SOCIAL_FIRST_BLOCK + 11,
+      time: 1,
+      index: 0,
+      eventIndex: 0,
+      from: '0xa',
+      postId: 2,
+    }
+    const source = {
+      batchSize: () => 1000,
+      calls: async () => ({
+        posts: [],
+        tips: [],
+        likes: [like],
+        deletes: [del],
+        messages: [],
+        keys: {},
+      }),
+      authors: async () => ({}),
+    }
+    const cache = await scanOlderBlocks(
+      {...emptyCache(SOCIAL_FIRST_BLOCK + 800), low: SOCIAL_FIRST_BLOCK + 700},
+      source
+    )
+    expect(cache.likes).toEqual([like])
+    expect(cache.deletes).toEqual([del])
+  })
+
   it('reads the history down through the older contract versions, one version per batch', async () => {
     let cache = {
       ...emptyCache(SOCIAL_FIRST_BLOCK + 800),
@@ -128,6 +171,9 @@ describe('the scan', () => {
       cache = await scanOlderBlocks(cache, source)
     expect(source.ranges).toEqual([
       [SOCIAL_FIRST_BLOCK, SOCIAL_FIRST_BLOCK + 699],
+      [SOCIAL_FIRST_BLOCK - 300000, SOCIAL_FIRST_BLOCK - 1],
+      [SOCIAL_FIRST_BLOCK - 600000, SOCIAL_FIRST_BLOCK - 300001],
+      [10929805, SOCIAL_FIRST_BLOCK - 600001],
       [10727655, 10929804],
       [10627018, 10727654],
       [10604687, 10627017],
@@ -136,6 +182,9 @@ describe('the scan', () => {
       [10135621, 10219187],
     ])
     expect(source.versions).toEqual([
+      'v17',
+      'v12',
+      'v12',
       'v12',
       'v11',
       'v10',
@@ -144,7 +193,8 @@ describe('the scan', () => {
       'v5',
       'v1',
     ])
-    // Each older version's authors once, with its first batch: they no longer change.
+    // Each older version's authors once, with its first batch: they no longer change. v12's are read with its tail
+    // (scan-v12.js), at the head its ids count from.
     expect(source.authorReads).toEqual(['v11', 'v10', 'v9', 'v5', 'v1'])
     expect(Object.keys(cache.olderAuthors)).toEqual([
       'v11',
@@ -157,7 +207,7 @@ describe('the scan', () => {
     expect(historyDone(cache)).toBe(true)
     expect(scannedShare(cache)).toBe(1)
     expect(await scanOlderBlocks(cache, source)).toBe(cache)
-    expect(SOCIAL_VERSIONS).toHaveLength(6)
+    expect(SOCIAL_VERSIONS).toHaveLength(7)
   })
 
   it('keeps nothing of a failed batch', async () => {
@@ -180,26 +230,43 @@ describe('the scan', () => {
     const cache = emptyCache(11000000)
     expect(readCache(JSON.parse(JSON.stringify(cache)))).toEqual(cache)
     expect(readCache({...cache, version: CACHE_VERSION + 1})).toBeNull()
-    // A first version's scan (the current contract only) goes on below its blocks.
-    const {olderAuthors, ...first} = {
-      ...cache,
-      version: 1,
-      low: SOCIAL_FIRST_BLOCK,
-    }
+    // A scan of v7 in an older version never was: none is read.
+    expect(readCache({...cache, version: 3})).toBeNull()
+    // A first version's scan (v12, then the current contract, only) goes on below its blocks; it becomes a scan of
+    // v7, its blocks up to v7's first block read (v12's tail reads the rest of them).
+    const {olderAuthors, likes, deletes, v12High, v12AuthorsHeight, ...first} =
+      {
+        ...cache,
+        contract: V12_CONTRACT,
+        version: 1,
+        low: V12.from,
+      }
     expect(olderAuthors).toEqual({})
     const read = readCache(first)
     expect(read).toEqual({
       ...first,
+      contract: SOCIAL_CONTRACT,
       version: CACHE_VERSION,
+      high: SOCIAL_FIRST_BLOCK - 1,
       olderAuthors: {},
+      messages: [],
+      messagesLow: first.high + 1,
+      keys: {},
       onePartLow: first.low,
-      onePartTo: first.high,
+      // Where the marks of the blocks up to the switch stand: scan-v12.test.js.
+      onePartTo: expect.any(Number),
       onePartMessagesLow: first.high + 1,
       mediaLow: first.low,
-      mediaTo: first.high,
+      mediaTo: expect.any(Number),
       mediaPending: [],
+      likes: [],
+      deletes: [],
+      v12High: first.high,
+      v12AuthorsHeight: null,
     })
     expect(historyDone(read)).toBe(false)
+    // A scan of v12 in this version is no scan this build wrote.
+    expect(readCache({...cache, contract: V12_CONTRACT})).toBeNull()
     expect(readCache({...cache, contract: '0x0'})).toBeNull()
     expect(readCache(null)).toBeNull()
   })
@@ -284,9 +351,11 @@ const messageAt = (height) => ({
 function messageSource(messagesAt, batch = 1000) {
   const source = {
     ranges: [],
+    versions: [],
     batchSize: () => batch,
-    calls: async (from, to) => {
+    calls: async (from, to, version) => {
       source.ranges.push([from, to])
+      source.versions.push(version?.name ?? CURRENT_VERSION.name)
       return {
         posts: [],
         tips: [],
@@ -300,10 +369,12 @@ function messageSource(messagesAt, batch = 1000) {
 
 describe('the private messages of the scan', () => {
   it('are read once from the blocks a scan read before them', async () => {
-    const {from} = CURRENT_VERSION
+    // Heights of v12, the contract the scans before version 4 read.
+    const {from} = V12
     // A version 2 scan: the whole history read, no message.
     let cache = readCache({
       ...emptyCache(from + 2500),
+      contract: V12_CONTRACT,
       version: 2,
       low: HISTORY_START,
       authorsHeight: from + 2500,
@@ -319,12 +390,13 @@ describe('the private messages of the scan', () => {
     while (messagesPending(cache))
       // eslint-disable-next-line no-await-in-loop
       cache = await scanOlderMessages(cache, source)
-    // The current contract's blocks only, newest first.
+    // v12's blocks only (the older contracts have no message), newest first, read with v12.
     expect(source.ranges).toEqual([
       [from + 1501, from + 2500],
       [from + 501, from + 1500],
       [from, from + 500],
     ])
+    expect(source.versions).toEqual(['v12', 'v12', 'v12'])
     expect(cache.messages.map(({height}) => height)).toEqual([
       from + 10,
       from + 1500,
@@ -357,17 +429,23 @@ describe('the private messages of the scan', () => {
     expect(messagesPending(older)).toBe(false)
   })
 
-  it('of a version 3 scan: the blocks since groups read again for one part, down to its own pass', async () => {
-    const high = GROUPS_FROM + 2500
-    const base = {
-      ...emptyCache(high),
-      version: 3,
-      low: HISTORY_START,
-      authorsHeight: high,
-      messages: [messageAt(GROUPS_FROM + 2400)],
-    }
+  // A version 3 scan of v12 (groups came before v7).
+  const groupsHigh = GROUPS_FROM + 2500
+  const groupsBase = {
+    ...emptyCache(groupsHigh),
+    contract: V12_CONTRACT,
+    version: 3,
+    low: HISTORY_START,
+    authorsHeight: groupsHigh,
+    messages: [messageAt(GROUPS_FROM + 2400)],
+  }
+
+  it('of a version 3 scan: the blocks since groups read again for one part', async () => {
+    const high = groupsHigh
+    const base = groupsBase
+    expect(high).toBeLessThan(SOCIAL_FIRST_BLOCK)
     // Its message pass done: the blocks since groups, newest first, then nothing.
-    let cache = readCache({...base, messagesLow: CURRENT_VERSION.from})
+    let cache = readCache({...base, messagesLow: V12.from})
     expect(cache.version).toBe(CACHE_VERSION)
     expect(groupsPending(cache)).toBe(true)
     expect(messagesPending(cache)).toBe(false)
@@ -384,13 +462,18 @@ describe('the private messages of the scan', () => {
       [GROUPS_FROM + 501, GROUPS_FROM + 1500],
       [GROUPS_FROM, GROUPS_FROM + 500],
     ])
+    expect(source.versions).toEqual(['v12', 'v12', 'v12'])
     // Each message once.
     expect(cache.messages.map(({height}) => height)).toEqual([
       GROUPS_FROM + 10,
       GROUPS_FROM + 2400,
     ])
     expect(readCache(JSON.parse(JSON.stringify(cache)))).toEqual(cache)
+  })
 
+  it('of a version 3 scan: down to its own message pass', async () => {
+    const high = groupsHigh
+    const base = groupsBase
     // Its message pass still going above GROUPS_FROM: only the blocks above where it stands; that pass reads the
     // others, one part included.
     const stood = GROUPS_FROM + 2000
@@ -401,30 +484,40 @@ describe('the private messages of the scan', () => {
       going = await scanOlderGroups(going, second)
     expect(second.ranges).toEqual([[stood, high]])
     expect(messagesPending(going)).toBe(true)
+  })
 
+  it('of a version 3 scan below GROUPS_FROM: nothing to read again', () => {
     // A scan below GROUPS_FROM (a devnet): nothing to read again.
     expect(
-      groupsPending(readCache({...emptyCache(1000), version: 3, low: 1}))
+      groupsPending(
+        readCache({
+          ...emptyCache(1000),
+          contract: V12_CONTRACT,
+          version: 3,
+          low: 1,
+        })
+      )
     ).toBe(false)
   })
 
   it('read by a build before groups in between: only the blocks it added are read again', async () => {
     const top = GROUPS_FROM + 5000
-    // This build's scan: blocks GROUPS_FROM + 2000..top, its messages all read.
-    const ours = readCache(
-      JSON.parse(
-        JSON.stringify({
-          ...emptyCache(top),
-          low: GROUPS_FROM + 2000,
-          messagesLow: GROUPS_FROM + 2000,
-          onePartLow: GROUPS_FROM + 2000,
-          onePartTo: top,
-          onePartMessagesLow: GROUPS_FROM + 2000,
-        })
-      )
+    expect(top).toBeLessThan(SOCIAL_FIRST_BLOCK)
+    // A v12 scan of a build with groups (version 3): blocks GROUPS_FROM + 2000..top, its messages all read.
+    const ours = JSON.parse(
+      JSON.stringify({
+        ...emptyCache(top),
+        contract: V12_CONTRACT,
+        version: 3,
+        low: GROUPS_FROM + 2000,
+        messagesLow: GROUPS_FROM + 2000,
+        onePartLow: GROUPS_FROM + 2000,
+        onePartTo: top,
+        onePartMessagesLow: GROUPS_FROM + 2000,
+      })
     )
-    expect(groupsPending(ours)).toBe(false)
-    expect(ours.version).toBe(3)
+    expect(groupsPending(readCache(ours))).toBe(false)
+    expect(readCache(ours).version).toBe(CACHE_VERSION)
     // The build before groups reads the scan (version 3, its own), adds 300 new blocks and 1,000 older ones, its
     // message pass going along, and keeps the marks as they were.
     const theirs = {

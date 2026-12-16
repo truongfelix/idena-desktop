@@ -10,10 +10,48 @@ import {
   SmallText,
 } from '../../../shared/components/components'
 import {PrimaryButton, SecondaryButton} from '../../../shared/components/button'
+import {idnaToUnits} from '../contract'
 import {socialRpc} from '../node'
 import {shortAddress} from '../people'
 import {fromWei, toWei, totalFee} from '../posting'
 import {MUTED} from './theme'
+
+/** A confirmation's detail as a sentence: the period added unless the text ends with its own punctuation. */
+export const detailSentence = (detail) =>
+  /[.!?…]$/.test(detail) ? `${detail} ` : `${detail}. `
+
+/**
+ * Who can read what the confirmation sends, signed by `pending.from`. A message's `privacy` is the kind of contract
+ * v7 (message-format.js): 'private' and 'clear' are read by the conversation only (clear shows its addresses),
+ * 'public' by anyone; 'group' is a group of the older contract.
+ */
+export function privacyNote(pending, isProfile, t) {
+  const address = shortAddress(pending.from)
+  if (isProfile)
+    return t(
+      'It is public: anyone can read it, and every version stays in the blockchain history for good, signed by your identity {{address}}.',
+      {address, nsSeparator: '|'}
+    )
+  if (pending.privacy === 'group')
+    return t(
+      "Only the group's members can read it. That you sent it, when and its size are public and stay on the blockchain for good, signed by your identity {{address}}; a change of the group also shows how many members get its key.",
+      {address}
+    )
+  if (pending.kind === 'message' && pending.privacy === 'clear')
+    return t(
+      'Only the people in the conversation can read it. Who they are, that you sent a message, when and its size are public and stay on the blockchain for good, signed by your identity {{address}}.',
+      {address}
+    )
+  if (pending.kind === 'message' && pending.privacy !== 'public')
+    return t(
+      'Only the people in the conversation can read it. That you sent a message, when, its size and how many people it goes to are public and stay on the blockchain for good, signed by your identity {{address}}.',
+      {address}
+    )
+  return t(
+    'It is public and stays on the blockchain for good, signed by your identity {{address}}.',
+    {address}
+  )
+}
 
 /** The kinds written to the profiles contract. */
 const PROFILE_TITLES = [
@@ -46,6 +84,8 @@ export function ConfirmDialog({pending, onSend, onCancel}) {
     reply: t('Reply on Idena Social'),
     comment: t('Comment on Idena Social'),
     like: t('Like on Idena Social'),
+    unlike: t('Unlike on Idena Social'),
+    deletePost: t('Delete your post on Idena Social'),
     tip: t('Tip on Idena Social'),
     message: t('Private message on Idena Social'),
     groupKey: t('Group change'),
@@ -74,31 +114,8 @@ export function ConfirmDialog({pending, onSend, onCancel}) {
       <DialogBody>
         <Stack spacing={3}>
           <Text>
-            {pending.detail && `${pending.detail}. `}
-            {isProfile &&
-              t(
-                'It is public: anyone can read it, and every version stays in the blockchain history for good, signed by your identity {{address}}.',
-                {address: shortAddress(pending.from), nsSeparator: '|'}
-              )}
-            {!isProfile &&
-              pending.privacy === 'group' &&
-              t(
-                "Only the group's members can read it. That you sent it, when and its size are public and stay on the blockchain for good, signed by your identity {{address}}; a change of the group also shows how many members get its key.",
-                {address: shortAddress(pending.from)}
-              )}
-            {!isProfile &&
-            pending.privacy !== 'group' &&
-            pending.kind === 'message'
-              ? t(
-                  'Only the people in the conversation can read it. That you sent a message, when, its size and how many people it goes to are public and stay on the blockchain for good, signed by your identity {{address}}.',
-                  {address: shortAddress(pending.from)}
-                )
-              : !isProfile &&
-                pending.privacy !== 'group' &&
-                t(
-                  'It is public and stays on the blockchain for good, signed by your identity {{address}}.',
-                  {address: shortAddress(pending.from)}
-                )}
+            {pending.detail && detailSentence(pending.detail)}
+            {privacyNote(pending, isProfile, t)}
           </Text>
           {pending.files.map((file) => {
             if (file.selfHosted)
@@ -224,7 +241,7 @@ export function ConfirmDialog({pending, onSend, onCancel}) {
   )
 }
 
-/** The tip's amount, as the phone app asks it: whole iDNA, with the balance shown. */
+/** The tip's amount in iDNA, decimals allowed (contract v7: up to 18), with the balance shown. */
 export function TipDialog({name, onClose, onNext}) {
   const {t} = useTranslation()
   const [amount, setAmount] = React.useState('1')
@@ -239,14 +256,16 @@ export function TipDialog({name, onClose, onNext}) {
       alive = false
     }
   }, [])
-  const value = /^[0-9]{1,9}$/.test(amount) ? Number(amount) : 0
+  // A tip is passed on as text, never as a float: "0.1" stays exact.
+  const units = idnaToUnits(amount.endsWith('.') ? amount.slice(0, -1) : amount)
+  const value = units === null ? null : amount.replace(/\.$/, '')
   return (
     <Dialog title={t('Tip {{name}}', {name})} isOpen onClose={onClose}>
       <DialogBody>
         <Stack spacing={3}>
           <Text color={MUTED}>
             {t(
-              'The tip goes to the author of this post, through the Idena Social contract. Whole iDNA only.'
+              'The tip goes to the author of this post, through the Idena Social contract.'
             )}
           </Text>
           {balance !== null && (
@@ -260,21 +279,29 @@ export function TipDialog({name, onClose, onNext}) {
           <Input
             autoFocus
             value={amount}
-            inputMode="numeric"
+            inputMode="decimal"
             aria-label={t('iDNA')}
             placeholder={t('iDNA')}
             onChange={(e) =>
-              setAmount(e.target.value.replace(/[^0-9]/g, '').slice(0, 9))
+              setAmount(
+                e.target.value
+                  .replace(',', '.')
+                  .replace(/[^0-9.]/g, '')
+                  .slice(0, 31)
+              )
             }
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && value > 0) onNext(value)
+              if (e.key === 'Enter' && value !== null) onNext(value)
             }}
           />
         </Stack>
       </DialogBody>
       <DialogFooter>
         <SecondaryButton onClick={onClose}>{t('Cancel')}</SecondaryButton>
-        <PrimaryButton isDisabled={value <= 0} onClick={() => onNext(value)}>
+        <PrimaryButton
+          isDisabled={value === null}
+          onClick={() => onNext(value)}
+        >
           {t('Next')}
         </PrimaryButton>
       </DialogFooter>

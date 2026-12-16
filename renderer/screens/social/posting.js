@@ -109,11 +109,19 @@ export const storeFeeHint = (feePerGas, size) =>
 
 /**
  * The params of a contract call; with a max fee to send it, without one to estimate it. idena.social's unless the
- * call names its `contract`; a call whose `argument` is null takes none.
+ * call names its `contract`; a call whose `argument` is null takes none; `args` ([{format, value}]) are given as they
+ * are, in order (a like's uint64, a message's bytes).
  */
+const callArgs = (argument, args) => {
+  if (args) return args.map((arg, index) => ({index, ...arg}))
+  return argument === null
+    ? []
+    : [{index: 0, format: 'string', value: argument}]
+}
+
 export function callParams(
   from,
-  {contract = SOCIAL_CONTRACT, method, argument, amount},
+  {contract = SOCIAL_CONTRACT, method, argument = null, args = null, amount},
   maxFee = null
 ) {
   const params = {
@@ -121,8 +129,7 @@ export function callParams(
     contract,
     method,
     amount,
-    args:
-      argument === null ? [] : [{index: 0, format: 'string', value: argument}],
+    args: callArgs(argument, args),
   }
   if (maxFee !== null) params.maxFee = maxFee
   return [params]

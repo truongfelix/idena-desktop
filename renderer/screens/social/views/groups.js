@@ -111,9 +111,20 @@ export function GroupMembers({group}) {
  * message code typed), at most MAX_GROUP_MEMBERS; sent once each one's public key is known, with its fee shown
  * first. With nothing changed, it hands out a new key alone. `onSent` once the call went to the node.
  */
-export function GroupEditView({chatKey, onSent}) {
+export function GroupEditView({chatKey, onSent, openChat}) {
   const {t} = useTranslation()
   const {me, conversations, chatsLoaded} = useSocial()
+  // Contract v7 carries no group key: a group made before it can no longer change (Q-70); a new one is a private
+  // conversation of its people (message-format.js).
+  if (chatKey)
+    return (
+      <SmallText>
+        {t(
+          'This group was made before the Idena Social update: it can no longer get new messages. Start a new group with the same people to go on.',
+          {nsSeparator: '|'}
+        )}
+      </SmallText>
+    )
   const group = chatKey
     ? conversations.find(({key}) => key === chatKey)?.group ?? null
     : null
@@ -130,11 +141,18 @@ export function GroupEditView({chatKey, onSent}) {
         {t('only the person who created the group can change it')}
       </SmallText>
     )
-  return <GroupForm key={chatKey ?? 'new'} group={group} onSent={onSent} />
+  return (
+    <GroupForm
+      key={chatKey ?? 'new'}
+      group={group}
+      onSent={onSent}
+      openChat={openChat}
+    />
+  )
 }
 
 /** GroupEditView's form, for `group` (its last key; null for a new group) as it stood when the form opened. */
-function GroupForm({group, onSent}) {
+function GroupForm({group, onSent, openChat}) {
   const {t} = useTranslation()
   const {
     me,
@@ -185,7 +203,7 @@ function GroupForm({group, onSent}) {
   const tooMany = chosen.length > MAX_GROUP_MEMBERS
   const ready =
     sending.canAct &&
-    name.trim() !== '' &&
+    (name.trim() !== '' || !group) &&
     chosen.length > 0 &&
     !tooMany &&
     noKey.length === 0 &&
@@ -197,7 +215,7 @@ function GroupForm({group, onSent}) {
         : [...current, address]
     )
   let action = t('Renew the key')
-  if (!group) action = t('Create the group')
+  if (!group) action = t('Open the group conversation')
   else if (changed) action = t('Save the changes')
 
   return (
@@ -205,12 +223,14 @@ function GroupForm({group, onSent}) {
       <Text fontSize="lg" fontWeight={500}>
         {group ? t('Change the group') : t('New group')}
       </Text>
-      <Input
-        value={name}
-        maxLength={MAX_GROUP_NAME}
-        placeholder={t('Group name')}
-        onChange={(e) => setName(e.target.value)}
-      />
+      {group && (
+        <Input
+          value={name}
+          maxLength={MAX_GROUP_NAME}
+          placeholder={t('Group name')}
+          onChange={(e) => setName(e.target.value)}
+        />
+      )}
       <SmallText>
         {group
           ? t(
@@ -218,7 +238,7 @@ function GroupForm({group, onSent}) {
               {nsSeparator: '|'}
             )
           : t(
-              "Each person chosen receives the group's key in one transaction from you. Then every message is a single transaction, whatever the group's size. Members see the group in this app and the phone app only, not on the Idena Social website."
+              'Each message goes to every person chosen in one transaction, encrypted for each of them. The conversation shows on the Idena Social website too.'
             )}
       </SmallText>
       <SearchField
@@ -266,7 +286,11 @@ function GroupForm({group, onSent}) {
       <HStack justify="flex-end">
         <PrimaryButton
           isDisabled={!ready}
-          onClick={() => saveGroup(group, name, chosen)}
+          onClick={() =>
+            group
+              ? saveGroup(group, name, chosen)
+              : openChat([...new Set([me, ...chosen])].sort().join('-'))
+          }
         >
           {action}
         </PrimaryButton>

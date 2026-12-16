@@ -10,18 +10,21 @@ function socialDb() {
   return subDb(requestDb(), 'social', {valueEncoding: 'json'})
 }
 
+/**
+ * Where the scan of contract v7 is kept. The scan of v12 stays under 'cache', as builds before v7 saved it: such a
+ * build, after a downgrade, goes on from it instead of reading the whole history again (it drops a scan of another
+ * contract), and this build reads it once, while it has no scan of its own.
+ */
+const CACHE_KEY = 'cacheV17'
+
 /** The scan saved on this computer, or null (none yet, another contract or an older version). */
 export async function loadSocialCache(db = socialDb()) {
-  try {
-    return readCache(await db.get('cache'))
-  } catch (error) {
-    if (error.notFound) return null
-    throw error
-  }
+  const own = readCache(await getOr(db, CACHE_KEY, null))
+  return own ?? readCache(await getOr(db, 'cache', null))
 }
 
 export function saveSocialCache(cache, db = socialDb()) {
-  return db.put('cache', cache)
+  return db.put(CACHE_KEY, cache)
 }
 
 async function getOr(db, key, fallback) {

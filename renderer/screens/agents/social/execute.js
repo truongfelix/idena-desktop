@@ -1,17 +1,9 @@
 /* global BigInt */
-import {keccak256Hex} from '../../social/keccak'
-import {
-  LIKE,
-  PostTarget,
-  SocialCall,
-  makePostArgument,
-} from '../../social/contract'
-import {
-  MESSAGE_AMOUNT,
-  findPublicKey,
-  plainMessage,
-  sendMessageArgument,
-} from '../../social/messages'
+import {PostTarget, SocialCall} from '../../social/contract'
+import {idKey} from '../../social/feed'
+import {findPublicKey} from '../../social/messages'
+import {encodePrivateMessage} from '../../social/message-format'
+import {ownPublicKey} from '../../social/own-key'
 import {nodeMessages, socialRpc} from '../../social/node'
 import {
   estimateCall,
@@ -62,6 +54,18 @@ export async function publicKeysOf(others, social, node = nodeMessages()) {
   return keys
 }
 
+/** The node of the post, reply or comment `postId` in `feed`, or null when the feed does not hold it. */
+function nodeOfPost(feed, postId) {
+  const key = idKey(postId)
+  const stack = [...feed]
+  while (stack.length > 0) {
+    const node = stack.pop()
+    if (idKey(node.id) === key) return node
+    stack.push(...(node.replies || []))
+  }
+  return null
+}
+
 /**
  * One action prepared: `item` is {action, body, target, amount} as To approve keeps it. Returns the pending call
  * (posting.js) to send. Throws the reason it cannot be done (the contract's, the node's, a missing key).
@@ -72,6 +76,17 @@ export async function prepareSocialAction(
   {call = socialRpc, node} = {}
 ) {
   const {action, body, target, amount} = item
+  // An action kept in To approve names a post by its number: the post with that number now must still be the one it
+  // was proposed on (the contract changed on 2026-12-12 and its numbers start again), and not deleted since. A post
+  // the feed does not hold (still loading, scan off) is left to the contract, as before.
+  const shown =
+    (action === 'like' || action === 'tip' || action === 'reply') &&
+    target?.author
+      ? nodeOfPost(social?.feed || [], target.postId)
+      : null
+  if (shown && shown.call?.author !== target.author)
+    throw new Error('the post is no longer the one proposed')
+  if (shown?.call?.deleted) throw new Error('the post was deleted')
   switch (action) {
     case 'post':
       return prepareDraft(call, {text: body, target: PostTarget.newPost()})
@@ -79,11 +94,10 @@ export async function prepareSocialAction(
       if (!target?.postTarget) throw new Error('nothing to answer')
       return prepareDraft(call, {text: body, target: target.postTarget})
     case 'like':
-      if (!target?.postTarget) throw new Error('nothing to like')
-      return prepareCall(
-        call,
-        SocialCall.post(makePostArgument(LIKE, target.postTarget))
-      )
+      // Contract v7: a like is its own call on the post id, no longer a "❤️" reply.
+      if (!(typeof target?.postId === 'number'))
+        throw new Error('nothing to like')
+      return prepareCall(call, SocialCall.like(target.postId))
     case 'tip':
       if (!(typeof target?.postId === 'number')) throw new Error('no post')
       if (!(Number.isInteger(amount) && amount >= 1))
@@ -96,15 +110,18 @@ export async function prepareSocialAction(
       if (others[0] === from) throw new Error('its own account')
       const messages = node || nodeMessages(call)
       const keys = await publicKeysOf(others, social, messages)
-      const plain = plainMessage(from, others, body)
-      const parts = await messages.encrypt(keys, plain)
-      if (!Array.isArray(parts) || parts.length !== others.length + 1)
-        throw new Error('the node did not encrypt the message')
-      const socialCall = {
-        method: 'sendMessage',
-        argument: sendMessageArgument(parts, keccak256Hex(plain)),
-        amount: MESSAGE_AMOUNT,
-      }
+      // Contract v7: a private message in the website's format (message-format.js), the account's entry first.
+      const ownKey = await ownPublicKey(from, call)
+      if (!ownKey) throw new Error('the node did not give the account key')
+      const content = await encodePrivateMessage(
+        'private',
+        [
+          {address: from, pubkey: ownKey},
+          ...others.map((address, i) => ({address, pubkey: keys[i]})),
+        ],
+        {text: body}
+      )
+      const socialCall = SocialCall.message(content)
       const fee = await estimateCall(call, from, socialCall)
       return {from, socialCall, fee, files: []}
     }

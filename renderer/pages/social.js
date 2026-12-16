@@ -132,10 +132,11 @@ export default function SocialPage() {
       }),
     [router]
   )
-  // A conversation by its key: its participants, lowercase, sorted, joined by "-"; or a group's (groups.js).
+  // A conversation by its key: its participants, lowercase, sorted, joined by "-", after "clear:" or "public:" for
+  // those kinds of contract v7's messages; or a group's (groups.js).
   const isChatKey = (key) =>
     typeof key === 'string' &&
-    (/^0x[0-9a-f]{40}(-0x[0-9a-f]{40})*$/.test(key) ||
+    (/^((clear|public):)?0x[0-9a-f]{40}(-0x[0-9a-f]{40})*$/.test(key) ||
       /^g:0x[0-9a-f]{40}:[0-9a-f]{32}$/.test(key))
   const chatKey = isChatKey(query.chat) ? query.chat : null
   const openChat = (key) => go({chat: key})
@@ -267,6 +268,7 @@ export default function SocialPage() {
       <GroupEditView
         chatKey={groupEdit === 'new' ? null : groupEdit}
         onSent={() => router.back()}
+        openChat={openChat}
       />
     )
   else if (chatKey !== null)
@@ -275,7 +277,7 @@ export default function SocialPage() {
         chatKey={chatKey}
         now={now}
         openProfile={openProfile}
-        editGroup={(key) => go({group: key})}
+        openChat={openChat}
       />
     )
   else if (topic !== null)

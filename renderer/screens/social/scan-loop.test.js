@@ -1,6 +1,6 @@
 import {emptyCache} from './scan'
 import {runSocialScan} from './scan-loop'
-import {CURRENT_VERSION, HISTORY_START} from './versions'
+import {HISTORY_START} from './versions'
 
 jest.mock('./storage', () => ({saveSocialCache: async () => {}}))
 
@@ -45,7 +45,10 @@ async function run(node, turns, onPause = () => {}) {
     current: {
       ...emptyCache(node.head - 100),
       low: HISTORY_START,
-      messagesLow: CURRENT_VERSION.from,
+      messagesLow: HISTORY_START,
+      // v12's tail read (scan-v12.js): nothing of it to read again.
+      v12High: node.head - 100,
+      v12AuthorsHeight: node.head - 100,
     },
   }
   const reported = {missingMethod: [], error: []}

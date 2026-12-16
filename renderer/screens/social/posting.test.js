@@ -7,7 +7,7 @@ import {
   makePostArgument,
   sendTipArgument,
 } from './contract'
-import {parsePost, parseTip, ipfsCid, validTipAmount} from './calls'
+import {parsePost, ipfsCid} from './calls'
 import {
   STORE_TO_IPFS_TX,
   cidBytes,
@@ -106,26 +106,18 @@ describe('the arguments', () => {
     expect(ipfsCid(withMedia.message)).toBe('bafkreitext')
   })
 
-  it('writes tips as idena.social writes them', () => {
-    expect(sendTipArgument(102, 5)).toBe('{"postId":"102","tipAmount":"5"}')
-    const call = SocialCall.tip(102, 5)
-    expect(call).toEqual({
+  it('writes tips as idena.social v17 writes them: base units, exactly the tip sent', () => {
+    expect(sendTipArgument(102, 5)).toBe(
+      '{"postId":"102","tipAmount":"5000000000000000000"}'
+    )
+    expect(SocialCall.tip(102, '0.25')).toEqual({
       method: 'sendTip',
-      argument: '{"postId":"102","tipAmount":"5"}',
-      amount: '5',
+      argument: '{"postId":"102","tipAmount":"250000000000000000"}',
+      amount: '0.25',
     })
-    const tip = parseTip({
-      hash: '0x01',
-      height: 1,
-      timestamp: 1,
-      index: 0,
-      from: '0xAB',
-      amount: call.amount,
-      args: [hex(call.argument)],
-    })
-    expect(tip.postId).toBe('102')
-    expect(validTipAmount(tip)).toBe(5)
-    expect(SocialCall.post('{}').amount).toBe('0.00001')
+    expect(() => sendTipArgument(102, '0')).toThrow()
+    expect(() => sendTipArgument(102, '1.0000000000000000001')).toThrow()
+    expect(SocialCall.post('{}').amount).toBe('0')
   })
 })
 
@@ -171,7 +163,7 @@ describe('preparing', () => {
       dna_getCoinbaseAddr: me,
       contract_estimateCall: {success: true, txFee: '17.4', gasCost: '146.33'},
     })
-    const like = SocialCall.post(makePostArgument(LIKE, PostTarget.onPost(3)))
+    const like = SocialCall.like(3)
     const pending = await prepareCall(node.call, like)
     expect(node.methods()).toEqual([
       'dna_getCoinbaseAddr',
@@ -181,15 +173,9 @@ describe('preparing', () => {
       {
         from: me,
         contract: SOCIAL_CONTRACT,
-        method: 'makePost',
-        amount: '0.00001',
-        args: [
-          {
-            index: 0,
-            format: 'string',
-            value: '{"message":"❤️","replyToPostId":"3"}',
-          },
-        ],
+        method: 'like',
+        amount: '0',
+        args: [{index: 0, format: 'uint64', value: '3'}],
       },
     ])
     expect(fromWei(pending.fee.fee, 2)).toBe('163.73')
@@ -317,7 +303,7 @@ describe('preparing', () => {
     })
     await expect(
       prepareDraft(poor.call, {text: 'hi', target: PostTarget.newPost()})
-    ).rejects.toThrow('up to 3.01 iDNA needed, the balance is 2.99')
+    ).rejects.toThrow('up to 3.00 iDNA needed, the balance is 2.99')
   })
 
   it('refuses a file over 900 KB and does not pay twice for a stored one', async () => {
