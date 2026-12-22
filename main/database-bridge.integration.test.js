@@ -65,4 +65,28 @@ describe('database bridge with LevelDB', () => {
       error: {notFound: true},
     })
   })
+
+  it('waits for a page being left to let go of the files', async () => {
+    const descriptor = {name: 'integration'}
+    await bridge.put(descriptor, 'first', 'one')
+    // The page that replaces it, in a bridge of its own.
+    const next = createDatabaseBridge({
+      leveldown,
+      levelup,
+      sub,
+      dbPath: (name) => path.join(tempDirectory, name),
+      allowedDatabaseNames: ['integration'],
+    })
+    const read = next.get(descriptor, 'first')
+    await new Promise((resolve) => {
+      setTimeout(resolve, 200)
+    })
+    await bridge.close(descriptor)
+
+    await expect(read).resolves.toEqual({
+      ok: true,
+      value: {type: 'buffer', base64: Buffer.from('one').toString('base64')},
+    })
+    await next.close(descriptor)
+  })
 })

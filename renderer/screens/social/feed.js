@@ -347,9 +347,9 @@ export function commentTree(replyId, comments) {
 export const descendants = (node) =>
   node.children.reduce((sum, child) => sum + 1 + descendants(child), 0)
 
-/** Whether `id` is the node or one of its comments, at any depth. */
+/** Whether `id` (as a number or as text, idKey) is the node or one of its comments, at any depth. */
 export const treeContains = (node, id) =>
-  node.comment.id === id ||
+  idKey(node.comment.id) === idKey(id) ||
   node.children.some((child) => treeContains(child, id))
 
 /**

@@ -4,9 +4,17 @@ import {useTranslation} from 'react-i18next'
 import {Box, HStack, IconButton, Stack, Text} from '@chakra-ui/react'
 import {useSocial} from '../provider'
 import {person, shortAddress} from '../people'
-import {identityColor} from '../format'
+import {themedIdentityColor} from '../format'
 import {memberStatus} from '../vouching'
 import {Chip, FollowChip} from '../components/chips'
+import {
+  CoinIcon,
+  HeartIcon,
+  MailIcon,
+  PeopleIcon,
+  ShieldIcon,
+  StarIcon,
+} from '../components/icons'
 import {CopyButton} from './common'
 import {useMembers, useTrust, useTrustsGiven} from '../profile-hooks'
 import {inviteeAddresses} from '../profile-lists'
@@ -30,7 +38,12 @@ export const ProfileList = {
 /** A count of the header: "…" while it is read; a click opens its list. */
 function Count({text, onClick}) {
   return (
-    <Text as="button" fontWeight={500} onClick={onClick}>
+    <Text
+      as="button"
+      fontWeight={500}
+      _hover={{textDecoration: 'underline'}}
+      onClick={onClick}
+    >
       {text}
     </Text>
   )
@@ -52,7 +65,7 @@ function PeopleCounts({address, identity, identityLoading, openList}) {
     <Stack spacing={0.5} fontSize="md">
       {profilesEnabled && (
         <HStack spacing={1.5} flexWrap="wrap">
-          <Text>🤝</Text>
+          <ShieldIcon />
           <Count
             text={t('{{count}} trusted by', {count: trustedBy})}
             onClick={() => openList(ProfileList.TrustedBy)}
@@ -65,7 +78,7 @@ function PeopleCounts({address, identity, identityLoading, openList}) {
         </HStack>
       )}
       <HStack spacing={1.5} flexWrap="wrap">
-        <Text>👥</Text>
+        <PeopleIcon />
         {profilesEnabled && (
           <>
             <Count
@@ -127,7 +140,7 @@ export function ProfileHeader({
           boxSize={24}
         />
         <Stack spacing={1} flex={1} minW={0}>
-          <Text fontSize="lg" fontWeight={500} noOfLines={1}>
+          <Text fontSize="lg" fontWeight={600} color="gray.900" noOfLines={1}>
             {name || shortAddress(address)}
             {isMe && ` ${t('(you)')}`}
           </Text>
@@ -177,7 +190,7 @@ export function ProfileHeader({
         <Text
           fontWeight={500}
           color={
-            identityColor(memberStatus(identity?.state, publicProfile)) ||
+            themedIdentityColor(memberStatus(identity?.state, publicProfile)) ||
             'muted'
           }
         >
@@ -197,21 +210,27 @@ export function ProfileHeader({
           identityLoading={identityLoading}
           openList={openList}
         />
-        <Text>
-          {`♡ ${t('{{received}} received · {{given}} given', {
-            received: activity.likesReceived,
-            given: activity.likesGiven,
-          })}`}
-        </Text>
-        <Text>
-          {`🪙 ${t('{{received}} received · {{given}} given iDNA', {
-            received: activity.tipsReceived,
-            given: activity.tipsGiven,
-          })}`}
-        </Text>
+        <HStack spacing={1.5}>
+          <HeartIcon />
+          <Text>
+            {t('{{received}} received · {{given}} given', {
+              received: activity.likesReceived,
+              given: activity.likesGiven,
+            })}
+          </Text>
+        </HStack>
+        <HStack spacing={1.5}>
+          <CoinIcon />
+          <Text>
+            {t('{{received}} received · {{given}} given iDNA', {
+              received: activity.tipsReceived,
+              given: activity.tipsGiven,
+            })}
+          </Text>
+        </HStack>
         {isMe && (
           <HStack spacing={1.5}>
-            <Text>⭐</Text>
+            <StarIcon />
             <Count
               text={t('{{count}} following', {count: following.length})}
               onClick={() => openSettings('people')}
@@ -237,7 +256,7 @@ export function ProfileHeader({
               h={8}
               aria-label={t('Message')}
               title={t('Message')}
-              icon={<Text fontSize="lg">✉</Text>}
+              icon={<MailIcon />}
               onClick={() => openChat(chatKey([address]))}
             />
           )}

@@ -90,7 +90,8 @@ export const baseMediaType = (type) =>
 /**
  * The argument of a makePost call, with idena.social's keys in its order: the message, what it answers (a post id
  * as text), the channel of a comment, and its media ([{media: "ipfs://<cid>", mediaType}], at most MAX_POST_MEDIA),
- * in order. Absent keys are left out. The contract's event joins each list with commas, so no item holds one.
+ * in order. A video's `cover` (an ipfs:// address: a still of it for the lists) goes in "mediaCover", one per media, ''
+ * for none: our apps' own key, which the contract and the website do not read. Absent keys are left out. The contract's event joins each list with commas, so no item holds one.
  */
 export function makePostArgument(
   message,
@@ -104,6 +105,8 @@ export function makePostArgument(
   if (media.length > 0) {
     arg.media = media.map((item) => String(item.media))
     arg.mediaType = media.map((item) => baseMediaType(item.mediaType))
+    if (media.some(({cover}) => cover))
+      arg.mediaCover = media.map(({cover}) => cover ?? '')
     if ([...arg.media, ...arg.mediaType].some((item) => item.includes(',')))
       throw new Error('a media or its type holds a comma')
   }

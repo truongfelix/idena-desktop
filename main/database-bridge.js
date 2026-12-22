@@ -2,6 +2,8 @@ const SAFE_DATABASE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/u
 const MAX_PREFIX_DEPTH = 8
 const MAX_BATCH_OPERATIONS = 10_000
 const DEFAULT_DATABASE_NAMES = ['db']
+const LOCK_RETRY_MS = 50
+const LOCK_RETRIES = 100
 
 function normalizeName(value, label) {
   if (typeof value !== 'string' || !SAFE_DATABASE_NAME.test(value)) {
@@ -79,6 +81,25 @@ async function runOperation(operation) {
   }
 }
 
+/**
+ * `store` (leveldown), opened again for up to 5 seconds while another page holds its files: when the window loads
+ * again, the new page may ask before the old one has let go. Without this, nothing saved could be read in that page.
+ */
+function waitingForLock(store) {
+  if (typeof store?._open !== 'function') return store
+  const open = store._open
+  store._open = (options, callback) => {
+    const attempt = (left) =>
+      open.call(store, options, (error) => {
+        if (error && left > 0 && /lock/iu.test(error.message))
+          setTimeout(attempt, LOCK_RETRY_MS, left - 1)
+        else callback(error)
+      })
+    attempt(LOCK_RETRIES)
+  }
+  return store
+}
+
 function createDatabaseBridge({
   levelup,
   leveldown,
@@ -100,7 +121,10 @@ function createDatabaseBridge({
   function rootDatabase(name) {
     const normalizedName = normalizeName(name, 'database name')
     if (!roots.has(normalizedName)) {
-      roots.set(normalizedName, levelup(leveldown(dbPath(normalizedName))))
+      roots.set(
+        normalizedName,
+        levelup(waitingForLock(leveldown(dbPath(normalizedName))))
+      )
     }
     return roots.get(normalizedName)
   }

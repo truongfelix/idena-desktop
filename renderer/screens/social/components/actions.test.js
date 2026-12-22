@@ -1,6 +1,6 @@
 import React from 'react'
 import {renderToStaticMarkup} from 'react-dom/server'
-import {ActionBar} from './actions'
+import {ActionBar, likeState} from './actions'
 
 const ME = '0xme'
 const OTHER = '0xother'
@@ -9,13 +9,19 @@ jest.mock('../provider', () => ({
   useSocial: () => ({
     me: '0xme',
     names: {},
-    targets: new Map([['p1', {level: 'post'}]]),
-    sending: {canAct: true, pendingLikes: new Set()},
+    targets: new Map(
+      ['p1', 'sent', 'taken back'].map((id) => [id, {level: 'post'}])
+    ),
+    sending: {
+      canAct: true,
+      pendingLikes: new Set(['sent']),
+      pendingUnlikes: new Set(['taken back']),
+    },
   }),
 }))
 
-const node = ({author, likes = 0, tips = 0}) => ({
-  id: 'p1',
+const node = ({id = 'p1', author, likes = 0, tips = 0}) => ({
+  id,
   call: {author, time: 0},
   likeCalls: Array.from({length: likes}, (_, i) => ({author: `0xl${i}`})),
   tips: Array.from({length: tips}, () => ({
@@ -54,10 +60,49 @@ describe('the counters of a post', () => {
   it('show no Tip on one’s own post, only its tipped total', () => {
     const tipped = render({node: node({author: ME, tips: 1})})
     expect(buttonsLabelled(tipped, 'Tip')).toBe(0)
-    expect(tipped).toContain('🪙 5')
+    expect(tipped).toMatch(/>5<\/span>/)
     expect(buttonsLabelled(tipped, 'Who liked and tipped')).toBe(1)
     const untipped = render({node: node({author: ME})})
     expect(buttonsLabelled(untipped, 'Tip')).toBe(0)
-    expect(untipped).not.toContain('🪙')
+    expect(buttonsLabelled(untipped, 'Who liked and tipped')).toBe(0)
+  })
+})
+
+describe('a like on its way', () => {
+  const sending = {
+    pendingLikes: new Set(['sent']),
+    pendingUnlikes: new Set(['taken back']),
+  }
+  const liked = (id, authors) => ({
+    ...node({id, author: OTHER}),
+    likeCalls: authors.map((author) => ({author})),
+  })
+
+  it('counts at once, and once', () => {
+    expect(likeState(liked('sent', ['0xa']), ME, sending)).toEqual({
+      liked: true,
+      count: 2,
+      waits: true,
+    })
+    // Its block was read before it left the waiting list.
+    expect(likeState(liked('sent', ['0xa', ME]), ME, sending).count).toBe(2)
+  })
+
+  it('is taken off at once when it is taken back', () => {
+    expect(likeState(liked('taken back', ['0xa', ME]), ME, sending)).toEqual({
+      liked: false,
+      count: 1,
+      waits: true,
+    })
+    expect(likeState(liked('taken back', ['0xa']), ME, sending).count).toBe(1)
+  })
+
+  it('cannot be sent, or taken back, a second time', () => {
+    for (const id of ['sent', 'taken back']) {
+      const html = render({node: node({id, author: OTHER})})
+      expect(html).toMatch(
+        /<button[^>]*aria-label="(Like|Unlike)"[^>]*disabled/
+      )
+    }
   })
 })

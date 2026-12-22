@@ -12,7 +12,6 @@ import {
   InputLeftAddon,
   Stack,
   Text,
-  Textarea,
 } from '@chakra-ui/react'
 import {SmallText} from '../../../shared/components/components'
 import {activeBan} from '../moderation'
@@ -34,8 +33,11 @@ import {
 import {DraftKind} from '../sending'
 import {TOPIC_PREFIX, topicChannel, topicList, typedTopic} from '../topics'
 import {useAutoGrow} from './auto-grow'
+import {AudioPlayer} from './audio-player'
+import {MentionTextarea} from './mention-textarea'
 import {Chip} from './chips'
-import {PostText} from './post'
+import {MicIcon, PictureIcon, SoundIcon, StopIcon} from './icons'
+import {MediaHint, PostText} from './post'
 import {MUTED} from './theme'
 
 /** The node's fee per gas, once: the image's cost before the node estimates it. */
@@ -55,12 +57,22 @@ function useFeePerGas() {
 
 /**
  * A draft's file sent as it is (B-222): a moving picture, a video or a sound, its weight and what storing it costs
- * (nothing when `selfHosted`); `onEarlier` moves it before the one above.
+ * (nothing when `selfHosted`); `onEarlier` moves it before the one above, `onCover` posts a video's still with it or not.
  */
-function DraftFile({image, url, feePerGas, onRemove, onEarlier, selfHosted}) {
+function DraftFile({
+  image,
+  url,
+  feePerGas,
+  onRemove,
+  onEarlier,
+  onCover,
+  selfHosted,
+}) {
   const {t} = useTranslation()
   const kind = kindOfType(image.type)
-  const size = Math.ceil(image.bytes.length / 1000)
+  const hasCover = Boolean(image.cover) && image.withCover !== false
+  const weight = image.bytes.length + (hasCover ? image.cover.length : 0)
+  const size = Math.ceil(weight / 1000)
   return (
     <Stack spacing={2}>
       {kind === MediaKind.Video && (
@@ -74,9 +86,7 @@ function DraftFile({image, url, feePerGas, onRemove, onEarlier, selfHosted}) {
           rounded="lg"
         />
       )}
-      {kind === MediaKind.Audio && (
-        <Box as="audio" src={url} controls w="full" />
-      )}
+      {kind === MediaKind.Audio && <AudioPlayer src={url} />}
       {kind !== MediaKind.Video && kind !== MediaKind.Audio && (
         <Image
           src={url}
@@ -91,6 +101,11 @@ function DraftFile({image, url, feePerGas, onRemove, onEarlier, selfHosted}) {
       <HStack spacing={2} flexWrap="wrap">
         <Chip isSelected>{t('{{size}} KB', {size})}</Chip>
         <Chip onClick={onRemove}>✕ {t('Remove it')}</Chip>
+        {image.cover && (
+          <Chip isSelected={hasCover} onClick={onCover}>
+            {t('Cover in the feed')}
+          </Chip>
+        )}
         {onEarlier && <Chip onClick={onEarlier}>↑ {t('Move up')}</Chip>}
       </HStack>
       <SmallText>
@@ -106,11 +121,7 @@ function DraftFile({image, url, feePerGas, onRemove, onEarlier, selfHosted}) {
                   feePerGas === null
                     ? t('a fee that grows with its size')
                     : t('about {{fee}} iDNA', {
-                        fee: fromWei(
-                          storeFeeHint(feePerGas, image.bytes.length),
-                          2,
-                          true
-                        ),
+                        fee: fromWei(storeFeeHint(feePerGas, weight), 2, true),
                       }),
                 nsSeparator: '|',
               }
@@ -124,7 +135,7 @@ function DraftFile({image, url, feePerGas, onRemove, onEarlier, selfHosted}) {
  * A media of the draft: its preview, the sizes to choose from, and what storing it costs (nothing when `selfHosted`);
  * a file sent as it is apart. `onEarlier` moves it before the one above.
  */
-function DraftImage({image, onSide, onRemove, onEarlier, selfHosted}) {
+function DraftImage({image, onSide, onRemove, onEarlier, onCover, selfHosted}) {
   const {t} = useTranslation()
   const url = React.useMemo(
     () =>
@@ -143,6 +154,7 @@ function DraftImage({image, onSide, onRemove, onEarlier, selfHosted}) {
         feePerGas={feePerGas}
         onRemove={onRemove}
         onEarlier={onEarlier}
+        onCover={onCover}
         selfHosted={selfHosted}
       />
     )
@@ -399,6 +411,15 @@ export function Editor({now, status, underThread = false}) {
     setImageNote(notes.length > 0 ? notes.join('; ') : null)
     setPreparing(false)
   }
+  // Files pasted or dropped: as picked, sounds as sounds.
+  const addFiles = (files) => {
+    if (preparing || voice.recording) return
+    const list = Array.from(files)
+    pickFiles(
+      list,
+      list.every(({type}) => type.startsWith('audio/'))
+    )
+  }
   const replaceAt = (index, item) =>
     setDraftMedia((current) =>
       current.map((other, i) => (i === index ? item : other))
@@ -423,7 +444,7 @@ export function Editor({now, status, underThread = false}) {
           {titles[draft.kind]}
         </Text>
         <PrimaryButton isDisabled={!canPost} onClick={sending.prepareDraft}>
-          {t('Post')}
+          {isPost ? t('Post') : t('Reply')}
         </PrimaryButton>
       </Flex>
       {status}
@@ -436,16 +457,44 @@ export function Editor({now, status, underThread = false}) {
             )}`}
           </SmallText>
           <PostText message={answered.message} lines={3} />
+          <MediaHint call={answered} />
         </Box>
       )}
       {isPost && <TopicField value={draftTopic} onChange={setDraftTopic} />}
-      <Textarea
+      <MentionTextarea
         ref={textRef}
         autoFocus
         value={draftText}
+        onValue={setDraftText}
+        first={answered ? [answered.author] : undefined}
         resize="none"
         placeholder={isPost ? t("What's new?") : t('Your answer')}
-        onChange={(e) => setDraftText(e.target.value)}
+        // A picture copied elsewhere, or files dropped on the box, join the post.
+        onPaste={(e) => {
+          if (e.clipboardData.files.length === 0) return
+          e.preventDefault()
+          addFiles(e.clipboardData.files)
+        }}
+        onDragOver={(e) => {
+          if (e.dataTransfer.types.includes('Files')) e.preventDefault()
+        }}
+        onDrop={(e) => {
+          if (e.dataTransfer.files.length === 0) return
+          e.preventDefault()
+          addFiles(e.dataTransfer.files)
+        }}
+        // Ctrl or Cmd with Enter posts: the fee's dialog still asks first.
+        onKeyDown={(e) => {
+          if (
+            e.key === 'Enter' &&
+            (e.ctrlKey || e.metaKey) &&
+            !e.repeat &&
+            canPost
+          ) {
+            e.preventDefault()
+            sending.prepareDraft()
+          }
+        }}
       />
       {draftMedia.map((item, index) => (
         <DraftImage
@@ -460,6 +509,9 @@ export function Editor({now, status, underThread = false}) {
             })
           }
           onRemove={() => removeAt(index)}
+          onCover={() =>
+            replaceAt(index, {...item, withCover: item.withCover === false})
+          }
           onEarlier={index > 0 ? () => moveUp(index) : null}
         />
       ))}
@@ -494,9 +546,10 @@ export function Editor({now, status, underThread = false}) {
           variant="outline"
           borderColor="gray.100"
           isDisabled={preparing || voice.recording || full}
+          leftIcon={<PictureIcon />}
           onClick={() => fileRef.current?.click()}
         >
-          🖼 {t('Image or video')}
+          {t('Image or video')}
         </Button>
         <input
           ref={fileRef}
@@ -515,9 +568,10 @@ export function Editor({now, status, underThread = false}) {
           variant="outline"
           borderColor="gray.100"
           isDisabled={preparing || voice.recording || full}
+          leftIcon={<SoundIcon />}
           onClick={() => audioRef.current?.click()}
         >
-          🎵 {t('Sound file')}
+          {t('Sound file')}
         </Button>
         <input
           ref={audioRef}
@@ -537,6 +591,7 @@ export function Editor({now, status, underThread = false}) {
           borderColor="gray.100"
           // A recording joins the draft's media while there is room.
           isDisabled={preparing || (!voice.recording && full)}
+          leftIcon={voice.recording ? <StopIcon /> : <MicIcon />}
           onClick={() => {
             setImageNote(null)
             if (voice.recording) voice.stop()
@@ -544,8 +599,8 @@ export function Editor({now, status, underThread = false}) {
           }}
         >
           {voice.recording
-            ? t('⏹ Stop ({{time}})', {time: playTime(voice.elapsed)})
-            : t('🎙 Record')}
+            ? t('Stop ({{time}})', {time: playTime(voice.elapsed)})
+            : t('Record')}
         </Button>
         <Chip
           isSelected={textOnIpfs}

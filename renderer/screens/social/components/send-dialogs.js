@@ -130,6 +130,10 @@ export function ConfirmDialog({pending, onSend, onCancel}) {
                       'The video is hosted by your node ({{size}} KB): no storage fee.',
                       {size: kilobytes(file.bytes.length), nsSeparator: '|'}
                     ),
+                    cover: t(
+                      "The video's cover is hosted by your node ({{size}} KB): no storage fee.",
+                      {size: kilobytes(file.bytes.length), nsSeparator: '|'}
+                    ),
                     sound: t(
                       'The sound is hosted by your node ({{size}} KB): no storage fee.',
                       {size: kilobytes(file.bytes.length), nsSeparator: '|'}
@@ -150,6 +154,10 @@ export function ConfirmDialog({pending, onSend, onCancel}) {
                     }),
                     video: t(
                       'The video is already stored on IPFS: no new fee.',
+                      {nsSeparator: '|'}
+                    ),
+                    cover: t(
+                      "The video's cover is already stored on IPFS: no new fee.",
                       {nsSeparator: '|'}
                     ),
                     sound: t(
@@ -176,6 +184,10 @@ export function ConfirmDialog({pending, onSend, onCancel}) {
                   ),
                   video: t(
                     'Storing the video on IPFS ({{size}} KB): about {{fee}} iDNA (at most {{most}}).',
+                    {...values, nsSeparator: '|'}
+                  ),
+                  cover: t(
+                    "Storing the video's cover on IPFS ({{size}} KB): about {{fee}} iDNA (at most {{most}}).",
                     {...values, nsSeparator: '|'}
                   ),
                   sound: t(

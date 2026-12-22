@@ -231,7 +231,7 @@ export async function prepareCall(call, socialCall) {
 
 /**
  * A post, reply or comment from the editor, ready to confirm: its files (the text when it goes on IPFS, then each
- * media in order: [{bytes, type, what}], `what` its name in a refusal), the call and the fees. With `selfHosted`
+ * media in order: [{bytes, type, what, cover?}], `what` its name in a refusal, `cover` a video's still), the call and the fees. With `selfHosted`
  * (B-311) the author's node hosts the files alone: no storeToIpfs, no storage fee. The same file twice is stored
  * once. Throws when the balance cannot pay the most it may cost.
  */
@@ -241,7 +241,7 @@ export async function prepareDraft(
   stored = new Set()
 ) {
   const from = await call('dna_getCoinbaseAddr')
-  const files = []
+  let files = []
   const add = async (what, bytes) => {
     const file = await prepareFile(call, from, what, bytes, stored, {
       selfHosted,
@@ -266,16 +266,37 @@ export async function prepareDraft(
         )
       throw error
     }
-    items.push({media: address, mediaType: item.type || IMAGE_TYPE})
-  }
-  const socialCall = SocialCall.post(
-    makePostArgument(message, {
-      replyTo: target.replyTo,
-      channel: target.channel,
-      media: items,
+    // The still of a video: kept as its media is.
+    const cover = item.cover
+      ? // eslint-disable-next-line no-await-in-loop
+        await add('cover', item.cover)
+      : null
+    items.push({
+      media: address,
+      mediaType: item.type || IMAGE_TYPE,
+      ...(cover ? {cover} : {}),
     })
-  )
-  const fee = await estimateCall(call, from, socialCall)
+  }
+  const postCall = (withCovers) =>
+    SocialCall.post(
+      makePostArgument(message, {
+        replyTo: target.replyTo,
+        channel: target.channel,
+        media: withCovers ? items : items.map(({cover, ...item}) => item),
+      })
+    )
+  const hasCovers = items.some(({cover}) => cover)
+  let socialCall = postCall(hasCovers)
+  let fee
+  try {
+    fee = await estimateCall(call, from, socialCall)
+  } catch (error) {
+    // The covers are our own addition: a contract that refused them still gets the post.
+    if (!hasCovers) throw error
+    socialCall = postCall(false)
+    fee = await estimateCall(call, from, socialCall)
+    files = files.filter(({what}) => what !== 'cover')
+  }
   const {balance} = (await call('dna_getBalance', [from])) || {}
   const most =
     fee.maxFee +

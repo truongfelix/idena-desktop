@@ -5,8 +5,8 @@ import {Box, Text} from '@chakra-ui/react'
 import {useSocialIdentity} from '../hooks'
 import {useSocial} from '../provider'
 import {shortAddress} from '../people'
-import {LINK, MUTED} from './theme'
-import {identityColor, showsAge} from '../format'
+import {MUTED, STRONG} from './theme'
+import {showsAge, themedIdentityColor} from '../format'
 import {memberStatus} from '../vouching'
 import {activeBan} from '../moderation'
 import {ModerationContext} from '../moderation-hooks'
@@ -74,9 +74,10 @@ export function NameLink({address, onProfile, ...props}) {
   return (
     <Text
       as="button"
-      color={LINK}
-      fontWeight={500}
+      color={STRONG}
+      fontWeight={600}
       textAlign="left"
+      _hover={{textDecoration: 'underline'}}
       onClick={(e) => {
         e.stopPropagation()
         onProfile(address)
@@ -110,7 +111,7 @@ export function IdentityLabel({address, withAge = false, ...props}) {
     <Text
       as="span"
       fontWeight={500}
-      color={identityColor(status) || MUTED}
+      color={themedIdentityColor(status) || MUTED}
       {...props}
     >
       {label}

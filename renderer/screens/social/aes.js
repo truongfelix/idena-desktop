@@ -38,8 +38,8 @@ export async function encryptAesGcm(plain, keyBase64) {
   return out
 }
 
-/** `bytes` opened with `keyBase64` as a text; null when it does not open. */
-export async function decryptAesGcm(bytes, keyBase64) {
+/** `bytes` opened with `keyBase64`, as bytes; null when it does not open. */
+export async function openAesGcm(bytes, keyBase64) {
   try {
     const key = fromBase64(keyBase64)
     if (!key || key.length !== 32 || bytes.length < 12 + 16) return null
@@ -50,13 +50,20 @@ export async function decryptAesGcm(bytes, keyBase64) {
       false,
       ['decrypt']
     )
-    const plain = await crypto.subtle.decrypt(
-      {name: 'AES-GCM', iv: bytes.slice(0, 12)},
-      cryptoKey,
-      bytes.slice(12)
+    return new Uint8Array(
+      await crypto.subtle.decrypt(
+        {name: 'AES-GCM', iv: bytes.slice(0, 12)},
+        cryptoKey,
+        bytes.slice(12)
+      )
     )
-    return textDecoder.decode(plain)
   } catch {
     return null
   }
+}
+
+/** `bytes` opened with `keyBase64` as a text; null when it does not open. */
+export async function decryptAesGcm(bytes, keyBase64) {
+  const plain = await openAesGcm(bytes, keyBase64)
+  return plain && textDecoder.decode(plain)
 }

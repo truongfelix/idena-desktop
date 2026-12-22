@@ -99,9 +99,84 @@ async function isAnimation(bytes, type) {
   }
 }
 
+/** The longer side of a video's cover, and how long a video is given to show a picture. */
+const COVER_SIDE = 480
+const COVER_WAIT_MS = 8000
+
+/** How far into a video of `duration` seconds its cover is taken: past a black start, within a short one. */
+export const coverTime = (duration) =>
+  Number.isFinite(duration) ? Math.min(1, duration / 4) : 0
+
+/** The cover of a video on screen (`video`, a loaded element) as a canvas; null when it has no picture yet. */
+export function videoFrame(video) {
+  if (!video.videoWidth || !video.videoHeight) return null
+  const [width, height] = scaledSize(
+    video.videoWidth,
+    video.videoHeight,
+    COVER_SIDE
+  )
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  canvas.getContext('2d').drawImage(video, 0, 0, width, height)
+  return canvas
+}
+
+/** A still of the video `bytes`, WebP, for the lists; null when this computer cannot show the video. */
+async function videoCover(bytes, type) {
+  const url = URL.createObjectURL(new Blob([bytes], {type}))
+  const video = document.createElement('video')
+  const next = (event) =>
+    new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error(event)), COVER_WAIT_MS)
+      video.addEventListener(
+        event,
+        () => {
+          clearTimeout(timer)
+          resolve()
+        },
+        {once: true}
+      )
+    })
+  try {
+    video.muted = true
+    video.preload = 'auto'
+    const loaded = next('loadeddata')
+    video.src = url
+    await loaded
+    const time = coverTime(video.duration)
+    if (time > 0) {
+      const moved = next('seeked')
+      video.currentTime = time
+      await moved
+    }
+    const canvas = videoFrame(video)
+    if (!canvas) return null
+    return await new Promise((resolve) => {
+      canvas.toBlob(
+        async (blob) =>
+          resolve(
+            blob?.type === IMAGE_TYPE
+              ? new Uint8Array(await blob.arrayBuffer())
+              : null
+          ),
+        IMAGE_TYPE,
+        QUALITY
+      )
+    })
+  } catch {
+    return null
+  } finally {
+    video.removeAttribute('src')
+    video.load()
+    URL.revokeObjectURL(url)
+  }
+}
+
 /**
  * The draft of a picked `file` (B-222; `audio`: picked as a sound): a moving picture, a video or a sound under the
- * 900 KB of one IPFS file as it is ({asIs: true, type, bytes}; an MP4 without its details), any other picture
+ * 900 KB of one IPFS file as it is ({asIs: true, type, bytes}; an MP4 without its details; a video with
+ * its `cover`), any other picture
  * encoded as WebP ({sides, side, bytes, type}; `stillInstead` when it moved but was too large). Throws with a reason
  * the editor shows.
  */
@@ -127,7 +202,10 @@ export async function pickMedia(file, {audio = false} = {}) {
       throw new Error(
         'its parts cannot be read, so the place where it was taken cannot be removed'
       )
-    return {asIs: true, type: picked.asIs, bytes: sent}
+    const draft = {asIs: true, type: picked.asIs, bytes: sent}
+    if (!picked.asIs.startsWith('video/')) return draft
+    const cover = await videoCover(sent, picked.asIs)
+    return cover ? {...draft, cover} : draft
   }
   if (picked.tooLarge)
     throw new Error(

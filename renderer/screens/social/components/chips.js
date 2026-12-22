@@ -3,6 +3,7 @@ import {useTranslation} from 'react-i18next'
 import {Button} from '@chakra-ui/react'
 import {useSocial} from '../provider'
 import {person} from '../people'
+import {CheckIcon} from './icons'
 
 /** A chip as the phone's FilterChip: selected or not. */
 export function Chip({isSelected, onClick, children, ...props}) {
@@ -22,7 +23,7 @@ export function Chip({isSelected, onClick, children, ...props}) {
       onClick={onClick}
       {...props}
     >
-      {isSelected && '✓ '}
+      {isSelected && <CheckIcon boxSize={4} mr={1} />}
       {children}
     </Button>
   )

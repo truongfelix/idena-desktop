@@ -24,6 +24,7 @@ import {topicChannel, topicOf} from '../topics'
 import {useTrust} from '../profile-hooks'
 import {ProfileCall, profilesEnabled} from '../profiles'
 import {activeBan} from '../moderation'
+import {GearIcon, MoreIcon} from './icons'
 import {ReportDialog} from './moderation-dialogs'
 import {ModeratorDialog, useModerator} from './moderator-actions'
 
@@ -41,11 +42,7 @@ function MoreButton({label}) {
       size="sm"
       aria-label={label}
       title={label}
-      icon={
-        <Text fontSize="lg" fontWeight={700} color="gray.700" lineHeight={1}>
-          ⋯
-        </Text>
-      }
+      icon={<MoreIcon boxSize={6} color="gray.900" />}
     />
   )
 }
@@ -239,11 +236,7 @@ export function OwnProfileMenu({onEdit, openSettings}) {
           size="md"
           aria-label={t('Profile and settings')}
           title={t('Profile and settings')}
-          icon={
-            <Text fontSize="lg" color="gray.700" lineHeight={1}>
-              ⚙
-            </Text>
-          }
+          icon={<GearIcon boxSize={6} color="gray.900" />}
         />
         <MenuList zIndex="popover">
           {profilesEnabled && (

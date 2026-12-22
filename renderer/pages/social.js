@@ -32,11 +32,19 @@ import {BackToTop} from '../screens/social/components/back-to-top'
 import {TopicView} from '../screens/social/views/topic'
 import {SettingsTab, SocialSettingsView} from '../screens/social/views/settings'
 import {ModerationTab, ModerationView} from '../screens/social/views/moderation'
-import {ChatView, MessagesList} from '../screens/social/views/messages'
+import {
+  ChatTitle,
+  ChatView,
+  MessagesList,
+} from '../screens/social/views/messages'
 import {GroupEditView} from '../screens/social/views/groups'
 import {OpenTopicContext} from '../screens/social/components/topic'
 import {topicOf, topicChannel} from '../screens/social/topics'
+import {shownNames} from '../screens/social/profiles'
+import {MentionContext} from '../screens/social/components/rich-text'
 import {threadPost} from '../screens/social/hiding'
+import {scrollingParent} from '../screens/social/scrolling'
+import {BackIcon, InfoIcon} from '../screens/social/components/icons'
 import {
   editorMove,
   replyFocusInThread,
@@ -131,6 +139,22 @@ export default function SocialPage() {
         shallow: true,
       }),
     [router]
+  )
+  // The "@name" of the texts, by who holds the name now.
+  const openProfileRef = React.useRef(openProfile)
+  openProfileRef.current = openProfile
+  const {profiles} = social
+  const mentions = React.useMemo(
+    () => ({
+      addressOf: new Map(
+        Object.entries(shownNames(profiles)).map(([address, name]) => [
+          name.slice(1),
+          address,
+        ])
+      ),
+      open: (address) => openProfileRef.current(address),
+    }),
+    [profiles]
   )
   // A conversation by its key: its participants, lowercase, sorted, joined by "-", after "clear:" or "public:" for
   // those kinds of contract v7's messages; or a group's (groups.js).
@@ -273,12 +297,7 @@ export default function SocialPage() {
     )
   else if (chatKey !== null)
     content = (
-      <ChatView
-        chatKey={chatKey}
-        now={now}
-        openProfile={openProfile}
-        openChat={openChat}
-      />
+      <ChatView key={chatKey} chatKey={chatKey} now={now} openChat={openChat} />
     )
   else if (topic !== null)
     content = (
@@ -395,135 +414,139 @@ export default function SocialPage() {
   return (
     <Layout>
       <OpenTopicContext.Provider value={openTopic}>
-        <Page>
-          <Stack spacing={4} w="full" maxW="3xl" sx={SOCIAL_FONT_SIZES}>
-            <Flex align="center" justify="space-between">
-              <PageTitle mb={0}>{t('Social')}</PageTitle>
-              <HStack
-                as="button"
-                spacing={2}
-                onClick={() => setIsInfoOpen(true)}
-                title={t('Details')}
-              >
-                <StatusDot health={state.health} size={3} />
-                {node?.peers > 0 && (
-                  <Text fontWeight={500} color="muted">
-                    {node.peers}
-                  </Text>
-                )}
-                <Text color="muted">ⓘ</Text>
-              </HStack>
-            </Flex>
-            <WaitingLine />
-            {missingMethod && (
-              <Text fontSize="sm" color="red.500">
-                {t(
-                  'This node cannot read Idena Social. It needs a node version with the bcn_contractCalls method, as the one built into this app.'
-                )}
-              </Text>
+        <MentionContext.Provider value={mentions}>
+          <Page>
+            <Stack spacing={4} w="full" maxW="3xl" sx={SOCIAL_FONT_SIZES}>
+              <Flex align="center" justify="space-between">
+                <PageTitle mb={0}>{t('Social')}</PageTitle>
+                <HStack
+                  as="button"
+                  spacing={2}
+                  onClick={() => setIsInfoOpen(true)}
+                  title={t('Details')}
+                >
+                  <StatusDot health={state.health} size={3} />
+                  {node?.peers > 0 && (
+                    <Text fontWeight={500} color="muted">
+                      {node.peers}
+                    </Text>
+                  )}
+                  <InfoIcon color="muted" />
+                </HStack>
+              </Flex>
+              <WaitingLine />
+              {missingMethod && (
+                <Text fontSize="sm" color="red.500">
+                  {t(
+                    'This node cannot read Idena Social. It needs a node version with the bcn_contractCalls method, as the one built into this app.'
+                  )}
+                </Text>
+              )}
+              {error && !missingMethod && (
+                <SmallText>
+                  {error.timeout
+                    ? t('The node took too long to answer. Trying again.')
+                    : t('The last read failed ({{message}}). Trying again.', {
+                        message: error.message,
+                      })}
+                </SmallText>
+              )}
+              {/* Pinned at the top while the page scrolls, over the scrolling area's 24 px top padding too (B-175). */}
+              {!sending.draft && (
+                <Box
+                  ref={headerRef}
+                  position="sticky"
+                  top={-6}
+                  zIndex={2}
+                  bg="surface"
+                  py={2}
+                >
+                  {onPage ? (
+                    <HStack spacing={4} minH={8}>
+                      <Button
+                        variant="link"
+                        leftIcon={<BackIcon />}
+                        flexShrink={0}
+                        onClick={() => router.back()}
+                      >
+                        {t('Back')}
+                      </Button>
+                      {chatKey !== null && query.list === undefined && (
+                        <ChatTitle
+                          chatKey={chatKey}
+                          openProfile={openProfile}
+                        />
+                      )}
+                    </HStack>
+                  ) : (
+                    <HStack spacing={1} flexWrap="wrap" rowGap={2}>
+                      <TabButton
+                        isActive={view === View.Feed}
+                        onClick={() => go({view: View.Feed})}
+                      >
+                        {t('Feed')}
+                      </TabButton>
+                      <TabButton
+                        isActive={view === View.Messages}
+                        badge={unreadConversations}
+                        onClick={() => go({view: View.Messages})}
+                      >
+                        {t('Messages')}
+                      </TabButton>
+                      <TabButton
+                        isActive={view === View.Notifications}
+                        badge={unread.length + offersTo.length}
+                        onClick={() => go({view: View.Notifications})}
+                      >
+                        {t('Notifications')}
+                      </TabButton>
+                      <TabButton
+                        isActive={view === View.Profile}
+                        onClick={() => go({view: View.Profile})}
+                      >
+                        {t('Profile')}
+                      </TabButton>
+                      <Box flex={1} />
+                      <PrimaryButton
+                        isDisabled={!sending.canAct}
+                        onClick={() => sending.startDraft(PostTarget.newPost())}
+                      >
+                        {t('Post')}
+                      </PrimaryButton>
+                    </HStack>
+                  )}
+                  {/* Pinned too: in a long thread or conversation the answer to an action is not out of view. */}
+                  {status && <Box pt={2}>{status}</Box>}
+                </Box>
+              )}
+              {content}
+            </Stack>
+            {!sending.draft && postId === null && chatKey === null && (
+              <BackToTop areaOf={scrollArea} />
             )}
-            {error && !missingMethod && (
-              <SmallText>
-                {error.timeout
-                  ? t('The node took too long to answer. Trying again.')
-                  : t('The last read failed ({{message}}). Trying again.', {
-                      message: error.message,
-                    })}
-              </SmallText>
+            {isInfoOpen && (
+              <SocialInfoDialog
+                state={state}
+                onClose={() => setIsInfoOpen(false)}
+              />
             )}
-            {/* Pinned at the top while the page scrolls, over the scrolling area's 24 px top padding too (B-175). */}
-            {!sending.draft && (
-              <Box
-                ref={headerRef}
-                position="sticky"
-                top={-6}
-                zIndex={2}
-                bg="surface"
-                py={2}
-              >
-                {onPage ? (
-                  <Button
-                    variant="link"
-                    alignSelf="flex-start"
-                    onClick={() => router.back()}
-                  >
-                    ← {t('Back')}
-                  </Button>
-                ) : (
-                  <HStack spacing={1}>
-                    <TabButton
-                      isActive={view === View.Feed}
-                      onClick={() => go({view: View.Feed})}
-                    >
-                      {t('Feed')}
-                    </TabButton>
-                    <TabButton
-                      isActive={view === View.Messages}
-                      badge={unreadConversations}
-                      onClick={() => go({view: View.Messages})}
-                    >
-                      {t('Messages')}
-                    </TabButton>
-                    <TabButton
-                      isActive={view === View.Notifications}
-                      badge={unread.length + offersTo.length}
-                      onClick={() => go({view: View.Notifications})}
-                    >
-                      {t('Notifications')}
-                    </TabButton>
-                    <TabButton
-                      isActive={view === View.Profile}
-                      onClick={() => go({view: View.Profile})}
-                    >
-                      {t('Profile')}
-                    </TabButton>
-                    <Box flex={1} />
-                    <PrimaryButton
-                      isDisabled={!sending.canAct}
-                      onClick={() => sending.startDraft(PostTarget.newPost())}
-                    >
-                      {t('Post')}
-                    </PrimaryButton>
-                  </HStack>
-                )}
-              </Box>
+            {sending.confirm && (
+              <ConfirmDialog
+                pending={sending.confirm}
+                onSend={sending.send}
+                onCancel={sending.cancelConfirm}
+              />
             )}
-            {!sending.draft && status}
-            {content}
-          </Stack>
-          {!sending.draft && postId === null && (
-            <BackToTop areaOf={scrollArea} />
-          )}
-          {isInfoOpen && (
-            <SocialInfoDialog
-              state={state}
-              onClose={() => setIsInfoOpen(false)}
-            />
-          )}
-          {sending.confirm && (
-            <ConfirmDialog
-              pending={sending.confirm}
-              onSend={sending.send}
-              onCancel={sending.cancelConfirm}
-            />
-          )}
-          {renaming && (
-            <NameDialog
-              key={renaming}
-              address={renaming}
-              onClose={() => setRenaming(null)}
-            />
-          )}
-        </Page>
+            {renaming && (
+              <NameDialog
+                key={renaming}
+                address={renaming}
+                onClose={() => setRenaming(null)}
+              />
+            )}
+          </Page>
+        </MentionContext.Provider>
       </OpenTopicContext.Provider>
     </Layout>
   )
-}
-
-/** The nearest ancestor of `element` that scrolls its content, or null. */
-function scrollingParent(element) {
-  for (let node = element?.parentElement; node; node = node.parentElement) {
-    if (/(auto|scroll)/.test(getComputedStyle(node).overflowY)) return node
-  }
-  return null
 }

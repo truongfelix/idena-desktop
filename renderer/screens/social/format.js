@@ -53,3 +53,44 @@ export function identityLabel(stateOrStatus, age) {
   const status = identityStatus(stateOrStatus)
   return showsAge(status, age) ? `${status} · age ${age}` : status
 }
+
+/**
+ * The same color as a CSS value that reads on the dark theme too: the theme gives the dark one as a variable
+ * (shared/theme.js, DARK_IDENTITY_COLORS), the light one stands without it.
+ */
+export const themedIdentityColor = (state) =>
+  IDENTITY_COLORS[state]
+    ? `var(--idena-id-${state}, ${IDENTITY_COLORS[state]})`
+    : null
+
+/** The date and time of `time` (Unix seconds) in full, in the language `lng`. */
+export const fullTime = (time, lng) =>
+  new Intl.DateTimeFormat(lng || undefined, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(new Date(time * 1000))
+
+/** The time of day of `time` (Unix seconds), in the language `lng`. */
+export const clockTime = (time, lng) =>
+  new Intl.DateTimeFormat(lng || undefined, {timeStyle: 'short'}).format(
+    new Date(time * 1000)
+  )
+
+/** How many of the computer's days `time` is before `now` (both Unix seconds): 0 today, 1 yesterday. */
+export function daysAgo(time, now) {
+  const midnight = (seconds) => new Date(seconds * 1000).setHours(0, 0, 0, 0)
+  // Rounded: a day of a clock change has 23 or 25 hours.
+  return Math.round((midnight(now) - midnight(time)) / 86400000)
+}
+
+/** The day of `time` (Unix seconds) in the language `lng`, with its year when it is not this one's. */
+export function dayText(time, now, lng) {
+  const date = new Date(time * 1000)
+  const sameYear = date.getFullYear() === new Date(now * 1000).getFullYear()
+  return new Intl.DateTimeFormat(lng || undefined, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    ...(sameYear ? {} : {year: 'numeric'}),
+  }).format(date)
+}

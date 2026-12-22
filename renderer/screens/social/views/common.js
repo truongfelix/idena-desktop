@@ -18,6 +18,13 @@ import {SmallText} from '../../../shared/components/components'
 import {TodoVotingCountBadge} from '../../oracles/components'
 import {shortAddress} from '../people'
 import {FollowChip} from '../components/chips'
+import {
+  CheckIcon,
+  CloseIcon,
+  CopyIcon,
+  PencilIcon,
+  SearchIcon,
+} from '../components/icons'
 import {PersonName} from '../components/identity'
 import {useSocial} from '../provider'
 import {PersonAvatar} from '../components/profile-public'
@@ -35,6 +42,8 @@ export const SOCIAL_FONT_SIZES = {
   '--chakra-fontSizes-mdx': '17px',
   '--chakra-fontSizes-base': '18px',
   '--chakra-fontSizes-lg': '20px',
+  // The app's grey (2.8:1 on white) is hard to read at these many small texts: the text's own color, lighter.
+  '--chakra-colors-muted': 'rgb(var(--idena-text) / 0.78)',
 }
 
 export const useNow = () => {
@@ -79,7 +88,7 @@ export function SearchField({
   return (
     <InputGroup size="lg">
       <InputLeftElement pointerEvents="none" color="muted">
-        🔍
+        <SearchIcon />
       </InputLeftElement>
       <Input
         value={value}
@@ -102,7 +111,7 @@ export function SearchField({
                 aria-label={t('Clear the search')}
                 onClick={() => onChange('')}
               >
-                ✕
+                <CloseIcon boxSize={4} />
               </Button>
             )}
             {trailing}
@@ -146,7 +155,7 @@ export function ContactRow({contact, onProfile, onRename}) {
           size="sm"
           aria-label={t('Rename')}
           title={t('Rename')}
-          icon={<Text>✎</Text>}
+          icon={<PencilIcon />}
           onClick={(e) => {
             e.stopPropagation()
             onRename(contact.address)
@@ -167,7 +176,7 @@ export function CopyButton({value}) {
       size="xs"
       aria-label={t('Copy the address')}
       title={t('Copy the address')}
-      icon={<Text>{hasCopied ? '✓' : '⧉'}</Text>}
+      icon={hasCopied ? <CheckIcon boxSize={4} /> : <CopyIcon boxSize={4} />}
       onClick={onCopy}
     />
   )
@@ -175,7 +184,7 @@ export function CopyButton({value}) {
 
 export function TabButton({isActive, onClick, badge, children}) {
   return (
-    <Button variant="tab" isActive={isActive} onClick={onClick}>
+    <Button variant="tab" flexShrink={0} isActive={isActive} onClick={onClick}>
       <HStack spacing={2}>
         <Text as="span">{children}</Text>
         {badge > 0 && (
