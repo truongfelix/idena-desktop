@@ -60,7 +60,11 @@ export function VouchPanel({address, profile}) {
   if (!profilesEnabled || !profile || !me) return null
   const iVouch = profile.voucher === me
   const canOffer =
-    !profile.voucher && isVouchable(profile.state) && isValidated(mine?.state)
+    // A banned account's profile comes before it is read, without its state (moderation-feed.js).
+    profile.state !== undefined &&
+    !profile.voucher &&
+    isVouchable(profile.state) &&
+    isValidated(mine?.state)
   const step =
     hiddenName && epoch !== null
       ? challengeStep(challenge ?? null, epoch, address)

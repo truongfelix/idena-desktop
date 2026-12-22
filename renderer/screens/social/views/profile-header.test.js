@@ -21,6 +21,7 @@ jest.mock('../profile-hooks', () => ({
   useTrust: () => mockQuery.trust,
   useTrustsGiven: () => mockQuery.given,
   useMembers: () => mockQuery.members,
+  useRetryProfile: () => () => {},
 }))
 jest.mock('../hooks', () => ({useIpfsContent: () => ({})}))
 jest.mock('../components/hide-menu', () => ({

@@ -437,53 +437,54 @@ export default function SocialPage() {
       <OpenTopicContext.Provider value={openTopic}>
         <MentionContext.Provider value={mentions}>
           <Page {...(hasRoom ? {px: DISCOVER_PAGE_PX} : {})}>
-            <Flex w="full" align="flex-start" sx={SOCIAL_FONT_SIZES}>
-              <Stack spacing={4} flex={1} minW={0} maxW="3xl">
-                <Flex align="center" justify="space-between">
-                  <PageTitle mb={0}>{t('Social')}</PageTitle>
-                  <HStack
-                    as="button"
-                    spacing={2}
-                    onClick={() => setIsInfoOpen(true)}
-                    title={t('Details')}
-                  >
-                    <StatusDot health={state.health} size={3} />
-                    {node?.peers > 0 && (
-                      <Text fontWeight={500} color="muted">
-                        {node.peers}
-                      </Text>
-                    )}
-                    <InfoIcon color="muted" />
-                  </HStack>
-                </Flex>
-                <WaitingLine />
-                {missingMethod && (
-                  <Text fontSize="sm" color="red.500">
-                    {t(
-                      'This node cannot read Idena Social. It needs a node version with the bcn_contractCalls method, as the one built into this app.'
-                    )}
-                  </Text>
-                )}
-                {error && !missingMethod && (
-                  <Box role="status">
-                    <SmallText>
-                      {error.timeout
-                        ? t('The node took too long to answer. Trying again.')
-                        : t('The last read failed. Trying again.')}
-                    </SmallText>
-                    {!error.timeout && <ErrorDetails error={error} />}
-                  </Box>
-                )}
-                {/* Pinned at the top while the page scrolls, over the scrolling area's 24 px top padding too (B-175). */}
-                {!sending.draft && (
-                  <Box
-                    ref={headerRef}
-                    position="sticky"
-                    top={-6}
-                    zIndex={2}
-                    bg="surface"
-                    py={2}
-                  >
+            <Stack spacing={4} w="full" sx={SOCIAL_FONT_SIZES}>
+              {/* Over the feed and its column both: as wide in every view, nothing of it moves between them. */}
+              <Flex align="center" justify="space-between" maxW="3xl">
+                <PageTitle mb={0}>{t('Social')}</PageTitle>
+                <HStack
+                  as="button"
+                  spacing={2}
+                  onClick={() => setIsInfoOpen(true)}
+                  title={t('Details')}
+                >
+                  <StatusDot health={state.health} size={3} />
+                  {node?.peers > 0 && (
+                    <Text fontWeight={500} color="muted">
+                      {node.peers}
+                    </Text>
+                  )}
+                  <InfoIcon color="muted" />
+                </HStack>
+              </Flex>
+              <WaitingLine />
+              {missingMethod && (
+                <Text fontSize="sm" color="red.500">
+                  {t(
+                    'This node cannot read Idena Social. It needs a node version with the bcn_contractCalls method, as the one built into this app.'
+                  )}
+                </Text>
+              )}
+              {error && !missingMethod && (
+                <Box role="status">
+                  <SmallText>
+                    {error.timeout
+                      ? t('The node took too long to answer. Trying again.')
+                      : t('The last read failed. Trying again.')}
+                  </SmallText>
+                  {!error.timeout && <ErrorDetails error={error} />}
+                </Box>
+              )}
+              {/* Pinned at the top while the page scrolls, over the scrolling area's 24 px top padding too (B-175). */}
+              {!sending.draft && (
+                <Box
+                  ref={headerRef}
+                  position="sticky"
+                  top={-6}
+                  zIndex={2}
+                  bg="surface"
+                  py={2}
+                >
+                  <Box maxW="3xl">
                     {onPage ? (
                       <HStack spacing={4} minH={8}>
                         <Button
@@ -543,17 +544,21 @@ export default function SocialPage() {
                     {/* Pinned too: in a long thread or conversation the answer to an action is not out of view. */}
                     {status && <Box pt={2}>{status}</Box>}
                   </Box>
-                )}
-                {content}
-              </Stack>
-              {showsDiscover && (
-                <DiscoverColumn
-                  now={now}
-                  openThread={openThread}
-                  openProfile={openProfile}
-                />
+                </Box>
               )}
-            </Flex>
+              <Flex align="flex-start">
+                <Box flex={1} minW={0} maxW="3xl">
+                  {content}
+                </Box>
+                {showsDiscover && (
+                  <DiscoverColumn
+                    now={now}
+                    openThread={openThread}
+                    openProfile={openProfile}
+                  />
+                )}
+              </Flex>
+            </Stack>
             {!sending.draft && postId === null && chatKey === null && (
               <BackToTop areaOf={scrollArea} />
             )}

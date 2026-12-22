@@ -19,6 +19,8 @@ export const MAX_PEOPLE = 5
 /** People worked out for the MAX_PEOPLE shown: the Trusts stored may count no longer (peopleShown). */
 export const PEOPLE_READ = 2 * MAX_PEOPLE
 export const MAX_POPULAR = 3
+/** Posts worked out for the MAX_POPULAR shown: some may be hidden meanwhile, or by a word of their text on IPFS. */
+const POPULAR_READ = 4 * MAX_POPULAR
 
 function visitThread(node, visit) {
   visit(node)
@@ -72,11 +74,13 @@ const storedTrust = (profile) =>
 
 /**
  * The authors of the last PEOPLE_WINDOW not followed yet, the most trusted first, then those the most different
- * people liked: {address, likedBy}. Someone's likes count once per author; one's own on oneself and a banned
+ * people liked: {address, trust, likedBy}, `trust` as stored. Someone's likes count once per author; one's own on oneself and a banned
  * account's do not. An author nobody trusts or likes is left out. On a tie, the one liked last, then by address.
  */
 export function peopleToFollow(input, max = PEOPLE_READ) {
-  const {posts, people, profiles = {}, now, isBanned} = input
+  const {posts, people, profiles = {}, me, now, isBanned} = input
+  // Not known yet: one's own account would be among them.
+  if (!me) return []
   const since = now - PEOPLE_WINDOW
   const authors = new Map()
   for (const post of posts)
@@ -112,29 +116,35 @@ export function peopleToFollow(input, max = PEOPLE_READ) {
         (a.address < b.address ? -1 : 1)
     )
     .slice(0, max)
-    .map(({address, likedBy}) => ({address, likedBy}))
+    .map(({address, trust, likedBy}) => ({address, trust, likedBy}))
 }
 
 /**
- * The people to show of `people` (peopleToFollow), each with `trustedBy`, the Trusts that count now, from `trusts`
- * (the query of each one's Trust, readTrust): in the order of the numbers shown, without those with nothing to say.
- * While any is read, the first ones as they are, `trustedBy` null: they take their places in one change.
+ * The people to show of `people` (peopleToFollow), each with `trustedBy`: the Trusts that count now, from `trusts`
+ * (the query of each one's Trust, readTrust), null while they are read, or when that failed for someone with a stored
+ * Trust. In the order of the numbers shown once all are read, a failed one at its stored Trust, without those with
+ * nothing to say; in the stored order until then: nobody moves twice.
  */
 export function peopleShown(people, trusts, max = MAX_PEOPLE) {
-  if (trusts.some((trust) => trust?.isLoading))
-    return people.slice(0, max).map((one) => ({...one, trustedBy: null}))
-  return people
-    .map((one, index) => ({
-      ...one,
-      trustedBy: trusts[index]?.data?.counted.length ?? 0,
-    }))
-    .filter(({trustedBy, likedBy}) => trustedBy > 0 || likedBy > 0)
-    .sort((a, b) => b.trustedBy - a.trustedBy || b.likedBy - a.likedBy)
+  const read = people.map((one, index) => {
+    const {data, isLoading} = trusts[index] ?? {}
+    if (data) return {...one, trustedBy: data.counted.length}
+    return {...one, trustedBy: isLoading || one.trust > 0 ? null : 0}
+  })
+  const all = trusts.some((trust) => trust?.isLoading)
+    ? read
+    : read.sort(
+        (a, b) =>
+          (b.trustedBy ?? b.trust) - (a.trustedBy ?? a.trust) ||
+          b.likedBy - a.likedBy
+      )
+  return all
+    .filter(({trustedBy, likedBy}) => trustedBy !== 0 || likedBy > 0)
     .slice(0, max)
 }
 
 /** The ids (idKey) of the most liked posts of the week, as the feed's filter ranks them. */
-export function popularPosts({posts, now}, max = MAX_POPULAR) {
+export function popularPosts({posts, now}, max = POPULAR_READ) {
   const authors = new Set()
   return sortFeed(posts.filter(isWhole), FeedSort.Likes, {
     period: FeedPeriod.Week,
@@ -164,24 +174,31 @@ export const discoverInput = ({feed, hidden, me, ...rest}) => ({
   posts: feedPosts(feed, hidden, me),
 })
 
+/** Whether the profiles of all who wrote the `posts` are read: only then does the Trust they were given count. */
+const areProfilesRead = ({posts, profiles = {}}) =>
+  posts.length > 0 && posts.every(({call}) => profiles[call.author])
+
 /**
- * The lists after `current` (null as the column opens): worked out again once REBUILD_AFTER has passed, or once the
- * older blocks are all read (`allRead`) or the profiles are (their Trusts), but not while `held` (someone points at them). Until then they stay as they
- * are, the same object; only a list still empty is filled, as when the posts load after the column opened.
+ * The lists after `current` (null as the column opens). They are worked out again, but not while `held` (someone points
+ * at them), once REBUILD_AFTER has passed, the profiles are read (areProfilesRead), the older blocks are all read
+ * (`allRead`), or twice as many posts are read (a first scan). Until then they stay as they are, the same object; only
+ * a list still empty is filled, as when the posts load after the column opened.
  */
 export function nextLists(current, input, held = false) {
-  const {now, allRead} = input
-  const hasProfiles = Object.keys(input.profiles ?? {}).length > 0
+  const {now, allRead, posts} = input
+  const hasProfiles = areProfilesRead(input)
   const isDue =
     !current ||
     now - current.builtAt >= REBUILD_AFTER ||
     (allRead && !current.allRead) ||
-    (hasProfiles && !current.hasProfiles)
+    (hasProfiles &&
+      (!current.hasProfiles || posts.length >= 2 * current.postCount))
   if (isDue && !(current && held))
     return {
       builtAt: now,
       allRead,
       hasProfiles,
+      postCount: posts.length,
       topics: activeTopics(input),
       people: peopleToFollow(input),
       popular: popularPosts(input),

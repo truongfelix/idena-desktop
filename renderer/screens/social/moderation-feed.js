@@ -35,9 +35,10 @@ export function hiddenStatus(call, state, epoch) {
 export function moderatedProfile(profile, address, state, epoch, me = null) {
   const ban = activeBan(state, address, epoch)
   if (!ban) return profile
-  // One's own profile keeps what it holds (its edit starts from it), with the ban for the banner.
+  // One's own profile keeps what it holds (its edit starts from it), with the ban for the banner; not read yet, it
+  // stays so: an edit of it would save nothing over what there is.
   if (me && String(address).toLowerCase() === me)
-    return {...profile, banned: ban}
+    return profile ? {...profile, banned: ban} : profile
   return {
     ...(profile || {}),
     inStanding: false,

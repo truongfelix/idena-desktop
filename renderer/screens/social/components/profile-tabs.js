@@ -140,6 +140,7 @@ export function useTabStart() {
   const tabsRef = React.useRef()
   const panelRef = React.useRef()
   const isDue = React.useRef(false)
+  const [, redraw] = React.useReducer((n) => n + 1, 0)
   const [minH, setMinH] = React.useState(undefined)
   const pastStart = () =>
     tabsRef.current.getBoundingClientRect().bottom -
@@ -148,6 +149,8 @@ export function useTabStart() {
     const area = scrollingParent(tabsRef.current)
     if (!area || pastStart() <= 1) return
     isDue.current = true
+    // The selected tab clicked again changes nothing else.
+    redraw()
     const under =
       area.getBoundingClientRect().top +
       area.clientHeight -

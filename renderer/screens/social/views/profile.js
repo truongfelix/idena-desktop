@@ -21,7 +21,7 @@ import {
 import {historyDone} from '../scan'
 import {scrollingParent} from '../scrolling'
 import {PAGE_SIZE, Rows, ShowMore} from './common'
-import {useProfile} from '../profile-hooks'
+import {useProfile, useRetryProfile} from '../profile-hooks'
 import {ProfileList} from '../profile-lists'
 import {profileNames} from '../profile-page'
 import {ProfileEditDialog} from '../components/profile-public'
@@ -128,8 +128,8 @@ function ProfilePage({
     isLoading: isProfileLoading,
     isError: isProfileError,
     isFetching: isProfileFetching,
-    refetch: refetchProfile,
   } = useProfile(address)
+  const retryProfile = useRetryProfile()
   // What the feed read of it meanwhile: the name and the picture are there at once.
   const profile = readProfile ?? profiles?.[address]
   const isReading = !profile && isProfileLoading
@@ -236,7 +236,7 @@ function ProfilePage({
           openSettings={openSettings}
           // Once it is read: a dialog opened before would save an empty bio over the one there is.
           onEdit={readProfile ? () => setEditing(true) : null}
-          onRetry={isProfileError && !readProfile ? refetchProfile : null}
+          onRetry={isProfileError && !readProfile ? retryProfile : null}
           isRetrying={isProfileFetching}
           rowRef={rowRef}
         />

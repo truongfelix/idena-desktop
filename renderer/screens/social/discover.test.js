@@ -122,8 +122,8 @@ describe('peopleToFollow', () => {
       }),
     ]
     expect(peopleToFollow(input(feed))).toEqual([
-      {address: carol, likedBy: 2},
-      {address: bob, likedBy: 1},
+      {address: carol, trust: 0, likedBy: 2},
+      {address: bob, trust: 0, likedBy: 1},
     ])
   })
 
@@ -134,7 +134,7 @@ describe('peopleToFollow', () => {
     ]
     expect(
       peopleToFollow(input(feed, {isBanned: (address) => address === eve}))
-    ).toEqual([{address: carol, likedBy: 1}])
+    ).toEqual([{address: carol, trust: 0, likedBy: 1}])
   })
 
   it('leaves out me, the followed, muted, blocked and banned', () => {
@@ -168,10 +168,15 @@ describe('peopleToFollow', () => {
       '0x5': {inStanding: true, trusted: 9, trustedVouched: 0},
     }
     expect(peopleToFollow(input(feed, {profiles}))).toEqual([
-      {address: dave, likedBy: 0},
-      {address: carol, likedBy: 1},
-      {address: bob, likedBy: 2},
+      {address: dave, trust: 3, likedBy: 0},
+      {address: carol, trust: 2, likedBy: 1},
+      {address: bob, trust: 0, likedBy: 2},
     ])
+  })
+
+  it("suggests nobody before one's own address is known", () => {
+    const feed = [node(1, me, {likers: [bob]})]
+    expect(peopleToFollow(input(feed, {me: null}))).toEqual([])
   })
 
   it('orders a tie by the latest like, then by address', () => {
@@ -187,7 +192,7 @@ describe('peopleToFollow', () => {
 })
 
 describe('popularPosts', () => {
-  it('gives the three most liked of the week, the newer first on a tie', () => {
+  it('gives the most liked of the week, the newer first on a tie', () => {
     const feed = [
       node(6, bob, {likers: [me]}),
       node(5, carol, {likers: [me]}),
@@ -196,7 +201,7 @@ describe('popularPosts', () => {
       node(2, me),
       node(1, me, {likers: [bob, carol, dave], ago: 8 * DAY}),
     ]
-    expect(popularPosts(input(feed))).toEqual(['4', '6', '5'])
+    expect(popularPosts(input(feed))).toEqual(['4', '6', '5', '3'])
   })
 
   it('gives one post of each author', () => {
@@ -236,9 +241,13 @@ describe('nextLists', () => {
   })
 
   it('is worked out again once the profiles are read, for their Trusts', () => {
+    const trusted = {inStanding: true, trusted: 2, trustedVouched: 0}
     const lists = nextLists(null, input(second))
     expect(addresses(lists.people)).toEqual([carol, bob])
-    const profiles = {[bob]: {inStanding: true, trusted: 2, trustedVouched: 0}}
+    const mine = {[me]: {inStanding: true}, [bob]: trusted}
+    // Not everyone's yet.
+    expect(nextLists(lists, input(second, {profiles: mine}))).toBe(lists)
+    const profiles = {...mine, [carol]: {inStanding: true}}
     const next = nextLists(lists, input(second, {profiles}))
     expect(addresses(next.people)).toEqual([bob, carol])
     expect(nextLists(next, input(second, {profiles}))).toBe(next)
@@ -318,32 +327,47 @@ describe('shownLists', () => {
 
 describe('peopleShown', () => {
   const trust = (count) => ({data: {counted: Array(count).fill({})}})
-  const one = (address, likedBy) => ({address, likedBy})
+  const one = (address, likedBy, stored = 0) => ({
+    address,
+    trust: stored,
+    likedBy,
+  })
+
+  const shown = (...args) =>
+    peopleShown(...args).map(({address, trustedBy}) => [address, trustedBy])
 
   it('orders by the numbers shown, without those with nothing to say', () => {
-    const suggested = [one('a', 0), one('b', 0), one('c', 2), one('d', 3)]
+    const suggested = [one('a', 0, 9), one('b', 0, 2), one('c', 2), one('d', 3)]
     const trusts = [trust(1), trust(0), {isError: true}, trust(4)]
-    expect(peopleShown(suggested, trusts)).toEqual([
-      {address: 'd', likedBy: 3, trustedBy: 4},
-      {address: 'a', likedBy: 0, trustedBy: 1},
-      {address: 'c', likedBy: 2, trustedBy: 0},
+    expect(shown(suggested, trusts)).toEqual([
+      ['d', 4],
+      ['a', 1],
+      ['c', 0],
+    ])
+  })
+
+  it('keeps the trusted ones in their place, without a number, when the node fails', () => {
+    const suggested = [one('a', 0, 9), one('b', 19, 5), one('c', 2)]
+    const trusts = [{isError: true}, trust(5), {isError: true}]
+    expect(shown(suggested, trusts)).toEqual([
+      ['a', null],
+      ['b', 5],
+      ['c', 0],
     ])
   })
 
   it('fills the places of those whose Trusts count no longer', () => {
     const suggested = [one('a', 0), one('b', 0), one('c', 2)]
     const trusts = suggested.map(() => trust(0))
-    expect(peopleShown(suggested, trusts, 2)).toEqual([
-      {address: 'c', likedBy: 2, trustedBy: 0},
-    ])
+    expect(shown(suggested, trusts, 2)).toEqual([['c', 0]])
   })
 
-  it('waits for them all before anyone moves', () => {
-    const suggested = [one('a', 0), one('b', 5), one('c', 2)]
+  it('moves nobody until all are read', () => {
+    const suggested = [one('a', 0, 3), one('b', 5, 2), one('c', 2)]
     const trusts = [trust(1), {isLoading: true}, trust(9)]
-    expect(peopleShown(suggested, trusts, 2)).toEqual([
-      {address: 'a', likedBy: 0, trustedBy: null},
-      {address: 'b', likedBy: 5, trustedBy: null},
+    expect(shown(suggested, trusts, 2)).toEqual([
+      ['a', 1],
+      ['b', null],
     ])
   })
 })

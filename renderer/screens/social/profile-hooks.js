@@ -108,6 +108,21 @@ export function trustQuery(target) {
 /** The Trust of `target` (an address or "r/<topic>"): its givers and the counts (readTrust). */
 export const useTrust = (target) => useQuery(trustQuery(target))
 
+/** Asks the node again for what it did not answer of the profile, the Trust and the lists on screen. */
+export function useRetryProfile() {
+  const client = useQueryClient()
+  return React.useCallback(
+    () =>
+      client.refetchQueries({
+        active: true,
+        predicate: ({queryKey, state}) =>
+          state.status === 'error' &&
+          ['profile', 'trust'].includes(queryKey[0]),
+      }),
+    [client]
+  )
+}
+
 /** Reads the profiles and Trust again: after a change of one's own in a block. */
 export function useRefreshProfiles() {
   const client = useQueryClient()

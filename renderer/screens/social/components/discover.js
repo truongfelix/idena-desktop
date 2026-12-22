@@ -6,7 +6,13 @@ import {Box, Flex, HStack, Stack, Text} from '@chakra-ui/react'
 import {SmallText} from '../../../shared/components/components'
 import {useSocial} from '../provider'
 import {ipfsCid} from '../calls'
-import {discoverInput, nextLists, peopleShown, shownLists} from '../discover'
+import {
+  MAX_POPULAR,
+  discoverInput,
+  nextLists,
+  peopleShown,
+  shownLists,
+} from '../discover'
 import {likeCount} from '../feed'
 import {timeAgo} from '../format'
 import {ipfsContentQuery} from '../hooks'
@@ -20,6 +26,7 @@ import {FollowChip} from './chips'
 import {HeartIcon} from './icons'
 import {PersonName} from './identity'
 import {ProfilePicture} from './profile-public'
+import {useStickyTop} from './profile-tabs'
 import {FollowTopicChip, OpenTopicContext, TopicAvatar} from './topic'
 import {STRONG} from './theme'
 
@@ -64,7 +71,7 @@ function useReadIpfs(cids) {
 
 /**
  * Why a person is suggested (peopleShown): the Trusts that count now, as their profile says, else who liked their
- * posts; '' while the Trusts are read.
+ * posts; '' while the Trusts are not known.
  */
 export function personReason(t, {trustedBy, likedBy}) {
   if (trustedBy === null) return ''
@@ -72,6 +79,21 @@ export function personReason(t, {trustedBy, likedBy}) {
     ? t('Trusted by {{count}}', {count: trustedBy})
     : t('Liked by {{count}} people', {count: likedBy})
 }
+
+/** A Trust the node did not answer is asked for again this often (ms). */
+const RETRY_MS = 60 * 1000
+
+const columnTrustQuery = ({address}) => ({
+  ...trustQuery(address),
+  refetchInterval: (_, query) =>
+    query.state.status === 'error' ? RETRY_MS : false,
+})
+
+/** The height of the note over the page (AdBanner), then of the ↑ button's corner (back-to-top.js), in pixels. */
+const AROUND = 56 + 88
+
+/** Between the page's pinned tabs and the column, in pixels. */
+const GAP = 8
 
 function Section({title, children}) {
   const id = React.useId()
@@ -181,6 +203,7 @@ export function DiscoverColumn({now, openThread, openProfile}) {
   const {state: moderation, epoch} = React.useContext(ModerationContext)
   const openTopic = React.useContext(OpenTopicContext)
   const columnRef = React.useRef()
+  const top = useStickyTop(columnRef) + GAP
 
   const allRead = Boolean(cache) && historyDone(cache)
   const input = React.useMemo(
@@ -225,7 +248,7 @@ export function DiscoverColumn({now, openThread, openProfile}) {
     ...popular.map(({call}) => ipfsCid(call.message)),
   ])
 
-  const trusts = useQueries(suggested.map(({address}) => trustQuery(address)))
+  const trusts = useQueries(suggested.map(columnTrustQuery))
   const persons = peopleShown(suggested, trusts)
 
   const quotes = popular
@@ -247,6 +270,7 @@ export function DiscoverColumn({now, openThread, openProfile}) {
       }
     })
     .filter(Boolean)
+    .slice(0, MAX_POPULAR)
 
   return (
     <Box
@@ -254,12 +278,12 @@ export function DiscoverColumn({now, openThread, openProfile}) {
       as="aside"
       aria-label={t('Discover')}
       position="sticky"
-      top={0}
+      top={`${top}px`}
       flex="0 0 auto"
       w="clamp(248px, 23vw, 280px)"
       ml={6}
-      // The page's top padding, and the ↑ button's corner under it.
-      maxH="calc(100vh - 24px - 88px)"
+      // From under the tabs (the page's top padding is 24 px) to the ↑ button.
+      maxH={`calc(100vh - ${AROUND + 24 + top}px)`}
       overflowY="auto"
       // Room for the focus ring, which the scrolling would cut.
       p="3px"

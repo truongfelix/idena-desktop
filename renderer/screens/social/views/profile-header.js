@@ -10,7 +10,12 @@ import {memberStatus} from '../vouching'
 import {Chip} from '../components/chips'
 import {CoinIcon, HeartIcon, MailIcon} from '../components/icons'
 import {CopyButton} from './common'
-import {useMembers, useTrust, useTrustsGiven} from '../profile-hooks'
+import {
+  useMembers,
+  useRetryProfile,
+  useTrust,
+  useTrustsGiven,
+} from '../profile-hooks'
 import {ProfileList, inviteeAddresses} from '../profile-lists'
 import {
   Relation,
@@ -303,6 +308,7 @@ function IdentityLine({
   const {data: trust} = useTrust(address)
   const {data: given} = useTrustsGiven(address)
   const {data: identity, isFetching, refetch} = identityQuery
+  const retryProfile = useRetryProfile()
   const status = memberStatus(identity?.state, profile)
   const details =
     identity &&
@@ -335,7 +341,10 @@ function IdentityLine({
           variant="link"
           size="sm"
           isLoading={isFetching}
-          onClick={() => refetch()}
+          onClick={() => {
+            refetch()
+            retryProfile()
+          }}
         >
           {t('Retry')}
         </Button>
