@@ -1,16 +1,16 @@
 {
-  "Can not submit flip": "Неможливо запропонувати фліп",
-  "Keywords are not specified": "Ключові слова не вказані",
+  "Can not submit flip": "Не вдалося надіслати фліп",
+  "Keywords are not specified": "Ключові слова не вказано",
   "Error while uploading flip": "Помилка під час завантаження фліпа",
   "Something went wrong": "Щось пішло не так",
-  "Maximum image size exceeded": "Перевищено максимально можливий розмір зображення",
+  "Maximum image size exceeded": "Перевищено максимальний розмір зображення",
   "Error while importing key": "Помилка під час імпорту ключа",
-  "Internal node is not available, try again in a few seconds": "Вбудована нода (вузел) недоступна, спробуйте знову за кілька секунд",
-  "You can not submit flips having 'Candidate' status": "Ви не можете пропонувати фліпи зі статусом 'Кандидат'",
-  "You cannot submit more flips until the next validation": "Ви не можете запропонувати більше фліпів до наступної валідації",
-  "Can not submit flip during the validation session": "Не можна пропонувати фліпи підчас валідаційної сесії",
-  "Error while sending transaction": "Помилка при відправці транзакції",
+  "Internal node is not available, try again in a few seconds": "Вбудована нода недоступна, спробуйте знову за кілька секунд",
+  "You can not submit flips having 'Candidate' status": "Не можна надсилати фліпи зі статусом «Кандидат»",
+  "You cannot submit more flips until the next validation": "Ви не можете надіслати більше фліпів до наступної валідації",
+  "Can not submit flip during the validation session": "Не можна надсилати фліпи під час валідації",
+  "Error while sending transaction": "Помилка під час надсилання транзакції",
   "Transaction sent": "Транзакцію відправлено",
-  "Error while deleting flip": "Error while deleting flip",
-  "It's not allowed to submit flips with your identity status": "It's not allowed to submit flips with your identity status"
+  "Error while deleting flip": "Помилка під час видалення фліпа",
+  "It's not allowed to submit flips with your identity status": "Ваш статус особистості не дозволяє надсилати фліпи"
 }

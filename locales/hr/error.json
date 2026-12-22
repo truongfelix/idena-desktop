@@ -1,16 +1,16 @@
 {
-  "Can not submit flip": "Ne mogu da pošaljem flipove",
-  "Keywords are not specified": "Ključne riječi nisu određene",
-  "Error while uploading flip": "Greška pri slanju flipa na mrežu",
-  "Something went wrong": "Nešto nije u redu",
+  "Can not submit flip": "Flip se ne može poslati",
+  "Keywords are not specified": "Ključne riječi nisu navedene",
+  "Error while uploading flip": "Greška pri prijenosu flipa",
+  "Something went wrong": "Nešto je pošlo po zlu",
   "Maximum image size exceeded": "Prekoračena je maksimalna veličina slike",
   "Error while importing key": "Greška pri uvozu ključa",
-  "Internal node is not available, try again in a few seconds": "Interni node nije dostupan, probajte ponovo za par sekundi",
-  "You can not submit flips having 'Candidate' status": "Dok ste Kandidat, ne možete da prilažete flipove",
-  "You cannot submit more flips until the next validation": "Ne možete da priložite više flipova prije iduće validacije",
-  "Can not submit flip during the validation session": "Ne možete da priložite flipove dok je validacija u toku",
+  "Internal node is not available, try again in a few seconds": "Ugrađeni čvor nije dostupan, pokušajte ponovno za nekoliko sekundi",
+  "You can not submit flips having 'Candidate' status": "Ne možete slati flipove dok imate status „Kandidat”",
+  "You cannot submit more flips until the next validation": "Ne možete poslati više flipova do sljedeće validacije",
+  "Can not submit flip during the validation session": "Flip se ne može poslati tijekom validacije",
   "Error while sending transaction": "Greška pri slanju transakcije",
-  "Transaction sent": "Transakcija je poslata",
+  "Transaction sent": "Transakcija je poslana",
   "Error while deleting flip": "Greška pri brisanju flipa",
-  "It's not allowed to submit flips with your identity status": "Identitet sa Vašim statusom ne može da pošalje flip"
+  "It's not allowed to submit flips with your identity status": "S vašim statusom identiteta nije dopušteno slati flipove"
 }
