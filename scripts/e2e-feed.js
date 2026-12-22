@@ -185,13 +185,20 @@ const steps = {
       await page.getByRole('button', {name: 'Follow', exact: true}).waitFor()
       await page.getByText('Crowd post 8', {exact: true}).waitFor()
       await inPage(page, 'end')
-      // The bar with the name comes under the page's own.
-      await page.getByRole('button', {name: 'Follow', exact: true}).waitFor()
+      // The bar with the name comes under the page's own, its Follow button in view.
+      await until(async () => {
+        const boxes = await Promise.all(
+          (
+            await page.getByRole('button', {name: 'Follow', exact: true}).all()
+          ).map((button) => button.boundingBox())
+        )
+        return boxes.some((box) => box && box.y > 0 && box.y < 250)
+      }, 'Follow stays in view')
       await inPage(page, 0)
       await page.getByRole('tab', {name: /^Likes/}).click()
       await page.getByRole('button', {name: 'Trusted by 4'}).click()
       await page.waitForURL(/list=trusted-by/)
-      await page.getByText('@person4').waitFor()
+      await page.getByText('@person4', {exact: true}).waitFor()
       await page.getByRole('tab', {name: 'Members'}).click()
       await page.waitForURL(/list=members/)
       // Back leaves the lists in one step, to the tab chosen before.
