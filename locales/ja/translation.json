@@ -695,7 +695,6 @@
   "Late submission": "提出遅延",
   "Missed validation": "認証に不参加",
   "Wrong answers": "誤答",
-  "Epoch #{{epochNumber}} 認証レポート": "エポック#{{epochNumber}} 認証レポート",
   "Validated": "認証済",
   "Successfully validated": "認証に成功",
   "Failed": "失敗",
