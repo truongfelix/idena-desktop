@@ -32,17 +32,18 @@ export function privacyNote(pending, isProfile, t) {
       'It is public: anyone can read it, and every version stays in the blockchain history for good, signed by your identity {{address}}.',
       {address, nsSeparator: '|'}
     )
+  const isMessage = ['message', 'messageLike'].includes(pending.kind)
   if (pending.privacy === 'group')
     return t(
       "Only the group's members can read it. That you sent it, when and its size are public and stay on the blockchain for good, signed by your identity {{address}}; a change of the group also shows how many members get its key.",
       {address}
     )
-  if (pending.kind === 'message' && pending.privacy === 'clear')
+  if (isMessage && pending.privacy === 'clear')
     return t(
       'Only the people in the conversation can read it. Who they are, that you sent a message, when and its size are public and stay on the blockchain for good, signed by your identity {{address}}.',
       {address}
     )
-  if (pending.kind === 'message' && pending.privacy !== 'public')
+  if (isMessage && pending.privacy !== 'public')
     return t(
       'Only the people in the conversation can read it. That you sent a message, when, its size and how many people it goes to are public and stay on the blockchain for good, signed by your identity {{address}}.',
       {address}
@@ -88,6 +89,7 @@ export function ConfirmDialog({pending, onSend, onCancel}) {
     deletePost: t('Delete your post on Idena Social'),
     tip: t('Tip on Idena Social'),
     message: t('Private message on Idena Social'),
+    messageLike: t('Like a message on Idena Social'),
     groupKey: t('Group change'),
     groupNotice: t('Tell the people removed'),
     name: t('Your public name'),

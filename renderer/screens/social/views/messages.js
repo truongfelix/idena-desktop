@@ -20,16 +20,25 @@ import {clockTime, dayText, daysAgo, fullTime} from '../format'
 import {useIpfsContent} from '../hooks'
 import {decryptIpfsText, unreadCount} from '../messages'
 import {KEY_LINE, isGroupKey, previousKeyLines} from '../groups'
-import {answeredMessage, canAnswer, chatRows, isEventLine} from '../chat-rows'
+import {
+  answeredMessage,
+  canAnswer,
+  chatRows,
+  isEventLine,
+  isMessageLike,
+  splitLikes,
+} from '../chat-rows'
 import {useKeptState} from '../kept-state'
 import {scrollingParent} from '../scrolling'
 import {messagesPending} from '../scan'
-import {LINK, MUTED, STRONG} from '../components/theme'
+import {LIKED, LINK, MUTED, STRONG} from '../components/theme'
 import {
   BackIcon,
   CloseIcon,
   DownIcon,
   GlobeIcon,
+  HeartFilledIcon,
+  HeartIcon,
   LockIcon,
   ReplyIcon,
 } from '../components/icons'
@@ -66,6 +75,7 @@ const titleOf = (conversation, me, names) =>
 
 /** One line of a message for the list: its text, or what it is. */
 function preview(message, t) {
+  if (isMessageLike(message)) return t('❤️ Liked a message')
   if (message.text.startsWith('ipfs://')) return t('Text on IPFS')
   if (message.text) return message.text.replace(/\s+/g, ' ')
   if (message.hasMedia)
@@ -348,10 +358,29 @@ function MessageMedia({message, mine, asks}) {
   )
 }
 
+/** What can be done with a message, beside it: shown under the pointer, or reached with the keyboard. */
+function BubbleButton({label, ...props}) {
+  return (
+    <IconButton
+      variant="ghost"
+      size="sm"
+      isRound
+      color={MUTED}
+      aria-label={label}
+      title={label}
+      opacity={0}
+      _groupHover={{opacity: 1}}
+      _focus={{opacity: 1, boxShadow: 'outline'}}
+      {...props}
+    />
+  )
+}
+
 /**
  * A message, the account's on the right. Those one person sent in a row are one group: the name above the first
  * (`showSender`: more than two people), the time under the last. `answered`: the message it answers, when it was read;
- * `onReply` answers it by name (none for a message without an id).
+ * `onReply` answers it by name (none for a message without an id). `likes`: who liked it, one's own like on its way too;
+ * `onLike` likes it (none for one's own message, or one already liked).
  */
 function Bubble({
   message,
@@ -364,9 +393,19 @@ function Bubble({
   asksMedia,
   onShowAnswered,
   onReply,
+  likes,
+  onLike,
+  canLike,
 }) {
   const {t, i18n} = useTranslation()
   const {names, me} = useSocial()
+  const likedBy = t('Liked by {{names}}', {
+    names: likes
+      .map((address) =>
+        address === me ? t('You') : displayName(address, names)
+      )
+      .join(', '),
+  })
   return (
     <HStack
       role="group"
@@ -429,25 +468,39 @@ function Bubble({
             <MessageMedia message={message} mine={mine} asks={asksMedia} />
           )}
         </Stack>
+        {likes.length > 0 && (
+          <HStack
+            spacing={1}
+            px={2}
+            color={LIKED}
+            fontSize="sm"
+            role="img"
+            aria-label={likedBy}
+            title={likedBy}
+          >
+            <HeartFilledIcon boxSize={4} />
+            <Text>{likes.length}</Text>
+          </HStack>
+        )}
         {isLast && (
           <SmallText px={1}>
             {clockTime(message.time, i18n?.language)}
           </SmallText>
         )}
       </Stack>
+      {onLike && (
+        <BubbleButton
+          label={t('Like')}
+          icon={<HeartIcon />}
+          _hover={{color: LIKED}}
+          isDisabled={!canLike}
+          onClick={onLike}
+        />
+      )}
       {onReply && (
-        <IconButton
-          variant="ghost"
-          size="sm"
-          isRound
-          color={MUTED}
-          aria-label={t('Reply')}
-          title={t('Reply')}
+        <BubbleButton
+          label={t('Reply')}
           icon={<ReplyIcon />}
-          // Under the pointer, or reached with the keyboard.
-          opacity={0}
-          _groupHover={{opacity: 1}}
-          _focus={{opacity: 1, boxShadow: 'outline'}}
           onClick={onReply}
         />
       )}
@@ -691,6 +744,7 @@ export function ChatView({chatKey, now, openChat}) {
     messageKeys,
     lookUpKeys,
     sendMessage,
+    likeMessage,
     acceptChat,
     sending,
     hidden,
@@ -698,8 +752,8 @@ export function ChatView({chatKey, now, openChat}) {
   const {conversation, group, isGroupChat, kind, peopleKey, others} =
     useChat(chatKey)
   const readOnly = isReadOnlyChat(chatKey, me)
-  const messages = React.useMemo(
-    () => conversation?.messages ?? [],
+  const {shown: messages, likes} = React.useMemo(
+    () => splitLikes(conversation?.messages ?? []),
     [conversation]
   )
   // Kept per people while the app runs: leaving the conversation, or another kind of it, does not lose what is written.
@@ -717,7 +771,7 @@ export function ChatView({chatKey, now, openChat}) {
   }, [othersKey, messageKeys])
 
   // The last message the user was at the end for: what came after it, while reading above, is said by a button.
-  const last = conversation?.last
+  const last = messages[messages.length - 1]
   const [seenLast, setSeenLast] = React.useState(last?.hash)
   const hasNewBelow = !atEnd && last?.hash !== seenLast
   React.useEffect(() => {
@@ -726,10 +780,14 @@ export function ChatView({chatKey, now, openChat}) {
   React.useEffect(() => {
     // One's own message shows, wherever the user was.
     if (last?.from === me) toEnd()
-    if (conversation) markChatSeen(conversation)
     // On a new last message only.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [last?.hash])
+  React.useEffect(() => {
+    if (conversation) markChatSeen(conversation)
+    // On a new message or like only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conversation?.last?.hash])
 
   React.useEffect(() => {
     if (!marked) return undefined
@@ -812,6 +870,10 @@ export function ChatView({chatKey, now, openChat}) {
                 />
               )
             const answered = answeredMessage(messages, message)
+            const id = String(message.messageId ?? '')
+            const likers = likes.get(id) ?? []
+            const liking = sending.pendingMessageLikes.has(id)
+            const liked = liking || likers.includes(me)
             return (
               <Bubble
                 key={message.hash}
@@ -827,8 +889,21 @@ export function ChatView({chatKey, now, openChat}) {
                   hidden.pictures !== PicturesMode.Show
                 }
                 onShowAnswered={() => show(answered)}
+                likes={
+                  liking && !likers.includes(me) ? [...likers, me] : likers
+                }
+                canLike={sending.canAct && noKey.length === 0 && !looking}
+                onLike={
+                  canWrite &&
+                  canAnswer(message) &&
+                  message.from !== me &&
+                  !isMessageLike(message) &&
+                  !liked
+                    ? () => likeMessage(others, message.messageId, kind)
+                    : null
+                }
                 onReply={
-                  canWrite && canAnswer(message)
+                  canWrite && canAnswer(message) && !isMessageLike(message)
                     ? () => setReplyTo(message)
                     : null
                 }

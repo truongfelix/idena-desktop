@@ -140,6 +140,47 @@ const steps = {
     )
   },
 
+  'a like shows on its message, and one is sent as the website does': async ({
+    page,
+    node,
+    open,
+    chatWith,
+    people,
+  }) => {
+    const row = (words) =>
+      page.locator('[data-message]').filter({hasText: words})
+    await row('Do you have the picture?')
+      .getByLabel('Liked by @alice')
+      .waitFor()
+    // Not a message of its own.
+    assert.equal(await page.locator('[data-message]').count(), 2)
+
+    // In a public conversation, where what is sent can be read here.
+    await open(chatWith(people.alice).replace('chat=', 'chat=public:'))
+    const message = row('Hello everyone')
+    await message.hover()
+    await message.getByRole('button', {name: 'Like', exact: true}).click()
+    await page
+      .getByRole('dialog')
+      .getByRole('button', {name: 'Send', exact: true})
+      .click()
+    await message.getByLabel('Liked by You').waitFor()
+    assert.equal(
+      await message.getByRole('button', {name: 'Like', exact: true}).count(),
+      0,
+      'it is not liked twice'
+    )
+    const {args} = node.state.sent.find(({method}) => /message/i.test(method))
+    const content = args
+      .map(({value}) => Buffer.from(String(value).slice(2), 'hex'))
+      .find((bytes) => bytes.includes('replyToMessageId'))
+    assert(
+      content.includes('"text":"❤️","replyToMessageId":"5"'),
+      'the heart alone, answering the message'
+    )
+    await open(chatWith(people.alice))
+  },
+
   'typing @ offers names, and a private message is sent sealed': async ({
     page,
     node,
@@ -328,14 +369,16 @@ async function main() {
   } finally {
     // Closing the window only hides it: the app is told to end.
     if (app) {
+      // Asked for now: Playwright does not give it once the app has ended.
+      const child = app.process()
       const ended = new Promise((resolve) => {
-        app.process().once('exit', resolve)
+        child.once('exit', resolve)
         setTimeout(resolve, 3000)
       })
       // It may end before it answers.
       app.evaluate(({app: running}) => running.exit(0)).catch(() => {})
       await ended
-      app.process().kill('SIGKILL')
+      child.kill('SIGKILL')
     }
     node.close()
     try {

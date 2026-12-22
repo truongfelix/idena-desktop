@@ -1,5 +1,6 @@
 import {LIKE} from '../../social/contract'
 import {validTipAmount} from '../../social/calls'
+import {isMessageLike} from '../../social/chat-rows'
 import {tagName, tags} from './tags'
 
 // The events that start an agent's run besides its schedule (B-255): a like, an answer, a tip or a private message
@@ -76,7 +77,9 @@ export function eventPending(
         !conversation.isGroup &&
         conversation.others.length === 1 &&
         conversation.messages.some(
-          (message) => fromOther(message.from) && isNew(message)
+          // The like of a message says nothing to answer.
+          (message) =>
+            fromOther(message.from) && isNew(message) && !isMessageLike(message)
         )
     )
   return found
