@@ -102,7 +102,7 @@ export default function AdOfferList() {
                   </Tooltip>
                 </Text>
               </RoundedTh>
-              <RoundedTh>{t('Burn')}</RoundedTh>
+              <RoundedTh>{t('Burn', {context: 'amount'})}</RoundedTh>
               <RoundedTh>
                 <Text w="14">
                   {t('Total score')}{' '}

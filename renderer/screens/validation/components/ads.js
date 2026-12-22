@@ -145,7 +145,7 @@ export function ValidationAdPromotion() {
             </Stack>
           </Box>
           <AdNavButton
-            aria-label={t('Next')}
+            aria-label={t('Next ad')}
             icon={<ArrowRightIcon boxSize="5" />}
             position="absolute"
             right="-12"

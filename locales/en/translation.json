@@ -2778,5 +2778,10 @@
   "Reports_moderation": "Reports",
   "Comment_transaction": "Comment",
   "Invite_action": "Invite",
-  "View_menu": "View"
+  "View_menu": "View",
+  "Report_flip": "Report",
+  "Other_transactions": "Other",
+  "Burn_amount": "Burn",
+  "None_limit": "None",
+  "Next ad": "Next ad"
 }

@@ -813,7 +813,7 @@ export function KillForm({onSuccess, onFail}) {
             <FormHelperText fontSize="md">
               <Flex justify="space-between">
                 <Box as="span" color="muted">
-                  {t('Burn')}
+                  {t('Burn', {context: 'amount'})}
                 </Box>
                 <Box as="span" color="brandGray.500">
                   {formatDna(lockedStake)}

@@ -506,7 +506,7 @@ export function AdDrawer({isMining = true, children, ...props}) {
               <AdPromotion {...activeAd} />
 
               <IconButton
-                aria-label={t('Next')}
+                aria-label={t('Next ad')}
                 variant="unstyled"
                 color="xwhite.085"
                 icon={<ArrowRightIcon boxSize="5" />}
@@ -1707,19 +1707,21 @@ export function InlineAdStatGroup({labelWidth, children, ...props}) {
 }
 
 export function InlineAdStat({label, value, children, ...props}) {
+  const {t} = useTranslation()
   const {labelWidth} = React.useContext(InlineAdGroupContext)
 
   return (
     <Stat flex={0} lineHeight="4" {...props}>
       <HStack>
         {label && <AdStatLabel width={labelWidth}>{label}</AdStatLabel>}
-        {children || <AdStatNumber>{value || 'Any'}</AdStatNumber>}
+        {children || <AdStatNumber>{value || t('Any')}</AdStatNumber>}
       </HStack>
     </Stat>
   )
 }
 
 export function SmallInlineAdStat({label, value, ...props}) {
+  const {t} = useTranslation()
   const {labelWidth} = React.useContext(InlineAdGroupContext)
 
   return (
@@ -1727,7 +1729,7 @@ export function SmallInlineAdStat({label, value, ...props}) {
       <AdStatLabel fontSize="sm" width={labelWidth}>
         {label}
       </AdStatLabel>
-      <AdStatNumber fontSize="sm">{value || 'Any'}</AdStatNumber>
+      <AdStatNumber fontSize="sm">{value || t('Any')}</AdStatNumber>
     </InlineAdStat>
   )
 }

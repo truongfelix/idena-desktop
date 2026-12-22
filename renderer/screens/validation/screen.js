@@ -393,7 +393,7 @@ export function ValidationScreen({
                           })
                         }
                       >
-                        {t('Report')}{' '}
+                        {t('Report', {context: 'flip'})}{' '}
                         {t('({{count}} left)', {
                           count:
                             availableReportsNumber(longFlips) - reports.size,

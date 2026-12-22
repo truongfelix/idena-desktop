@@ -341,7 +341,7 @@ const txFilterLabels = [
   [TxFilter.Received, 'Received'],
   [TxFilter.Contracts, 'Contracts'],
   [TxFilter.Identity, 'Identity'],
-  [TxFilter.Other, 'Other'],
+  [TxFilter.Other, 'Other_transactions'],
 ]
 
 /** The filter buttons over the transactions. */
