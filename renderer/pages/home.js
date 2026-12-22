@@ -3,7 +3,7 @@ import {
   Stack,
   Text,
   useDisclosure,
-  PopoverTrigger,
+  PopoverAnchor,
   Box,
   Heading,
   Button,
@@ -305,7 +305,7 @@ export default function ProfilePage() {
                           isOpen={isOpenActivateInvitePopover}
                           placement="bottom"
                         >
-                          <PopoverTrigger>
+                          <PopoverAnchor>
                             <Stack
                               spacing={6}
                               bg="surface"
@@ -340,7 +340,7 @@ export default function ProfilePage() {
                                 />
                               </Box>
                             </Stack>
-                          </PopoverTrigger>
+                          </PopoverAnchor>
                           <OnboardingPopoverContent
                             gutter={10}
                             title={
@@ -527,7 +527,7 @@ export default function ProfilePage() {
                         onboardingShowingStep(OnboardingStep.ActivateMining)
                       )}
                     >
-                      <PopoverTrigger>
+                      <PopoverAnchor>
                         <Box
                           bg="surface"
                           position={
@@ -554,7 +554,7 @@ export default function ProfilePage() {
                             />
                           )}
                         </Box>
-                      </PopoverTrigger>
+                      </PopoverAnchor>
                       <OnboardingPopoverContent
                         title={t('Activate mining status')}
                         onDismiss={nextOnboardingTask}

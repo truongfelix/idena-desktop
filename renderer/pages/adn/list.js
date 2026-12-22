@@ -226,12 +226,12 @@ export default function AdListPage() {
         await removeStoredAd(ad)
       } catch {
         console.error({ad}, 'failed to delete ad')
-        failToast('Failed to delete ad')
+        failToast(t('The ad could not be deleted'))
       } finally {
         refetchPersistedAds()
       }
     },
-    [failToast, refetchPersistedAds, removeAdDisclosure, removeStoredAd]
+    [failToast, refetchPersistedAds, removeAdDisclosure, removeStoredAd, t]
   )
 
   const handleAdRemovedFromProfile = React.useCallback(
@@ -271,7 +271,7 @@ export default function AdListPage() {
         <PageTitle>{t('My Ads')}</PageTitle>
 
         <HStack spacing={20} pb="2" pt="1">
-          <BlockAdStat label="My balance" w="2xs">
+          <BlockAdStat label={t('My balance')} w="2xs">
             <Skeleton isLoaded={Boolean(balance)}>
               <AdStatNumber fontSize="lg" lineHeight="5" isTruncated>
                 {formatDna(balance)}
@@ -324,7 +324,7 @@ export default function AdListPage() {
           </Flex>
         </FilterButtonList>
 
-        {loadingStatus === 'done' && (
+        {loadingStatus === 'done' && ads.length > 0 && (
           <AdList spacing={4} w="full" my="8">
             {ads.map((ad) => (
               <AdListItem

@@ -132,6 +132,7 @@ export function DnaSignInDialog({
             >
               {siteFavicon ? (
                 <Image
+                  alt=""
                   src={siteFavicon}
                   ignoreFallback
                   borderRadius="md"
@@ -280,6 +281,7 @@ export function DnaSignDialog({
             <MediaDnaDialogStat label={t('Website')} value={callbackHost}>
               {callbackFaviconUrl ? (
                 <Image
+                  alt=""
                   src={callbackFaviconUrl}
                   ignoreFallback
                   borderRadius="md"

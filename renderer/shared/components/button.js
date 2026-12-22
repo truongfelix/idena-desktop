@@ -18,7 +18,7 @@ const BaseButton = React.forwardRef((props, ref) => (
     rounded="md"
     _disabled={{
       bg: 'gray.300',
-      color: 'rgb(150 153 158)',
+      color: 'muted',
     }}
     {...props}
   />

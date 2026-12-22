@@ -5,13 +5,13 @@ import {
   StatNumber,
   Stack,
   Badge,
-  Text,
   Heading,
 } from '@chakra-ui/react'
+import {useTranslation} from 'react-i18next'
 import {Avatar} from '../../shared/components/components'
 import {ContactsIcon} from '../../shared/components/icons'
 import {dummyAddress} from '../../shared/utils/utils'
-import {FillCenter} from '../oracles/components'
+import {EmptyState} from '../../shared/components/states'
 
 export function ContactAvatar({address = dummyAddress, ...props}) {
   return (
@@ -57,14 +57,23 @@ export function ContactCardBadge(props) {
   )
 }
 
-export function NoContactDataPlaceholder({children}) {
-  return (
-    <FillCenter as={Stack} spacing={4}>
-      <ContactsIcon boxSize="16" color="gray.300" />
-      <Text fontWeight={500} color="muted">
-        {children}
-      </Text>
-    </FillCenter>
+/** The card's place while no contact is chosen: how to choose one, or what a contact is while there is none. */
+export function NoContactDataPlaceholder({hasContacts}) {
+  const {t} = useTranslation()
+  return hasContacts ? (
+    <EmptyState
+      icon={ContactsIcon}
+      title={t('No contact selected')}
+      description={t('Choose a contact in the list to see their status.')}
+    />
+  ) : (
+    <EmptyState
+      icon={ContactsIcon}
+      title={t('No contacts yet')}
+      description={t(
+        'The people you invite to Idena show here, with their status and age.'
+      )}
+    />
   )
 }
 

@@ -9,6 +9,13 @@ import {
   TableRow,
 } from '../../shared/components/table'
 import {SmallText, TextLink} from '../../shared/components/components'
+import {
+  EmptyState,
+  ErrorDetails,
+  ErrorState,
+  LoadingRows,
+} from '../../shared/components/states'
+import {WalletIcon} from '../../shared/components/icons'
 import {FillPlaceholder, OutlineButton} from '../oracles/components'
 import {mapToFriendlyStatus} from '../../shared/providers/identity-context'
 import {toLocaleDna} from '../../shared/utils/utils'
@@ -65,17 +72,15 @@ function formatDateTime(time, language) {
 export function StaleReadNote({error}) {
   const {t} = useTranslation()
   return (
-    <SmallText color="red.500">
-      {[
-        t(
+    <Stack spacing={1} role="status">
+      <SmallText color="red.500">
+        {t(
           'A read from your node failed: the list may be incomplete or not up to date.',
           {nsSeparator: '|'}
-        ),
-        error?.message,
-      ]
-        .filter(Boolean)
-        .join(' ')}
-    </SmallText>
+        )}
+      </SmallText>
+      <ErrorDetails error={error} />
+    </Stack>
   )
 }
 
@@ -369,8 +374,11 @@ export function TransactionHistory({address}) {
   const {
     data,
     isLoading,
+    isIdle,
+    isFetching,
     isError,
     error,
+    refetch,
     hasNextPage,
     fetchNextPage,
     isFetchingNextPage,
@@ -388,25 +396,35 @@ export function TransactionHistory({address}) {
 
   let placeholder = null
   if (isError && !data)
-    placeholder = [
-      t('The history could not be read from your node.'),
-      error?.message,
-    ]
-      .filter(Boolean)
-      .join(' ')
-  else if (isLoading) placeholder = t('Loading...')
+    placeholder = (
+      <ErrorState
+        title={t('The history could not be read from your node.')}
+        error={error}
+        isRetrying={isFetching}
+        onRetry={() => refetch()}
+      />
+    )
+  // Idle: the own address is not known yet, or the node is still starting.
+  else if (isLoading || isIdle) placeholder = <LoadingRows />
   else if (txs.length === 0)
     placeholder =
-      filter === TxFilter.All
-        ? t('No transactions')
-        : t('No transactions of this kind in the ones shown')
+      filter === TxFilter.All ? (
+        <EmptyState
+          icon={WalletIcon}
+          title={t('No transactions')}
+          description={t('What you send and receive shows here.')}
+        />
+      ) : (
+        <EmptyState
+          icon={WalletIcon}
+          title={t('No transactions of this kind in the ones shown')}
+        />
+      )
 
   return (
     <Stack spacing={4}>
       <TxFilterList value={filter} onChange={setFilter} />
-      {placeholder ? (
-        <FillPlaceholder py={12}>{placeholder}</FillPlaceholder>
-      ) : (
+      {placeholder ?? (
         <Table>
           <thead>
             <TableRow>

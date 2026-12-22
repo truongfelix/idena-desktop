@@ -210,6 +210,12 @@ export function AdBanner() {
 function AdBannerContent({ad}) {
   return (
     <HStack
+      as="button"
+      type="button"
+      textAlign="start"
+      rounded="md"
+      _focus={{outline: 0}}
+      _focusVisible={{boxShadow: 'outline'}}
       spacing={2}
       cursor="pointer"
       onClick={() => {
@@ -468,6 +474,8 @@ export function AdListItem({
 }
 
 export function AdDrawer({isMining = true, children, ...props}) {
+  const {t} = useTranslation()
+
   const ads = useRotatingAds()
 
   const hasRotatingAds = ads.length > 0
@@ -485,8 +493,9 @@ export function AdDrawer({isMining = true, children, ...props}) {
           <Stack spacing="4">
             <HStack spacing="16">
               <IconButton
+                aria-label={t('Previous')}
                 variant="unstyled"
-                color="xwhite.050"
+                color="xwhite.085"
                 icon={<ArrowLeftIcon boxSize="5" />}
                 _hover={{
                   color: 'white',
@@ -497,8 +506,9 @@ export function AdDrawer({isMining = true, children, ...props}) {
               <AdPromotion {...activeAd} />
 
               <IconButton
+                aria-label={t('Next')}
                 variant="unstyled"
-                color="xwhite.050"
+                color="xwhite.085"
                 icon={<ArrowRightIcon boxSize="5" />}
                 _hover={{
                   color: 'white',
@@ -892,7 +902,7 @@ export function AdMediaInput({
                 rounded="lg"
                 p="3"
               >
-                <Image src={fallbackSrc} ignoreFallback boxSize="44px" />
+                <Image alt="" src={fallbackSrc} ignoreFallback boxSize="44px" />
               </Center>
             )}
           </Box>

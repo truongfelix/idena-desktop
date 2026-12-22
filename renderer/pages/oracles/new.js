@@ -11,7 +11,6 @@ import {
   FormErrorMessage,
   RadioGroup,
   HStack,
-  Text,
 } from '@chakra-ui/react'
 import {useMachine} from '@xstate/react'
 import duration from 'dayjs/plugin/duration'
@@ -42,7 +41,6 @@ import {
   PresetFormControlOption,
   PresetFormControlInputBox,
   NumberInput,
-  OutlineButton,
 } from '../../screens/oracles/components'
 import {
   votingMinStake,
@@ -63,6 +61,7 @@ import {VotingStatus} from '../../shared/types'
 import {useEpochState} from '../../shared/providers/epoch-context'
 import {useIdentityState} from '../../shared/providers/identity-context'
 import Layout from '../../shared/components/layout'
+import {ErrorState} from '../../shared/components/states'
 import {useChainState} from '../../shared/providers/chain-context'
 import {ChevronDownIcon, ChevronUpIcon} from '../../shared/components/icons'
 import {useClosePage} from '../../shared/utils/page-history'
@@ -162,24 +161,14 @@ function NewVotingPage() {
           {current.matches('preload.late') && <NewVotingFormSkeleton />}
 
           {current.matches('preloadFailed') && (
-            <Stack spacing={4} align="flex-start" w="xl">
-              <Text color="muted">
-                {t(
-                  'Cannot get the voting parameters from the node: {{error}}',
-                  {
-                    error: current.context.preloadError,
-                    nsSeparator: '!!',
-                  }
-                )}
-              </Text>
-              <OutlineButton
-                isLoading={current.matches('preloadFailed.retrying')}
-                loadingText={t('Loading')}
-                onClick={() => send('RETRY')}
-              >
-                {t('Try again')}
-              </OutlineButton>
-            </Stack>
+            <ErrorState
+              title={t(
+                'The voting parameters could not be read from your node.'
+              )}
+              error={current.context.preloadError}
+              isRetrying={current.matches('preloadFailed.retrying')}
+              onRetry={() => send('RETRY')}
+            />
           )}
 
           {!eitherState(current, 'preload', 'preloadFailed') && (

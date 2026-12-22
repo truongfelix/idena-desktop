@@ -32,6 +32,32 @@ async function until(check, what, limit = WAIT_MS) {
   throw new Error(`waited in vain: ${what}`)
 }
 
+// What a screen reader needs to say what is on a screen: a name for each control, and the page's title and language.
+const NAME_RULES = [
+  'aria-allowed-attr',
+  'button-name',
+  'document-title',
+  'html-has-lang',
+  'image-alt',
+  'input-button-name',
+  'label',
+  'link-name',
+  'select-name',
+]
+const SCREENS = [
+  'home',
+  'wallets',
+  'flips/list',
+  'contacts',
+  'agents',
+  'oracles/list',
+  'adn/list',
+  'adn/new',
+  'settings/general',
+  'settings/node',
+  'social',
+]
+
 /** Each step: what must work, and how it is checked, in this order. */
 const steps = {
   'the feed shows a gallery, and a video by its cover alone': async ({
@@ -269,6 +295,51 @@ const steps = {
     // The video, its cover and the picture.
     assert.equal(node.state.stored.length, 3)
   },
+
+  'an empty page says what it is for, a failed one says so plainly': async ({
+    page,
+    visit,
+  }) => {
+    await visit('flips/list')
+    await page.getByText('No flips yet').waitFor()
+    await page.getByRole('button', {name: 'New flip'}).waitFor()
+
+    await visit('wallets')
+    await page.getByText('No transactions').waitFor()
+
+    // The stand-in node has no votings method.
+    await visit('oracles/list')
+    await page.getByText('The votings could not be read').waitFor()
+    const raw = page.getByText('contract_oracleVotings')
+    assert.equal(await raw.isVisible(), false, 'the raw error is folded')
+    await page.getByRole('button', {name: 'Details'}).click()
+    await raw.waitFor()
+  },
+
+  'each control of each screen has a name': async ({page, visit}) => {
+    const axe = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8')
+    for (const screen of SCREENS) {
+      await visit(screen)
+      await page.locator('a[href="/settings/general"]').first().waitFor()
+      // My Idena may greet with a dialog: what is under it is hidden from screen readers while it is open.
+      if (screen === 'home') {
+        await page.getByRole('dialog').waitFor()
+        await page.keyboard.press('Escape')
+        await page.getByRole('dialog').waitFor({state: 'detached'})
+      }
+      await page.evaluate(axe)
+      const found = await page.evaluate(
+        async (values) =>
+          (
+            await window.axe.run(document, {runOnly: {type: 'rule', values}})
+          ).violations.flatMap(({id, nodes}) =>
+            nodes.map(({html}) => `${id}: ${html}`)
+          ),
+        NAME_RULES
+      )
+      assert.deepEqual(found, [], `controls without a name on ${screen}`)
+    }
+  },
 }
 
 async function main() {
@@ -328,6 +399,15 @@ async function main() {
     assert.deepEqual(problems, [], 'the saved data is written')
     node.state.online = true
 
+    // The app may be changing its page by itself (after a post is sent), which stops this move: it is asked again.
+    const goTo = async (address) => {
+      await page.goto(address).catch((error) => {
+        if (!/ERR_ABORTED/.test(error.message)) throw error
+        return page.goto(address)
+      })
+      await ready()
+    }
+
     const origin = page.url().replace(/\/home$/, '')
     const context = {
       app,
@@ -337,8 +417,10 @@ async function main() {
       people,
       folder,
       open: async (query) => {
-        await page.goto(`${origin}/social${query}`)
-        await ready()
+        await goTo(`${origin}/social${query}`)
+      },
+      visit: async (screen) => {
+        await goTo(`${origin}/${screen}`)
       },
       chatWith: (other) =>
         `?chat=${[me.address, other.address].sort().join('-')}`,

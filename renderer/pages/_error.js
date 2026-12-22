@@ -27,7 +27,9 @@ function MyError({statusCode}) {
             <Stack align="center">
               <Heading fontSize="lg" fontWeight={500}>
                 {statusCode
-                  ? `An error ${statusCode} occurred on server`
+                  ? t('An error {{statusCode}} occurred on the server', {
+                      statusCode,
+                    })
                   : t('An error occurred on client')}
               </Heading>
               <Box>

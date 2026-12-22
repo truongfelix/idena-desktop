@@ -1,4 +1,4 @@
-import {theme as defaultTheme} from '@chakra-ui/react'
+import {keyframes, theme as defaultTheme} from '@chakra-ui/react'
 
 // The colours that change with the theme (B-166): CSS variables, the light value by default and the dark one under
 // prefers-color-scheme: dark, which the main process sets from the user's choice (main/theme.js). The neutral
@@ -10,6 +10,8 @@ const THEMED_COLORS = {
   'gray-50': ['245 246 247', '44 46 50'],
   'gray-100': ['210 212 217', '72 75 81'],
   'gray-300': ['232 234 237', '58 61 66'],
+  // The secondary text: 4.5 to 1 at least on the surface and on gray-50 (WCAG AA), in both themes.
+  muted: ['107 110 116', '165 168 173'],
   text: ['83 86 92', '225 227 231'],
   strong: ['17 17 17', '240 240 240'],
   graphite: ['69 72 77', '24 25 28'],
@@ -54,6 +56,27 @@ const themed = (name, alpha) =>
   alpha === undefined
     ? `rgb(var(--idena-${name}))`
     : `rgb(var(--idena-${name}) / ${alpha})`
+
+// Chakra's skeleton drops a colour it cannot parse, as every themed one (a CSS variable): its bars were invisible.
+const skeletonColor = (colors, name) => {
+  const [color, shade] = name.split('.')
+  const value = colors[color]
+  return (shade ? value?.[shade] : value) ?? name
+}
+
+function skeletonStyle({theme: current, startColor, endColor, speed}) {
+  const start = skeletonColor(current.colors, startColor ?? 'gray.50')
+  const end = skeletonColor(current.colors, endColor ?? 'gray.100')
+  const fade = keyframes({
+    from: {borderColor: start, background: start},
+    to: {borderColor: end, background: end},
+  })
+  return {
+    borderColor: start,
+    background: end,
+    animation: `${speed}s linear infinite alternate ${fade}`,
+  }
+}
 
 const breakpoints = {
   sm: '30em',
@@ -134,7 +157,9 @@ export const theme = {
       100: 'rgba(39, 217, 128, 0.2)',
       400: 'rgb(39, 217, 128)',
     },
-    muted: 'rgb(150, 153, 158)',
+    muted: themed('muted'),
+    // The secondary text on a box dark in both themes (panel, graphite).
+    mutedOnDark: 'rgb(188, 190, 195)',
     brand: {
       gray: themed('text'),
       blue: 'rgb(87, 143, 255)',
@@ -169,6 +194,7 @@ export const theme = {
       '016': 'rgb(255 255 255 /0.16)',
       '040': 'rgb(255 255 255 /0.4)',
       '050': 'rgba(255, 255, 255, 0.5)',
+      '085': 'rgba(255, 255, 255, 0.85)',
       '090': 'rgba(255, 255, 255, 0.9)',
     },
     graphite: {
@@ -219,6 +245,9 @@ export const theme = {
     xl: '0.75rem',
   },
   components: {
+    Skeleton: {
+      baseStyle: skeletonStyle,
+    },
     Popover: {
       baseStyle: {
         content: {
@@ -297,6 +326,7 @@ export const theme = {
           w: 6,
           _hover: {bg: 'gray.50'},
           _expanded: {bg: 'gray.50'},
+          _focusVisible: {boxShadow: 'outline'},
         },
         list: {
           bg: 'surface',
@@ -485,13 +515,13 @@ export const theme = {
             _disabled: {
               bg: 'gray.50',
               color: 'muted',
-              '-webkit-text-fill-color': '#96999E',
+              '-webkit-text-fill-color': 'rgb(var(--idena-muted))',
               opacity: 1,
             },
             _readOnly: {
               bg: 'gray.50',
               color: 'muted',
-              '-webkit-text-fill-color': '#96999E',
+              '-webkit-text-fill-color': 'rgb(var(--idena-muted))',
             },
           },
         },
@@ -519,7 +549,7 @@ export const theme = {
             _disabled: {
               bg: 'gray.50',
               color: 'muted',
-              '-webkit-text-fill-color': '#96999E',
+              '-webkit-text-fill-color': 'rgb(var(--idena-muted))',
               opacity: 1,
             },
           },

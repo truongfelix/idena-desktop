@@ -233,7 +233,7 @@ function TooltipLabel({type}) {
       return (
         <Stack>
           <Stack spacing="0.5">
-            <Text color="muted" lineHeight="shorter">
+            <Text color="mutedOnDark" lineHeight="shorter">
               Stake protection: 100%
             </Text>
             <Text color="white" lineHeight="4">
@@ -241,7 +241,7 @@ function TooltipLabel({type}) {
             </Text>
           </Stack>
           <Stack spacing="0.5">
-            <Text color="muted" lineHeight="shorter">
+            <Text color="mutedOnDark" lineHeight="shorter">
               Risk: Low
             </Text>
             <Text color="white" lineHeight="4">
@@ -255,7 +255,7 @@ function TooltipLabel({type}) {
       return (
         <Stack>
           <Stack spacing="0.5">
-            <Text color="muted" lineHeight="shorter">
+            <Text color="mutedOnDark" lineHeight="shorter">
               Stake protection: 0%
             </Text>
             <Text color="white" lineHeight="4">
@@ -263,7 +263,7 @@ function TooltipLabel({type}) {
             </Text>
           </Stack>
           <Stack spacing="0.5">
-            <Text color="muted" lineHeight="shorter">
+            <Text color="mutedOnDark" lineHeight="shorter">
               Risk: High
             </Text>
             <Text color="white" lineHeight="4">
@@ -277,7 +277,7 @@ function TooltipLabel({type}) {
       return (
         <Stack>
           <Stack spacing="0.5">
-            <Text color="muted" lineHeight="shorter">
+            <Text color="mutedOnDark" lineHeight="shorter">
               Stake protection: {toPercent(protection)}
             </Text>
             <Text color="white" lineHeight="4">
@@ -285,7 +285,7 @@ function TooltipLabel({type}) {
             </Text>
           </Stack>
           <Stack spacing="0.5">
-            <Text color="muted" lineHeight="shorter">
+            <Text color="mutedOnDark" lineHeight="shorter">
               Risk: Moderate
             </Text>
             <Text color="white" lineHeight="4">

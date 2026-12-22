@@ -1066,6 +1066,7 @@ export default function FlipEditor({
             <Box>
               <Menu autoSelect={false} placement="left-start">
                 <MenuButton
+                  aria-label={t('Color')}
                   bg={`#${brushColor}`}
                   borderWidth={1}
                   borderColor={colorPickerColor(brushColor)}

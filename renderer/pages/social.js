@@ -4,6 +4,7 @@ import {useRouter} from 'next/router'
 import {useTranslation} from 'react-i18next'
 import {Box, Button, Flex, HStack, Stack, Text} from '@chakra-ui/react'
 import Layout from '../shared/components/layout'
+import {ErrorDetails} from '../shared/components/states'
 import {SmallText, Page, PageTitle} from '../shared/components/components'
 import {PrimaryButton} from '../shared/components/button'
 import {useSocial} from '../screens/social/provider'
@@ -443,13 +444,14 @@ export default function SocialPage() {
                 </Text>
               )}
               {error && !missingMethod && (
-                <SmallText>
-                  {error.timeout
-                    ? t('The node took too long to answer. Trying again.')
-                    : t('The last read failed ({{message}}). Trying again.', {
-                        message: error.message,
-                      })}
-                </SmallText>
+                <Box role="status">
+                  <SmallText>
+                    {error.timeout
+                      ? t('The node took too long to answer. Trying again.')
+                      : t('The last read failed. Trying again.')}
+                  </SmallText>
+                  {!error.timeout && <ErrorDetails error={error} />}
+                </Box>
               )}
               {/* Pinned at the top while the page scrolls, over the scrolling area's 24 px top padding too (B-175). */}
               {!sending.draft && (

@@ -129,13 +129,13 @@ export default function AfterValidationPage() {
               </Heading>
 
               {isAfterLongSession && (
-                <Text color="xwhite.050" fontSize="mdx">
+                <Text color="xwhite.085" fontSize="mdx">
                   {t('Network is reaching consensus on validated identities')}
                 </Text>
               )}
 
               {showsAnswers && (
-                <Text color="xwhite.050" fontSize="mdx">
+                <Text color="xwhite.085" fontSize="mdx">
                   {status === 'submitted' &&
                     t('Your answers are successfully submitted')}
                   {status === 'pending' &&

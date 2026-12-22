@@ -794,6 +794,8 @@ export function VotingInspector({onTerminate, ...contract}) {
                     Contract
                   </Heading>
                   <IconButton
+                    aria-label="Contract"
+                    aria-expanded={isOpenContract}
                     icon={<ChevronDownIcon />}
                     boxSize="sm"
                     fontSize="lg"
@@ -1016,9 +1018,12 @@ export const VotingFilter = React.forwardRef(
   ({value, isChecked, children, ...props}, ref) => (
     <VotingStatusBadge
       ref={ref}
+      as="button"
+      type="button"
       value={value}
-      aria-checked={isChecked}
-      role="radio"
+      aria-pressed={Boolean(isChecked)}
+      _focus={{outline: 0}}
+      _focusVisible={{boxShadow: 'outline'}}
       pl={isChecked ? 1 : 3}
       {...props}
     >
@@ -1453,7 +1458,7 @@ export function VotingPhase({canFinish, canProlong, canTerminate, service}) {
       </Box>
       <Popover placement="top">
         <PopoverTrigger>
-          <InfoButton display="inline-flex" />
+          <InfoButton aria-label={t('Voting timeline')} display="inline-flex" />
         </PopoverTrigger>
         <PopoverContent
           bg="graphite.500"

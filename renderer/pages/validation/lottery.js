@@ -114,7 +114,7 @@ export default function LotteryPage() {
                   <Heading fontSize="lg" fontWeight={500}>
                     {t('Idena validation will start soon')}
                   </Heading>
-                  <Text color="xwhite.050" fontSize="mdx">
+                  <Text color="xwhite.085" fontSize="mdx">
                     {t(
                       'Get ready! Make sure you have a stable internet connection'
                     )}

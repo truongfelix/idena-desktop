@@ -257,6 +257,7 @@ export function FlipCard({flipService, onDelete, judge = null}) {
 export function FlipCardImage(props) {
   return (
     <Image
+      alt=""
       objectFit="cover"
       border="solid 1px"
       borderColor="gray.016"
@@ -285,6 +286,7 @@ export function FlipCardSubtitle(props) {
 }
 
 export function FlipCardMenu(props) {
+  const {t} = useTranslation()
   return (
     <Menu autoSelect={false} placement="bottom-end">
       <MenuButton
@@ -294,6 +296,8 @@ export function FlipCardMenu(props) {
         mt="-1.5"
         _expanded={{bg: 'gray.50'}}
         _focus={{outline: 0}}
+        _focusVisible={{boxShadow: 'outline'}}
+        aria-label={t('More')}
       >
         <MoreIcon boxSize={5} />
       </MenuButton>
@@ -967,6 +971,7 @@ export function FlipProtectStep({
         </FlipImageList>
         <Box minH="330px" minW="440px">
           <Image
+            alt=""
             h="330px"
             w="440px"
             borderRadius="8px"
@@ -1345,6 +1350,7 @@ export function FlipImage({
       {/* eslint-disable-next-line no-nested-ternary */}
       {src ? (
         <Image
+          alt=""
           src={src}
           objectFit={objectFit}
           fallbackSrc="/static/flips-cant-icn.svg"

@@ -65,6 +65,7 @@ export function ValidationAdPromotion() {
       <Stack spacing="4">
         <Box position="relative">
           <AdNavButton
+            aria-label={t('Previous')}
             icon={<ArrowLeftIcon boxSize="5" />}
             position="absolute"
             left="-12"
@@ -92,7 +93,7 @@ export function ValidationAdPromotion() {
                       >
                         {currentAd?.title}
                       </Heading>
-                      <Text color="muted" noOfLines={2} h="10" maxH="10">
+                      <Text color="mutedOnDark" noOfLines={2} h="10" maxH="10">
                         {currentAd?.desc}
                       </Text>
                     </Stack>
@@ -141,6 +142,7 @@ export function ValidationAdPromotion() {
             </Stack>
           </Box>
           <AdNavButton
+            aria-label={t('Next')}
             icon={<ArrowRightIcon boxSize="5" />}
             position="absolute"
             right="-12"
@@ -210,7 +212,7 @@ function AdNavButton(props) {
     <IconButton
       variant="unstyled"
       size="sm"
-      color="xwhite.050"
+      color="xwhite.085"
       _hover={{
         color: 'white',
       }}

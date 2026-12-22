@@ -12,7 +12,11 @@ import {
 import Layout from '../shared/components/layout'
 import {useChainState} from '../shared/providers/chain-context'
 import {NoContactDataPlaceholder} from '../screens/contacts/components'
-import {InviteProvider} from '../shared/providers/invite-context'
+import {
+  InviteProvider,
+  useInviteState,
+} from '../shared/providers/invite-context'
+import {contactListView} from '../screens/contacts/utils'
 import {useFailToast, useSuccessToast} from '../shared/hooks/use-toast'
 import {Page} from '../shared/components/components'
 
@@ -89,9 +93,7 @@ export default function ContactsPage() {
                   onInviteMined={handleInviteMined}
                 />
               ) : (
-                <NoContactDataPlaceholder>
-                  {t('You haven’t selected contacts yet.')}
-                </NoContactDataPlaceholder>
+                <NoSelectedContact />
               )}
             </Flex>
           </Flex>
@@ -133,12 +135,12 @@ export default function ContactsPage() {
             isOpen={isOpenKillContactDrawer}
             onClose={onCloseKillContactDrawer}
             onKill={() => {
-              successToast('Invite terminated')
+              successToast(t('Invite terminated'))
               onCloseKillContactDrawer()
             }}
             onKillFail={(error) => {
               failToast({
-                title: 'Failed to terminate invite',
+                title: t('The invite could not be terminated'),
                 description: error,
               })
             }}
@@ -146,5 +148,15 @@ export default function ContactsPage() {
         </Page>
       </Layout>
     </InviteProvider>
+  )
+}
+
+// Inside the InviteProvider: the page around it cannot read the contacts.
+function NoSelectedContact() {
+  const {invites} = useInviteState()
+  return (
+    <NoContactDataPlaceholder
+      hasContacts={contactListView(invites).status !== 'empty'}
+    />
   )
 }

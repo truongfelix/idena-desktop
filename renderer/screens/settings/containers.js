@@ -148,6 +148,9 @@ export function ExportPrivateKeyDialog({onClose, ...props}) {
                 />
                 <InputRightElement h="full">
                   <IconButton
+                    aria-label={
+                      revealPassword ? t('Hide password') : t('Show password')
+                    }
                     icon={revealPassword ? <EyeOffIcon /> : <EyeIcon />}
                     size="xs"
                     bg={revealPassword ? 'gray.300' : 'surface'}
@@ -329,6 +332,9 @@ export function ImportPrivateKeyDialog(props) {
                 />
                 <InputRightElement h="full">
                   <IconButton
+                    aria-label={
+                      revealPassword ? t('Hide password') : t('Show password')
+                    }
                     icon={revealPassword ? <EyeOffIcon /> : <EyeIcon />}
                     size="xs"
                     bg={revealPassword ? 'gray.300' : 'surface'}
@@ -390,13 +396,14 @@ export function ImportPrivateKeyDialog(props) {
   )
 }
 
-export function LocaleSwitcher() {
+export function LocaleSwitcher({id}) {
   const {i18n} = useTranslation()
 
   const {changeLanguage} = useSettingsDispatch()
 
   return (
     <Select
+      id={id}
       value={i18n.language}
       borderColor="gray.300"
       h={8}

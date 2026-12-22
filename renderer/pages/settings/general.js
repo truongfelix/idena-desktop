@@ -73,10 +73,15 @@ function Settings() {
       <Stack spacing={10} mt={8}>
         <SettingsSection title={t('Interface')}>
           <Flex align="center">
-            <FormLabel color="muted" fontWeight="normal" w={32}>
+            <FormLabel
+              htmlFor="language"
+              color="muted"
+              fontWeight="normal"
+              w={32}
+            >
               {t('Language')}
             </FormLabel>
-            <LocaleSwitcher />
+            <LocaleSwitcher id="language" />
           </Flex>
           <Flex align="center">
             <FormLabel htmlFor="theme" color="muted" fontWeight="normal" w={32}>
@@ -98,13 +103,17 @@ function Settings() {
           <Stack isInline spacing={3} align="center">
             <Box>
               <Switch
+                id="image-search"
+                aria-describedby="image-search-hint"
                 isChecked={imageSearch === true}
                 onChange={(e) => setImageSearch(e.target.checked)}
               />
             </Box>
             <Box>
-              <Text fontWeight={500}>{t('Search pictures on the web')}</Text>
-              <Text color="muted">
+              <Text as="label" htmlFor="image-search" fontWeight={500}>
+                {t('Search pictures on the web')}
+              </Text>
+              <Text id="image-search-hint" color="muted">
                 {t(
                   'The search sends your words to Openverse and Wikimedia from this computer, so they see its internet address and the words searched.'
                 )}
@@ -117,13 +126,19 @@ function Settings() {
           <Stack isInline spacing={3} align="center">
             <Box>
               <Switch
+                id="release-check"
+                aria-describedby="release-check-hint"
                 isChecked={releaseCheck === true}
                 onChange={(e) => setReleaseCheck(e.target.checked)}
               />
             </Box>
             <Box>
-              <Text fontWeight={500}>{t('Tell me of new versions')}</Text>
-              <Text color="muted">{releaseCheckText}</Text>
+              <Text as="label" htmlFor="release-check" fontWeight={500}>
+                {t('Tell me of new versions')}
+              </Text>
+              <Text id="release-check-hint" color="muted">
+                {releaseCheckText}
+              </Text>
             </Box>
           </Stack>
         </SettingsSection>

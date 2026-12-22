@@ -6,6 +6,7 @@ import {useTranslation} from 'react-i18next'
 import {useQuery} from 'react-query'
 import {FillPlaceholder} from '../oracles/components'
 import {TextLink} from '../../shared/components/components'
+import {ErrorState, LoadingRows} from '../../shared/components/states'
 import {callRpc, toLocaleDna} from '../../shared/utils/utils'
 import {useChainState} from '../../shared/providers/chain-context'
 import {useIdentityHistory} from '../history/hooks'
@@ -21,16 +22,17 @@ export function TimelineContent({
   isSuccess,
   offline,
   error,
+  onRetry,
 }) {
   const {t} = useTranslation()
   // A failed refresh keeps the timeline already read (as Wallets keeps its list).
   if (isError && !history)
     return (
-      <FillPlaceholder py={12}>
-        {[t('The history could not be read from your node.'), error?.message]
-          .filter(Boolean)
-          .join(' ')}
-      </FillPlaceholder>
+      <ErrorState
+        title={t('The history could not be read from your node.')}
+        error={error}
+        onRetry={onRetry}
+      />
     )
   // The node answered with no history at all: nothing to wait for (each tab's own empty text).
   if (!history && isSuccess)
@@ -53,14 +55,7 @@ export function TimelineContent({
         {t('The history shows once your node answers.')}
       </FillPlaceholder>
     )
-  if (!history)
-    return (
-      <Stack spacing={2}>
-        <Skeleton h={8} />
-        <Skeleton h={8} />
-        <Skeleton h={8} />
-      </Stack>
-    )
+  if (!history) return <LoadingRows count={3} h={8} />
   const content =
     tab === HistoryTab.Mining ? (
       <MiningTab history={history} isOwn={isOwn} />
@@ -95,6 +90,7 @@ export function IdentityTimeline({address, isOwn}) {
     isError,
     isSuccess,
     error,
+    refetch,
   } = useIdentityHistory(address, {enabled: !offline})
 
   const selectTab = (value) =>
@@ -137,6 +133,7 @@ export function IdentityTimeline({address, isOwn}) {
         isSuccess={isSuccess}
         offline={offline && !loading}
         error={error}
+        onRetry={() => refetch()}
       />
     </Stack>
   )
