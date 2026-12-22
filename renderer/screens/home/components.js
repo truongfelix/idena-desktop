@@ -927,8 +927,8 @@ export function CommunityAlert({onClose}) {
           <Button
             variant="link"
             colorScheme="white"
-            width={12}
-            pl={2}
+            minW={12}
+            px={2}
             height={10}
             fontWeight={500}
             _hover={null}
