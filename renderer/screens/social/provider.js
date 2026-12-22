@@ -231,16 +231,19 @@ export function SocialProvider({children}) {
       ),
     [settings]
   )
-  // What others did on your posts, without what is hidden.
+  // What others did on your posts and where they named you, without what is hidden.
+  const myName = profiles[me]
+    ? shownNames({me: profiles[me]})[me] ?? null
+    : null
   const activity = React.useMemo(
     () =>
       me
-        ? visibleActivity(socialActivity(feed, me), hidden, me).filter(
+        ? visibleActivity(socialActivity(feed, me, myName), hidden, me).filter(
             // An answer Community moderation hid is no notification.
             ({answer}) => !answer?.moderated
           )
         : [],
-    [feed, hidden, me]
+    [feed, hidden, me, myName]
   )
   const seenThrough = settings?.seenThrough ?? null
   // The vouches offered to the account, waiting for its answer: in Notifications and its badge, read again at each

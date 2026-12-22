@@ -66,3 +66,9 @@ export function mentionParts(text, addressOf) {
   if (from < text.length) parts.push({text: text.slice(from)})
   return parts
 }
+
+/** Whether `text` names the holder of `name` ("@name"). */
+export const mentionsName = (text, name) =>
+  mentionParts(text, new Map([[name.slice(1), true]])).some(
+    ({address}) => address
+  )

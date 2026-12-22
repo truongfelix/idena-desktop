@@ -30,6 +30,15 @@ function parseObject(hex) {
 
 const text = (value) => (typeof value === 'string' ? value : '')
 
+const CID = /^[A-Za-z0-9]{10,128}$/
+
+/** The IPFS content id of an "ipfs://<cid>" reference, or null when it is not one of plain letters and digits. */
+export function ipfsCid(ref) {
+  if (typeof ref !== 'string' || !ref.startsWith('ipfs://')) return null
+  const cid = ref.slice('ipfs://'.length)
+  return CID.test(cid) ? cid : null
+}
+
 /**
  * The post a v1 or v5 reply answers: the web app first wrote the id as hex, the 16 bytes of a little-endian u128
  * ("0x2e00…" for 46), later as a decimal. Its media fields were never used then.
@@ -76,6 +85,7 @@ export function parsePost(
               ? address
               : '',
           mediaType: text(mediaType[i]),
+          ...(ipfsCid(arg.mediaCover?.[i]) ? {cover: arg.mediaCover[i]} : {}),
         }
       })
     : []
@@ -93,6 +103,8 @@ export function parsePost(
     hasMedia,
     media: items[0]?.media ?? '',
     mediaType: items[0]?.mediaType ?? '',
+    // A video's still (contract.js, makePostArgument), for the lists.
+    ...(items[0]?.cover ? {cover: items[0].cover} : {}),
     // The media after the first (B-311), in order; a build before it reads the first alone.
     ...(items.length > 1 ? {more: items.slice(1)} : {}),
     ...(count > MAX_POST_MEDIA ? {mediaCount: count} : {}),
@@ -201,15 +213,6 @@ export function callsToActivity(calls, version = null) {
 }
 
 export const isLike = ({message, replyTo}) => message === LIKE && replyTo !== ''
-
-const CID = /^[A-Za-z0-9]{10,128}$/
-
-/** The IPFS content id of an "ipfs://<cid>" reference, or null when it is not one of plain letters and digits. */
-export function ipfsCid(ref) {
-  if (typeof ref !== 'string' || !ref.startsWith('ipfs://')) return null
-  const cid = ref.slice('ipfs://'.length)
-  return CID.test(cid) ? cid : null
-}
 
 // The digits the contract reads from a sendTip tipAmount: those before the first non-digit.
 const LEADING_IDNA = /^[0-9]{1,15}(?![0-9])/

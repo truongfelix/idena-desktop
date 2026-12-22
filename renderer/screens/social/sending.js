@@ -588,6 +588,7 @@ export function useSocialSending({
               bytes: item.bytes,
               type: item.type || IMAGE_TYPE,
               what: mediaWhat(item.type),
+              cover: item.withCover === false ? null : item.cover,
             })),
             selfHosted,
             target: draftTarget(draft.target, draftTopic),

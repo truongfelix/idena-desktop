@@ -1,5 +1,7 @@
 import {validTipAmount} from './calls'
 import {idKey, likeCount} from './feed'
+import {mentionsName} from './mentions'
+import {postTopic} from './topics'
 
 /**
  * What an address did on idena.social, newest first: its posts, replies and comments, what it liked, the tips it
@@ -71,10 +73,16 @@ export const ActivityKind = {
   Reply: 'reply',
   Comment: 'comment',
   Tip: 'tip',
+  Mention: 'mention',
 }
 
-/** What can notify, each kind on or off: likes, replies and comments, tips. */
-export const NotifyKind = {Likes: 'likes', Comments: 'comments', Tips: 'tips'}
+/** What can notify, each kind on or off: likes, replies and comments, tips, and one's "@name" in a post. */
+export const NotifyKind = {
+  Likes: 'likes',
+  Comments: 'comments',
+  Tips: 'tips',
+  Mentions: 'mentions',
+}
 
 export const notifyKindOf = (kind) =>
   ({
@@ -82,14 +90,48 @@ export const notifyKindOf = (kind) =>
     [ActivityKind.Reply]: NotifyKind.Comments,
     [ActivityKind.Comment]: NotifyKind.Comments,
     [ActivityKind.Tip]: NotifyKind.Tips,
+    [ActivityKind.Mention]: NotifyKind.Mentions,
   }[kind])
+
+/** Adds to `items` what names `me`: a new item, or the mark `mentioned` on the answer already there. */
+function addMentions(items, feed, me, myName) {
+  const answers = new Map(
+    items.filter(({answer}) => answer).map((item) => [item.answer.hash, item])
+  )
+  const visit = (node, post) => {
+    const {call} = node
+    if (call.author !== me && mentionsName(call.message, myName)) {
+      const answer = answers.get(call.hash)
+      if (answer) answer.mentioned = true
+      else
+        items.push({
+          kind: ActivityKind.Mention,
+          actor: call.author,
+          height: call.height,
+          index: call.index,
+          time: call.time,
+          threadId: post.id,
+          focusId: node.id,
+          what: null,
+          answer: call,
+          // Where it was written: nothing comes from a blocked topic or a blocked account's thread (hiding.js).
+          threadAuthor: post.call.author,
+          topic: postTopic(post),
+        })
+    }
+    node.replies.forEach((reply) => visit(reply, post))
+  }
+  feed.forEach((post) => visit(post, post))
+}
 
 /**
  * What others did on the posts of `me`, newest first, as idena.social's Post Activity: likes, replies to a post,
- * comments on a reply or answering a comment, and tips. Each item: {kind, actor, height, index, time, threadId,
- * focusId, what (the post acted on), answer?, amount?}.
+ * comments on a reply or answering a comment, and tips; and the posts, replies and comments with `myName` ("@name",
+ * the claimed one; null for none). Each item: {kind, actor, height, index, time, threadId, focusId, what (the post
+ * acted on; null for a mention), answer?, amount?, mentioned?}. An answer that also names `me` stays one item,
+ * `mentioned`. A text on IPFS is not read for this.
  */
-export function socialActivity(feed, me) {
+export function socialActivity(feed, me, myName = null) {
   const items = []
   const add = (kind, call, threadId, focusId, what, extra = {}) =>
     items.push({
@@ -165,22 +207,26 @@ export function socialActivity(feed, me) {
       }
     }
   }
+  if (myName) addMentions(items, feed, me, myName)
   return items.sort((a, b) => b.height - a.height || b.index - a.index)
 }
 
 /** The items that are news: in a block after seenThrough, of a kind switched on. */
 export const newActivity = (items, seenThrough, enabled) =>
   items.filter(
-    ({kind, height}) =>
-      height > seenThrough && enabled.includes(notifyKindOf(kind))
+    ({kind, height, mentioned}) =>
+      height > seenThrough &&
+      (enabled.includes(notifyKindOf(kind)) ||
+        (mentioned && enabled.includes(NotifyKind.Mentions)))
   )
 
-/** How many of each kind of notice in `news`: {likes, comments, tips}. */
+/** How many of each kind of notice in `news`: {likes, comments, tips, mentions}. */
 export function countNotices(news) {
   const counts = {
     [NotifyKind.Likes]: 0,
     [NotifyKind.Comments]: 0,
     [NotifyKind.Tips]: 0,
+    [NotifyKind.Mentions]: 0,
   }
   for (const {kind} of news) counts[notifyKindOf(kind)] += 1
   return counts
@@ -188,7 +234,8 @@ export function countNotices(news) {
 
 /**
  * The notice of several new things on your posts, as the phone app's: how many, then each kind there is with its
- * count, "3 new on your posts: 2 likes, 1 reply" (replies and comments count as replies).
+ * count, "3 new on your posts: 2 likes, 1 reply" (replies and comments count as replies). With a mention, which is not
+ * on your posts: "2 new: 1 like, 1 mention".
  */
 export function noticesTitle(news, t) {
   const counts = countNotices(news)
@@ -196,12 +243,15 @@ export function noticesTitle(news, t) {
     [counts[NotifyKind.Likes], (count) => t('{{count}} likes', {count})],
     [counts[NotifyKind.Comments], (count) => t('{{count}} replies', {count})],
     [counts[NotifyKind.Tips], (count) => t('{{count}} tips', {count})],
+    [counts[NotifyKind.Mentions], (count) => t('{{count}} mentions', {count})],
   ]
     .filter(([count]) => count > 0)
     .map(([count, text]) => text(count))
-  return t('{{count}} new on your posts: {{parts}}', {
-    count: news.length,
-    parts: parts.join(', '),
-    nsSeparator: '|',
-  })
+  const values = {count: news.length, parts: parts.join(', ')}
+  return counts[NotifyKind.Mentions] > 0
+    ? t('{{count}} new: {{parts}}', {...values, nsSeparator: '|'})
+    : t('{{count}} new on your posts: {{parts}}', {
+        ...values,
+        nsSeparator: '|',
+      })
 }

@@ -28,11 +28,12 @@ export function noticeTitle(news, names, t) {
       who,
       amount: item.amount,
     }),
+    [ActivityKind.Mention]: t('{{who}} mentioned you', {who}),
   }[item.kind]
 }
 
 /**
- * A notice for each new thing on your posts (`activity` of the kinds `notifyKinds`), once, unless the notifications
+ * A notice for each new thing on your posts or that names you (`activity` of the kinds `notifyKinds`), once, unless the notifications
  * are on screen (`inboxOpen`). What the scan had when the app started, and what was seen, is not announced. A
  * notice waits up to NAME_WAIT_MS for the names of its identities while they are read (`readingNames`).
  */

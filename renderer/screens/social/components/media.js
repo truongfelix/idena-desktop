@@ -14,13 +14,17 @@ import {
 import {MAX_POST_MEDIA} from '../contract'
 import {
   fittedWidth,
+  isCover,
   isPicture,
   keepSize,
+  keepStill,
+  keptStill,
   knownSize,
   shownKind,
   useMediaSource,
 } from '../media-source'
 import {MediaKind, playableKind} from '../media-type'
+import {videoFrame} from '../image'
 import {scrollingParent} from '../scrolling'
 import {AudioPlayer, playAlone} from './audio-player'
 import {PictureIcon, PlayIcon, SoundIcon, VideoIcon} from './icons'
@@ -304,6 +308,11 @@ function Pictures({items, maxH, inThread, total}) {
   )
 }
 
+/** A cover is small: it is shown as large as its video would be, up to this width (pixels). */
+const COVER_WIDTH = 560
+const coverWidth = ({width, height}, maxH) =>
+  Math.round(Math.min(COVER_WIDTH, (maxH * width) / height))
+
 /** A round ▶ in the middle of a video. */
 const playMark = {
   position: 'absolute',
@@ -323,11 +332,21 @@ const playMark = {
  * A video (B-229): its first frame (loaded at once: the file is already in memory) with a round ▶ in its middle until
  * it starts; the browser's controls stay for the bar, the volume and the full screen.
  */
-function VideoPlayer({src, maxH}) {
+function VideoPlayer({item, src, maxH}) {
   const {t} = useTranslation()
   const ref = React.useRef()
   const [paused, setPaused] = React.useState(true)
   const [refused, setRefused] = React.useState(false)
+  // A still of it for its card in the lists, when the post brings none: the first picture, then one a second later.
+  const stillAt = React.useRef(-1)
+  const takeStill = () => {
+    const {currentTime} = ref.current
+    if (item.cover || stillAt.current >= 1) return
+    if (stillAt.current >= 0 && currentTime < 1) return
+    stillAt.current = currentTime
+    const url = videoFrame(ref.current)?.toDataURL('image/webp', 0.75)
+    if (url) keepStill(item, url)
+  }
   if (refused)
     return (
       <MediaNotice kind={MediaKind.Video}>
@@ -360,6 +379,8 @@ function VideoPlayer({src, maxH}) {
           setPaused(false)
         }}
         onPause={() => setPaused(true)}
+        onLoadedData={takeStill}
+        onTimeUpdate={takeStill}
         onError={() => setRefused(true)}
       />
       {paused && (
@@ -383,32 +404,75 @@ function VideoPlayer({src, maxH}) {
   )
 }
 
-/** A video in a list: nothing is fetched, a click opens the post, where it plays. */
-function VideoCard() {
+/**
+ * A video in a list: its cover when the post brings one (or when it was played here), else a plain card; the video
+ * itself is not fetched. A click opens the post, where it plays. `isLoading`: in its thread, while it is fetched.
+ */
+function VideoCard({item, maxH, isLoading = false}) {
   const {t} = useTranslation()
+  const ref = React.useRef()
+  const near = useNear(ref, false)
+  const cover = useMediaSource(
+    {media: item.cover ?? '', mediaType: 'image/webp'},
+    near && Boolean(item.cover)
+  )
+  const [broken, setBroken] = React.useState(false)
+  const [size, setSize] = React.useState(null)
+  const still =
+    cover.url && !broken && isCover(cover.bytes) ? cover.url : keptStill(item)
   return (
     <Box
+      ref={ref}
       position="relative"
-      w="full"
-      maxW="360px"
-      h="200px"
+      alignSelf="flex-start"
+      w={still && size ? `${coverWidth(size, maxH)}px` : 'full'}
+      maxW={still && size ? 'full' : '360px'}
+      h={still && size ? undefined : '200px'}
+      sx={
+        still && size
+          ? {aspectRatio: `${size.width} / ${size.height}`}
+          : undefined
+      }
+      overflow="hidden"
       rounded="xl"
       bg="panel"
-      title={t('A video: open the post to play it.', {nsSeparator: '|'})}
+      title={
+        isLoading
+          ? t('Loading from IPFS through the node…')
+          : t('A video: open the post to play it.', {nsSeparator: '|'})
+      }
     >
+      {still && (
+        <Image
+          src={still}
+          alt=""
+          w="full"
+          h="full"
+          objectFit="cover"
+          onLoad={({target}) =>
+            setSize({width: target.naturalWidth, height: target.naturalHeight})
+          }
+          onError={() => setBroken(true)}
+        />
+      )}
       <Box {...playMark}>
-        <PlayIcon boxSize={8} />
+        {isLoading ? <Spinner /> : <PlayIcon boxSize={8} />}
       </Box>
-      <Text
+      <HStack
         position="absolute"
-        left={3}
+        left={2}
         bottom={2}
+        spacing={1}
+        px={2}
+        rounded="md"
+        bg="blackAlpha.700"
         color="white"
         fontSize="sm"
         fontWeight={500}
       >
-        {t('Video')}
-      </Text>
+        <VideoIcon boxSize={4} />
+        <Text>{t('Video')}</Text>
+      </HStack>
     </Box>
   )
 }
@@ -418,6 +482,8 @@ function Playable({item, maxH}) {
   const {t} = useTranslation()
   const kind = shownKind(item)
   const source = useMediaSource(item, true)
+  if (source.state === 'loading' && item.cover)
+    return <VideoCard item={item} maxH={maxH} isLoading />
   if (source.state === 'loading')
     return (
       <MediaNotice kind={kind} action={<Spinner size="xs" />}>
@@ -436,7 +502,7 @@ function Playable({item, maxH}) {
       </MediaNotice>
     )
   return kind === MediaKind.Video ? (
-    <VideoPlayer src={source.url} maxH={maxH} />
+    <VideoPlayer item={item} src={source.url} maxH={maxH} />
   ) : (
     <AudioPlayer src={source.url} />
   )
@@ -450,7 +516,7 @@ function OtherMedia({item, maxH, inThread}) {
     return <MediaNotice>{t('SVG image, not shown here.')}</MediaNotice>
   if (kind === null) return <MediaNotice>{t('Media')}</MediaNotice>
   if (inThread) return <Playable item={item} maxH={maxH} />
-  if (kind === MediaKind.Video) return <VideoCard />
+  if (kind === MediaKind.Video) return <VideoCard item={item} maxH={maxH} />
   return (
     <MediaNotice kind={kind}>
       {t('A sound: open the post to play it.', {nsSeparator: '|'})}
@@ -488,7 +554,10 @@ export function MediaItems({
 /** A post's media: the first, then those after it (`more`, B-311). */
 export const mediaItems = (call) =>
   call.hasMedia
-    ? [{media: call.media, mediaType: call.mediaType}, ...(call.more || [])]
+    ? [
+        {media: call.media, mediaType: call.mediaType, cover: call.cover},
+        ...(call.more || []),
+      ]
     : []
 
 /**

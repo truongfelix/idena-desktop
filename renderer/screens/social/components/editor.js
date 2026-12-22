@@ -57,12 +57,22 @@ function useFeePerGas() {
 
 /**
  * A draft's file sent as it is (B-222): a moving picture, a video or a sound, its weight and what storing it costs
- * (nothing when `selfHosted`); `onEarlier` moves it before the one above.
+ * (nothing when `selfHosted`); `onEarlier` moves it before the one above, `onCover` posts a video's still with it or not.
  */
-function DraftFile({image, url, feePerGas, onRemove, onEarlier, selfHosted}) {
+function DraftFile({
+  image,
+  url,
+  feePerGas,
+  onRemove,
+  onEarlier,
+  onCover,
+  selfHosted,
+}) {
   const {t} = useTranslation()
   const kind = kindOfType(image.type)
-  const size = Math.ceil(image.bytes.length / 1000)
+  const hasCover = Boolean(image.cover) && image.withCover !== false
+  const weight = image.bytes.length + (hasCover ? image.cover.length : 0)
+  const size = Math.ceil(weight / 1000)
   return (
     <Stack spacing={2}>
       {kind === MediaKind.Video && (
@@ -91,6 +101,11 @@ function DraftFile({image, url, feePerGas, onRemove, onEarlier, selfHosted}) {
       <HStack spacing={2} flexWrap="wrap">
         <Chip isSelected>{t('{{size}} KB', {size})}</Chip>
         <Chip onClick={onRemove}>✕ {t('Remove it')}</Chip>
+        {image.cover && (
+          <Chip isSelected={hasCover} onClick={onCover}>
+            {t('Cover in the feed')}
+          </Chip>
+        )}
         {onEarlier && <Chip onClick={onEarlier}>↑ {t('Move up')}</Chip>}
       </HStack>
       <SmallText>
@@ -106,11 +121,7 @@ function DraftFile({image, url, feePerGas, onRemove, onEarlier, selfHosted}) {
                   feePerGas === null
                     ? t('a fee that grows with its size')
                     : t('about {{fee}} iDNA', {
-                        fee: fromWei(
-                          storeFeeHint(feePerGas, image.bytes.length),
-                          2,
-                          true
-                        ),
+                        fee: fromWei(storeFeeHint(feePerGas, weight), 2, true),
                       }),
                 nsSeparator: '|',
               }
@@ -124,7 +135,7 @@ function DraftFile({image, url, feePerGas, onRemove, onEarlier, selfHosted}) {
  * A media of the draft: its preview, the sizes to choose from, and what storing it costs (nothing when `selfHosted`);
  * a file sent as it is apart. `onEarlier` moves it before the one above.
  */
-function DraftImage({image, onSide, onRemove, onEarlier, selfHosted}) {
+function DraftImage({image, onSide, onRemove, onEarlier, onCover, selfHosted}) {
   const {t} = useTranslation()
   const url = React.useMemo(
     () =>
@@ -143,6 +154,7 @@ function DraftImage({image, onSide, onRemove, onEarlier, selfHosted}) {
         feePerGas={feePerGas}
         onRemove={onRemove}
         onEarlier={onEarlier}
+        onCover={onCover}
         selfHosted={selfHosted}
       />
     )
@@ -497,6 +509,9 @@ export function Editor({now, status, underThread = false}) {
             })
           }
           onRemove={() => removeAt(index)}
+          onCover={() =>
+            replaceAt(index, {...item, withCover: item.withCover === false})
+          }
           onEarlier={index > 0 ? () => moveUp(index) : null}
         />
       ))}

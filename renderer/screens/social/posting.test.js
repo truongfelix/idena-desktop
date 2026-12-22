@@ -306,6 +306,49 @@ describe('preparing', () => {
     ).rejects.toThrow('up to 3.00 iDNA needed, the balance is 2.99')
   })
 
+  it("posts a video's cover, and without it when the contract refuses it", async () => {
+    const answers = (refuses) => ({
+      dna_getCoinbaseAddr: me,
+      ipfs_cid: ([bytes]) =>
+        bytes === '0x01' ? 'bafkreivideo' : 'bafkreicover',
+      bcn_estimateTx: {txFee: '0.5'},
+      contract_estimateCall: ([{args}]) =>
+        refuses && args[0].value.includes('mediaCover')
+          ? {success: false, error: 'unknown field', txFee: '0', gasCost: '0'}
+          : {success: true, txFee: '1', gasCost: '0'},
+      dna_getBalance: {balance: '10'},
+    })
+    const draft = {
+      text: 'look',
+      media: [
+        {
+          bytes: Uint8Array.from([1]),
+          type: 'video/mp4',
+          what: 'video',
+          cover: Uint8Array.from([2]),
+        },
+      ],
+      target: PostTarget.newPost(),
+    }
+    const pending = await prepareDraft(scriptedNode(answers(false)).call, draft)
+    expect(pending.files.map(({what}) => what)).toEqual(['video', 'cover'])
+    const read = (argument) => parsePost({from: me, args: [hex(argument)]})
+    expect(read(pending.socialCall.argument)).toMatchObject({
+      media: 'ipfs://bafkreivideo',
+      cover: 'ipfs://bafkreicover',
+    })
+
+    const plain = await prepareDraft(scriptedNode(answers(true)).call, draft)
+    expect(plain.files.map(({what}) => what)).toEqual(['video'])
+    expect(read(plain.socialCall.argument).cover).toBeUndefined()
+    // Only an ipfs:// address is a cover.
+    expect(
+      read(
+        '{"message":"","media":["ipfs://bafkreivideo"],"mediaType":["video/mp4"],"mediaCover":["https://a.io/x"]}'
+      ).cover
+    ).toBeUndefined()
+  })
+
   it('refuses a file over 900 KB and does not pay twice for a stored one', async () => {
     const node = scriptedNode({
       dna_getCoinbaseAddr: me,

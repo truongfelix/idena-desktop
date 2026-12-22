@@ -23,6 +23,7 @@
   "Interface",
   "Invitation",
   "Invitations",
+  "Mentions",
   "Message",
   "Messages",
   "N/A",
@@ -62,5 +63,8 @@
   "Idena Social",
   "Internet",
   "Sites",
-  "Spam"
+  "Spam",
+  "{{count}} mentions",
+  "{{count}} mentions_one",
+  "{{count}} mentions_other"
 ]

@@ -148,3 +148,7 @@ export const VideoIcon = lineIcon('VideoIcon', [
   'M4 6.5h11a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z',
   'm16 10.5 5-3v9l-5-3',
 ])
+export const MentionIcon = lineIcon('MentionIcon', [
+  'M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6z',
+  'M15.8 8.2V13a2.6 2.6 0 0 0 5.2 0v-1a9 9 0 1 0-3.6 7.2',
+])

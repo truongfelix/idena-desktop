@@ -18,7 +18,8 @@ import {PAGE_SIZE, Rows, ShowMore} from './common'
 import {OfferReceivedCard} from '../components/profile-vouch'
 import {useKeptState} from '../kept-state'
 
-/** The Notifications tab: the vouch offers waiting for an answer, then the likes, answers and tips on your posts. */
+/** The Notifications tab: the vouch offers waiting for an answer, then the likes, answers and tips on your posts,
+ * and the posts that name you. */
 export function Notifications({now, openThread, openProfile}) {
   const {t} = useTranslation()
   const {
@@ -76,9 +77,7 @@ export function Notifications({now, openThread, openProfile}) {
         />
       ))}
       {activity.length === 0 && (
-        <SmallText>
-          {t('No likes, answers or tips on your posts yet.')}
-        </SmallText>
+        <SmallText>{t('No likes, answers, tips or mentions yet.')}</SmallText>
       )}
       <Rows>
         {activity.slice(0, shown).map((item) => (
@@ -106,7 +105,7 @@ export function Notifications({now, openThread, openProfile}) {
           <DialogBody>
             <Text color="muted">
               {t(
-                'A notice comes for each new like, comment or tip on your posts, of the kinds selected. All of them are listed here.'
+                'A notice comes for each new like, comment or tip on your posts, and each post with your claimed name after an @, of the kinds selected. All of them are listed here.'
               )}
             </Text>
           </DialogBody>

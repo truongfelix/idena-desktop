@@ -323,7 +323,12 @@ describe('the inbox', () => {
     ).toEqual([250, 200, 150])
     expect(newActivity(items, 0, [])).toEqual([])
     expect(newActivity(items, 300, all)).toEqual([])
-    expect(countNotices(items)).toEqual({likes: 1, comments: 2, tips: 1})
+    expect(countNotices(items)).toEqual({
+      likes: 1,
+      comments: 2,
+      tips: 1,
+      mentions: 0,
+    })
   })
 })
 

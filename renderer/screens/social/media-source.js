@@ -86,6 +86,20 @@ const sizeKey = ({media}) => (media.length > 200 ? media.slice(0, 200) : media)
 export const knownSize = (item) => sizes.get(sizeKey(item)) ?? null
 export const keepSize = (item, size) => sizes.set(sizeKey(item), size)
 
+/** Stills of the videos played since the app started, by reference: the cover of a post that has none. */
+const stills = new Map()
+const MAX_STILLS = 50
+export const keptStill = (item) => stills.get(sizeKey(item)) ?? null
+export function keepStill(item, url) {
+  stills.set(sizeKey(item), url)
+  if (stills.size > MAX_STILLS) stills.delete(stills.keys().next().value)
+}
+
+const COVER_FORMATS = [MediaFormat.Webp, MediaFormat.Jpeg, MediaFormat.Png]
+
+/** Whether the file `bytes` may be a video's cover: a still picture. */
+export const isCover = (bytes) => COVER_FORMATS.includes(sniffFormat(bytes))
+
 /** The width (pixels) a picture takes to be at most `maxHeight` high, never larger than it is. */
 export const fittedWidth = ({width, height}, maxHeight) =>
   Math.max(1, Math.round(Math.min(width, (maxHeight * width) / height)))

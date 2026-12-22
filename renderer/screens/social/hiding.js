@@ -175,13 +175,18 @@ export function visibleFeed(feed, hidden, me) {
     .map((node) => withoutBlocked(node, blocked, me))
 }
 
-/** The notifications without those made by a blocked account, nor answers hidden (hidesText). */
+/**
+ * The notifications without those made by a blocked account, nor answers hidden (hidesText), nor mentions in a blocked
+ * topic or under a blocked account's post.
+ */
 export const visibleActivity = (items, hidden, me) =>
   hidden.isEmpty
     ? items
     : items.filter(
-        ({actor, answer}) =>
+        ({actor, answer, threadAuthor, topic}) =>
           !hidden.blocked.has(actor) &&
+          !hidden.blocked.has(threadAuthor) &&
+          !hidden.topics.has(topic) &&
           !(answer && hidesText(hidden, answer, me))
       )
 

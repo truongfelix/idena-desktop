@@ -17,7 +17,7 @@ import {
   PostText,
   rowProps,
 } from './post'
-import {CoinIcon, CommentIcon, HeartFilledIcon} from './icons'
+import {CoinIcon, CommentIcon, HeartFilledIcon, MentionIcon} from './icons'
 import {TimeAgo} from './rich-text'
 import {LIKED, LINK, MUTED, TIPPED} from './theme'
 import {timeAgo, tipText} from '../format'
@@ -28,6 +28,7 @@ const KIND_ICONS = {
   [ActivityKind.Reply]: [CommentIcon, LINK],
   [ActivityKind.Comment]: [CommentIcon, LINK],
   [ActivityKind.Tip]: [CoinIcon, TIPPED],
+  [ActivityKind.Mention]: [MentionIcon, LINK],
 }
 
 /** A post's text quoted: grey, behind a line. */
@@ -46,6 +47,7 @@ export function ActivityCard({item, now, isNew, onOpen, onProfile}) {
     [ActivityKind.Like]: t('liked your post'),
     [ActivityKind.Reply]: t('replied to your post'),
     [ActivityKind.Comment]: t('commented on your post'),
+    [ActivityKind.Mention]: t('mentioned you'),
     [ActivityKind.Tip]: t('tipped you {{amount}} iDNA for your post', {
       amount: tipText(item.amount),
     }),
@@ -80,10 +82,12 @@ export function ActivityCard({item, now, isNew, onOpen, onProfile}) {
           )}
         </HStack>
         {item.answer && <PostBody call={item.answer} lines={4} media={false} />}
-        <Quote>
-          <PostText message={item.what.message} lines={2} />
-          <MediaHint call={item.what} />
-        </Quote>
+        {item.what && (
+          <Quote>
+            <PostText message={item.what.message} lines={2} />
+            <MediaHint call={item.what} />
+          </Quote>
+        )}
       </Stack>
     </HStack>
   )
@@ -93,6 +97,7 @@ export const notifyKindLabels = (t) => ({
   [NotifyKind.Likes]: t('Likes'),
   [NotifyKind.Comments]: t('Comments'),
   [NotifyKind.Tips]: t('Tips'),
+  [NotifyKind.Mentions]: t('Mentions'),
 })
 
 /** One entry of a profile list as the phone's card: what it answered, liked or tipped, then the post. */
