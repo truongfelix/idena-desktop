@@ -392,7 +392,14 @@ const steps = {
       },
     ])
     // Said to be submitted only once a block holds them.
-    await page.getByText('Your answers were sent to your node').waitFor()
+    // Not the text before it, there only until the saved answers are read.
+    await page
+      .getByText('Please wait. Your answers are being submitted...')
+      .waitFor()
+    assert.equal(
+      await page.getByText('Your answers are successfully submitted').count(),
+      0
+    )
     node.mineTx(`0x${'b'.repeat(64)}`)
     await page
       .getByText('Your answers are successfully submitted')
