@@ -47,7 +47,7 @@ export function OnboardingPopoverContent({
 
   return (
     <PopoverContent
-      bg="blue.500"
+      bg="blue.solid"
       border="none"
       color="white"
       px={3}
@@ -64,7 +64,7 @@ export function OnboardingPopoverContent({
       left={0}
       {...props}
     >
-      <PopoverArrow bg="blue.500" boxShadow="none !important" />
+      <PopoverArrow bg="blue.solid" boxShadow="none !important" />
       <Box p={2}>
         <Stack spacing={3}>
           <PopoverHeader

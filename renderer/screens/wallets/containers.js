@@ -148,7 +148,7 @@ export function WalletCard({
           top={-1}
           right={-1}
           bottom={-1}
-          boxShadow="0 0 0 4px rgba(87, 143, 255, 0.25), 0 0 0 1px rgb(87, 143, 255), inset 0 0 0 1px rgb(87, 143, 255);"
+          boxShadow="0 0 0 4px rgba(87, 143, 255, 0.25), 0 0 0 1px rgb(var(--idena-blue)), inset 0 0 0 1px rgb(var(--idena-blue));"
           borderRadius="xl"
         />
       )}

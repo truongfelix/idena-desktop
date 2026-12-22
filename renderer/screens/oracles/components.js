@@ -538,7 +538,7 @@ export function TodoVotingCountBadge(props) {
       as={Badge}
       align="center"
       justify="center"
-      bg="blue.500"
+      bg="blue.solid"
       color="white"
       fontSize={8}
       fontWeight={700}

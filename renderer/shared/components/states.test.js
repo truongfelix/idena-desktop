@@ -54,7 +54,7 @@ describe('the empty, failed and loading states of a page', () => {
   })
 })
 
-describe('the secondary text', () => {
+describe('a text in grey or in blue', () => {
   const luminance = (rgb) => {
     const [r, g, b] = rgb.map((value) => {
       const x = value / 255
@@ -73,9 +73,27 @@ describe('the secondary text', () => {
   it.each([
     ['light', styles[':root']],
     ['dark', styles['@media (prefers-color-scheme: dark)'][':root']],
-  ])('is readable in the %s theme (4.5 to 1)', (_, variables) => {
+  ])('is readable in grey in the %s theme (4.5 to 1)', (_, variables) => {
     const muted = read(variables, 'muted')
     expect(contrast(muted, read(variables, 'surface'))).toBeGreaterThan(4.5)
     expect(contrast(muted, read(variables, 'gray-50'))).toBeGreaterThan(4.5)
+  })
+
+  it.each([
+    ['light', styles[':root']],
+    ['dark', styles['@media (prefers-color-scheme: dark)'][':root']],
+  ])('is as readable in blue in the %s theme, on its tint too', (_, vars) => {
+    const [blue, surface] = [read(vars, 'blue'), read(vars, 'surface')]
+    const tint = surface.map((x, i) => 0.12 * [87, 143, 255][i] + 0.88 * x)
+    expect(contrast(blue, surface)).toBeGreaterThan(4.5)
+    expect(contrast(blue, read(vars, 'gray-50'))).toBeGreaterThan(4.5)
+    expect(contrast(blue, tint)).toBeGreaterThan(4.5)
+  })
+
+  it('is as readable in white on blue', () => {
+    const {solid, solidHover} = theme.colors.blue
+    const rgb = (color) => color.match(/\d+/g).map(Number)
+    expect(contrast(rgb(solid), [255, 255, 255])).toBeGreaterThan(4.5)
+    expect(contrast(rgb(solidHover), [255, 255, 255])).toBeGreaterThan(4.5)
   })
 })

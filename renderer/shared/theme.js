@@ -12,6 +12,8 @@ const THEMED_COLORS = {
   'gray-300': ['232 234 237', '58 61 66'],
   // The secondary text: 4.5 to 1 at least on the surface and on gray-50 (WCAG AA), in both themes.
   muted: ['107 110 116', '165 168 173'],
+  // The brand's blue as text, icons and borders: 4.5 to 1 at least, also on its own pale tint.
+  blue: ['36 96 216', '97 150 255'],
   text: ['83 86 92', '225 227 231'],
   strong: ['17 17 17', '240 240 240'],
   graphite: ['69 72 77', '24 25 28'],
@@ -96,10 +98,15 @@ export const theme = {
       '030': 'rgb(87 143 255 / 0.3)',
       '032': 'rgb(87 143 255 / 0.32)',
       '090': 'rgb(87 143 255 / 0.9)',
-      200: '#578fff',
+      200: themed('blue'),
       300: 'rgba(87, 143, 255, .12)',
-      500: 'rgb(87, 143, 255)',
-      600: 'rgb(87, 143, 255)',
+      500: themed('blue'),
+      600: themed('blue'),
+      // Under white text or a white icon, in both themes (4.5 to 1 at least), and the same pointed at.
+      solid: 'rgb(36 96 216)',
+      solidHover: 'rgb(28 79 184)',
+      // On a box dark in both themes (panel, graphite).
+      onDark: 'rgb(150 187 255)',
     },
     // The window's background (cards, dialogs, menus): white in the light theme.
     surface: themed('surface'),
@@ -162,7 +169,7 @@ export const theme = {
     mutedOnDark: 'rgb(188, 190, 195)',
     brand: {
       gray: themed('text'),
-      blue: 'rgb(87, 143, 255)',
+      blue: themed('blue'),
     },
     brandGray: {
       '005': themed('text', 0.05),
@@ -177,13 +184,13 @@ export const theme = {
       20: 'rgba(87, 143, 255, 0.24)',
       '025': 'rgba(87, 143, 255, 0.25)',
       50: 'rgba(87, 143, 255, 0.24)',
-      100: '#578fff',
-      200: '#578fff',
-      300: '#447ceb',
-      400: '#447ceb',
-      500: 'rgb(87, 143, 255)',
-      600: '#447ceb',
-      700: '#447ceb',
+      100: themed('blue'),
+      200: themed('blue'),
+      300: themed('blue'),
+      400: themed('blue'),
+      500: themed('blue'),
+      600: themed('blue'),
+      700: themed('blue'),
     },
     xblack: {
       '016': 'rgb(0 0 0 /0.16)',
@@ -400,19 +407,31 @@ export const theme = {
         },
       },
       variants: {
+        // Chakra's own, where the blue is under white text.
+        solid: ({colorScheme}) =>
+          colorScheme === 'blue'
+            ? {
+                bg: 'blue.solid',
+                _hover: {
+                  bg: 'blue.solidHover',
+                  _disabled: {bg: 'blue.solid'},
+                },
+                _active: {bg: 'blue.solidHover'},
+              }
+            : {},
         primary: {
-          bg: 'blue.500',
+          bg: 'blue.solid',
           color: 'white',
           borderRadius: 6,
           px: 4,
           _hover: {
-            bg: 'rgb(68, 124, 235)',
+            bg: 'blue.solidHover',
             _disabled: {
-              bg: 'blue.500',
+              bg: 'blue.solid',
             },
           },
           _active: {
-            bg: 'rgb(68, 124, 235)',
+            bg: 'blue.solidHover',
           },
         },
         secondary: {

@@ -99,7 +99,7 @@ export function ValidationAdPromotion() {
                     </Stack>
                     <Text
                       noOfLines={2}
-                      color="blue.500"
+                      color="blue.onDark"
                       fontWeight={500}
                       cursor="pointer"
                       h="38px"

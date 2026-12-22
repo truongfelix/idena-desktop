@@ -490,7 +490,7 @@ function FlipMasterNavbarItemIcon({step, ...props}) {
         step === Step.Active
           ? 'brandBlue.10'
           : step === Step.Completed
-          ? 'brandBlue.500'
+          ? 'blue.solid'
           : 'transparent'
       }
       border="2px"
@@ -1565,7 +1565,7 @@ export function FlipKeywordRadio(props) {
         borderRadius="md"
         fontWeight={500}
         _checked={{
-          bg: 'blue.500',
+          bg: 'blue.solid',
           color: 'white',
         }}
         px="4"

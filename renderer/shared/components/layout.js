@@ -470,7 +470,9 @@ function SyncingApp() {
             <Trans i18nKey="autoActivateMining" t={t}>
               If your identity status is validated the mining will be activated
               automatically once the node is synchronized. Please change{' '}
-              <TextLink href="/settings/node">settings</TextLink>
+              <TextLink href="/settings/node" color="blue.onDark">
+                settings
+              </TextLink>
             </Trans>
           </Text>
         )}
@@ -689,7 +691,9 @@ function OfflineApp() {
             <Text color="xwhite.085" fontSize="mdx">
               <Trans i18nKey="nodeOfflineCheckSettings" t={t}>
                 If you have already node running, please check your connection{' '}
-                <TextLink href="/settings/node">settings</TextLink>
+                <TextLink href="/settings/node" color="blue.onDark">
+                  settings
+                </TextLink>
               </Trans>
             </Text>
           </Stack>
@@ -715,7 +719,7 @@ function OfflineApp() {
             <Text color="xwhite.085" fontSize="mdx">
               <Trans i18nKey="unsupportedMacosVersion" t={t}>
                 Please update your macOS or{' '}
-                <TextLink href="/settings/node">
+                <TextLink href="/settings/node" color="blue.onDark">
                   connect to remote node
                 </TextLink>
                 .

@@ -893,6 +893,7 @@ export function CommunityAlert({onClose}) {
   return (
     <Alert
       variant="solid"
+      bg="blue.solid"
       justifyContent="center"
       flexShrink={0}
       boxShadow="0 3px 12px 0 rgb(255 163 102 /0.1), 0 2px 3px 0 rgb(255 163 102 /0.2)"
