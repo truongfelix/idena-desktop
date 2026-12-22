@@ -98,6 +98,9 @@ export function ValidationAdPromotion() {
                       </Text>
                     </Stack>
                     <Text
+                      as="button"
+                      type="button"
+                      textAlign="left"
                       noOfLines={2}
                       color="blue.onDark"
                       fontWeight={500}
@@ -142,7 +145,7 @@ export function ValidationAdPromotion() {
             </Stack>
           </Box>
           <AdNavButton
-            aria-label={t('Next')}
+            aria-label={t('Next ad')}
             icon={<ArrowRightIcon boxSize="5" />}
             position="absolute"
             right="-12"

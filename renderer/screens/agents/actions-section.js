@@ -243,7 +243,7 @@ function OverallLimit({agent, catalog, onChange}) {
           min={0}
           whole={false}
           optional
-          placeholder={t('None', {nsSeparator: '!!'})}
+          placeholder={t('None', {context: 'limit', nsSeparator: '!!'})}
           onSave={(budgetPerDay) => onChange((a) => ({...a, budgetPerDay}))}
         />
       </Flex>

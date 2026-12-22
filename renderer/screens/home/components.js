@@ -361,7 +361,7 @@ export function SpoilInviteForm({onSpoil}) {
       }}
     >
       <FormControl>
-        <FormLabel htmlFor="key">Invitation code</FormLabel>
+        <FormLabel htmlFor="key">{t('Invitation code')}</FormLabel>
         <Input id="key" placeholder={t('Invitation code to spoil')} />
       </FormControl>
       <Text fontSize="md">
@@ -813,7 +813,7 @@ export function KillForm({onSuccess, onFail}) {
             <FormHelperText fontSize="md">
               <Flex justify="space-between">
                 <Box as="span" color="muted">
-                  {t('Burn')}
+                  {t('Burn', {context: 'amount'})}
                 </Box>
                 <Box as="span" color="brandGray.500">
                   {formatDna(lockedStake)}
@@ -927,8 +927,8 @@ export function CommunityAlert({onClose}) {
           <Button
             variant="link"
             colorScheme="white"
-            width={12}
-            pl={2}
+            minW={12}
+            px={2}
             height={10}
             fontWeight={500}
             _hover={null}

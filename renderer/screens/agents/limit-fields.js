@@ -82,7 +82,7 @@ function SpendField({row, onChange}) {
       min={0}
       whole={false}
       optional
-      placeholder={t('None', {nsSeparator: '!!'})}
+      placeholder={t('None', {context: 'limit', nsSeparator: '!!'})}
       onSave={(spendPerDay) => onChange({spendPerDay})}
     />
   )
@@ -97,7 +97,7 @@ function StepsField({row, onChange}) {
       value={row.limit ?? null}
       min={0}
       optional
-      placeholder={t('None', {nsSeparator: '!!'})}
+      placeholder={t('None', {context: 'limit', nsSeparator: '!!'})}
       onSave={(limit) => onChange({limit})}
     />
   )
@@ -133,7 +133,7 @@ export function LimitFields({kind, row, onChange}) {
           value={row.picturesPerDay ?? null}
           min={0}
           optional
-          placeholder={t('None', {nsSeparator: '!!'})}
+          placeholder={t('None', {context: 'limit', nsSeparator: '!!'})}
           onSave={(picturesPerDay) => onChange({picturesPerDay})}
         />
       </Flex>

@@ -281,8 +281,14 @@ export default function AdListPage() {
         </HStack>
 
         <FilterButtonList value={filter} onChange={setFilter} w="full" mt={4}>
-          <Flex align="center" justify="space-between" w="full">
-            <HStack>
+          <Flex
+            align="center"
+            justify="space-between"
+            wrap="wrap"
+            gap="2"
+            w="full"
+          >
+            <Flex align="center" wrap="wrap" gap="2">
               <FilterButton value={AdStatus.Published}>
                 {t('Campaigns')}
               </FilterButton>
@@ -297,7 +303,7 @@ export default function AdListPage() {
               <FilterButton value={AdStatus.Rejected}>
                 {t('Rejected')}
               </FilterButton>
-            </HStack>
+            </Flex>
 
             <HStack spacing={1} align="center">
               <Button

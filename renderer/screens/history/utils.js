@@ -207,7 +207,7 @@ export const txTypeNames = {
   delegate: 'Delegation',
   undelegate: 'Undelegation',
   replenishStake: 'Stake replenished',
-  burn: 'Burn',
+  burn: 'Burn_amount',
   storeToIpfs: 'Stored to IPFS',
   changeGodAddress: 'God address changed',
 }

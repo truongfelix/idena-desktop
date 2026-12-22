@@ -534,7 +534,7 @@ const createMenu = () => {
   }
 
   const view = {
-    label: i18next.t('View'),
+    label: i18next.t('View_menu'),
     submenu: [
       {
         label: i18next.t('Toggle Full Screen'),

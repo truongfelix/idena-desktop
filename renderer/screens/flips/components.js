@@ -943,7 +943,7 @@ export function FlipProtectStep({
                       protectedImages.some((x) => x) &&
                       images.some((x) => x)
                     }
-                    label="Nonsense image is successfully generated"
+                    label={t('Nonsense image is successfully generated')}
                     fontSize="mdx"
                     fontWeight={400}
                     mt={[2, 0]}

@@ -378,7 +378,7 @@ export function actionName(action, t) {
     case 'oracleVote':
       return t('Vote in oracle votings')
     case 'invite':
-      return t('Invite')
+      return t('Invite_action')
     case 'flipStory':
       return t('Write flip stories')
     case 'flipPictures':

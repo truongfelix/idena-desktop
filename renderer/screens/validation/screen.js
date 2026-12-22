@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types */
-import React, {useEffect, useState} from 'react'
+import React, {useEffect, useRef, useState} from 'react'
 import {useTranslation} from 'react-i18next'
 import {
   Flex,
@@ -142,6 +142,38 @@ export function ValidationScreen({
         }
       : null
   }
+
+  // The keys: an arrow goes to the story on its side (Enter chooses it), Page Up and Page Down to another flip.
+  const canMove = isSolving(state) && !isSubmitting(state)
+  const [usesKeyboard, setUsesKeyboard] = useState(false)
+  const focusedGrade = useRef()
+  useEffect(() => {
+    if (focusedGrade.current)
+      document.querySelector(`[data-grade="${focusedGrade.current}"]`)?.focus()
+    focusedGrade.current = null
+  }, [currentIndex])
+  const pressKey = useRef()
+  pressKey.current = (e) => {
+    const action = keyAction(e)
+    if (!action) return
+    setUsesKeyboard(true)
+    if (action === 'tab') return
+    e.preventDefault()
+    // The grading buttons are made again for each flip: the next one takes the focus of the last.
+    if (action.move)
+      focusedGrade.current = document.activeElement?.dataset.grade
+    if (action.story)
+      document.querySelector(`[data-story="${action.story}"]`)?.focus()
+    else if (canMove && action.move === 'NEXT' && !isLastFlip(state))
+      send({type: 'NEXT'})
+    else if (canMove && action.move === 'PREV' && !isFirstFlip(state))
+      send({type: 'PREV'})
+  }
+  useEffect(() => {
+    const listen = (e) => pressKey.current(e)
+    window.addEventListener('keydown', listen)
+    return () => window.removeEventListener('keydown', listen)
+  }, [])
 
   const flipTimerDetails = {
     isShortSession: isShortSession(state),
@@ -298,10 +330,14 @@ export function ValidationScreen({
                     <Heading fontSize="base" fontWeight={500}>
                       {t(`Is the flip correct?`)}
                     </Heading>
-                    <InfoButton onClick={onOpenReportDialog} />
+                    <InfoButton
+                      aria-label={t('What is a bad flip?')}
+                      onClick={onOpenReportDialog}
+                    />
                   </Stack>
                   <QualificationActions>
                     <QualificationButton
+                      data-grade="approve"
                       isSelected={
                         currentFlip.relevance === RelevanceType.Relevant
                       }
@@ -325,6 +361,7 @@ export function ValidationScreen({
                       zIndex="tooltip"
                     >
                       <QualificationButton
+                        data-grade="report"
                         isSelected={
                           currentFlip.relevance === RelevanceType.Irrelevant
                         }
@@ -338,7 +375,12 @@ export function ValidationScreen({
                             ? 'white'
                             : 'red.500'
                         }
-                        _hover={null}
+                        _hover={{
+                          bg:
+                            currentFlip.relevance === RelevanceType.Irrelevant
+                              ? 'red.500'
+                              : 'red.024',
+                        }}
                         _active={null}
                         _focus={{
                           boxShadow: '0 0 0 3px rgb(255 102 102 /0.50)',
@@ -351,7 +393,7 @@ export function ValidationScreen({
                           })
                         }
                       >
-                        {t('Report')}{' '}
+                        {t('Report', {context: 'flip'})}{' '}
                         {t('({{count}} left)', {
                           count:
                             availableReportsNumber(longFlips) - reports.size,
@@ -361,6 +403,13 @@ export function ValidationScreen({
                   </QualificationActions>
                   <SlideFade
                     style={{
+                      // Out of the keyboard's way too while it is not shown.
+                      visibility:
+                        currentFlip.relevance === RelevanceType.Relevant &&
+                        (Object.keys(bestFlipHashes).length < 1 ||
+                          bestFlipHashes[currentFlip.hash])
+                          ? 'visible'
+                          : 'hidden',
                       zIndex:
                         currentFlip.relevance === RelevanceType.Relevant &&
                         (Object.keys(bestFlipHashes).length < 1 ||
@@ -386,6 +435,7 @@ export function ValidationScreen({
                         variant="bordered"
                         w={['100%', 'auto']}
                         isActive={!!bestFlipHashes[currentFlip.hash]}
+                        aria-pressed={!!bestFlipHashes[currentFlip.hash]}
                         _hover={{
                           backgroundColor: 'transparent',
                           _disabled: {
@@ -432,6 +482,18 @@ export function ValidationScreen({
       </CurrentStep>
       <ActionBar>
         <ActionBarItem>
+          {usesKeyboard && !agent && (
+            <Text
+              alignSelf="center"
+              fontSize="sm"
+              color={isShortSession(state) ? 'mutedOnDark' : 'muted'}
+            >
+              {t(
+                'Keys: ← → for a story, Enter to choose it, Page Up and Page Down for another flip',
+                {nsSeparator: '!!'}
+              )}
+            </Text>
+          )}
           {agent?.noAnswer && isSolving(state) && !isSubmitting(state) && (
             <Stack spacing={0} mr={4} maxW="sm" fontSize="sm" color="red.500">
               {agent.noAnswer.reason && (
@@ -530,6 +592,7 @@ export function ValidationScreen({
           <Thumbnail
             key={flip.hash}
             {...flip}
+            number={idx + 1}
             isCurrent={currentIndex === idx}
             isBest={bestFlipHashes[flip.hash]}
             onPick={() => send({type: 'PICK', index: idx})}
@@ -673,6 +736,33 @@ export function agentPhase(state) {
   if (isSubmitting(state) || !isSolving(state)) return null
   if (isShortSession(state)) return 'short'
   return isLongSessionKeywords(state) ? 'keywords' : 'long'
+}
+
+/**
+ * What a key does on the validation screen: 'tab', {story} (the story to go to), {move} (the machine's event), or null:
+ * a key with a modifier, in a text field, or while a dialog is open.
+ */
+export function keyAction({
+  key,
+  target,
+  ctrlKey,
+  altKey,
+  metaKey,
+  shiftKey,
+  defaultPrevented,
+}) {
+  if (key === 'Tab') return 'tab'
+  if (defaultPrevented || ctrlKey || altKey || metaKey || shiftKey) return null
+  if (target?.closest?.('input, textarea, select')) return null
+  if (document.querySelector('[aria-modal="true"]')) return null
+  return (
+    {
+      ArrowLeft: {story: AnswerType.Left},
+      ArrowRight: {story: AnswerType.Right},
+      PageUp: {move: 'PREV'},
+      PageDown: {move: 'NEXT'},
+    }[key] ?? null
+  )
 }
 
 function isShortSession(state) {

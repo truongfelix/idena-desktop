@@ -421,7 +421,10 @@ export function DnaSendDialog({
               label={t('Available balance')}
               value={dna(balance)}
             />
-            <SimpleDnaDialogStat label={t('Comment')} value={comment} />
+            <SimpleDnaDialogStat
+              label={t('Comment_transaction')}
+              value={comment}
+            />
           </Stack>
           {shouldConfirmTx && (
             <FormControlWithLabel label={t('Enter amount to confirm transfer')}>

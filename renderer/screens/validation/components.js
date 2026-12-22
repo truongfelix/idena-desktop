@@ -20,6 +20,7 @@ import {
   useDisclosure,
   Tooltip,
   ModalBody,
+  IconButton,
 } from '@chakra-ui/react'
 import {Trans, useTranslation} from 'react-i18next'
 import dayjs from 'dayjs'
@@ -28,7 +29,7 @@ import useHover from '@react-hook/hover'
 import mousetrap from 'mousetrap'
 import {reorderList} from '../../shared/utils/arr'
 import {rem} from '../../shared/theme'
-import {RelevanceType} from '../../shared/types'
+import {AnswerType, RelevanceType} from '../../shared/types'
 import {
   EmptyFlipImage,
   FlipKeywordPanel,
@@ -156,6 +157,10 @@ export function Flip({
     })
   }
 
+  const focusColor = timerDetails.isShortSession
+    ? colors.blue.onDark
+    : colors.blue[500]
+
   if ((fetched && !decoded) || failed) return <FailedFlip />
   if (!fetched) return <LoadingFlip />
 
@@ -163,7 +168,19 @@ export function Flip({
   const agentColor = agentPick?.isDark ? AGENT_COLORS.dark : AGENT_COLORS.themed
 
   return (
-    <Box ref={refFlipHover} position="relative">
+    <Box
+      ref={refFlipHover}
+      position="relative"
+      borderRadius="lg"
+      sx={{
+        // Around the story, which fades when the other one is chosen.
+        '&:has([data-story]:focus-visible)': {
+          outline: 'solid 3px',
+          outlineColor: focusColor,
+          outlineOffset: '2px',
+        },
+      }}
+    >
       {agentPick && (
         <Text
           position="absolute"
@@ -197,6 +214,19 @@ export function Flip({
       )}
       <FlipHolder
         isZoomHovered={isZoomIconHovered}
+        role="button"
+        tabIndex={0}
+        aria-label={
+          variant === AnswerType.Left ? t('Left story') : t('Right story')
+        }
+        aria-pressed={option === variant}
+        data-story={variant}
+        outline="none"
+        onKeyDown={(e) => {
+          if (!['Enter', ' '].includes(e.key) || e.repeat) return
+          e.preventDefault()
+          onChoose(hash)
+        }}
         {...(agentPick && !option ? {border: `solid 2px ${agentColor}`} : {})}
         // eslint-disable-next-line no-nested-ternary
         {...(option
@@ -230,31 +260,6 @@ export function Flip({
               }
             }}
           >
-            {idx === 0 && (
-              <div ref={refZoomIconHover}>
-                <Flex
-                  display={isFlipHovered ? 'flex' : 'none'}
-                  align="center"
-                  justify="center"
-                  borderRadius="8px"
-                  backgroundColor="rgba(17, 17, 17, 0.5)"
-                  position="absolute"
-                  top={1}
-                  right={1}
-                  h={8}
-                  w={8}
-                  opacity={0.5}
-                  _hover={{opacity: 1}}
-                  zIndex={2}
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    onOpenFlipZoom()
-                  }}
-                >
-                  <ZoomFlipIcon boxSize="5" />
-                </Flex>
-              </div>
-            )}
             <FlipBlur src={src} />
             <FlipImage
               src={src}
@@ -267,104 +272,137 @@ export function Flip({
             />
           </Box>
         ))}
-        <Modal
-          initialFocusRef={initialRef}
-          size="xl"
-          isOpen={isOpenFlipZoom}
-          onClose={onCloseFlipZoom}
+      </FlipHolder>
+      <Box
+        ref={refZoomIconHover}
+        position="absolute"
+        top="10px"
+        right="20px"
+        zIndex={2}
+      >
+        <IconButton
+          aria-label={t('Enlarge the story')}
+          icon={<ZoomFlipIcon boxSize="5" />}
+          minW={8}
+          h={8}
+          w={8}
+          borderRadius="8px"
+          color="white"
+          bg="rgba(17, 17, 17, 0.5)"
+          opacity={isFlipHovered ? 0.5 : 0}
+          _hover={{opacity: 1}}
+          _active={{opacity: 1}}
+          _focusVisible={{opacity: 1, boxShadow: 'outline'}}
+          onClick={onOpenFlipZoom}
+        />
+      </Box>
+      <Modal
+        initialFocusRef={initialRef}
+        size="xl"
+        isOpen={isOpenFlipZoom}
+        onClose={onCloseFlipZoom}
+      >
+        <ModalOverlay />
+        <Flex
+          ref={initialRef}
+          zIndex={1401}
+          position="fixed"
+          top={0}
+          left={0}
+          right={0}
+          h={20}
+          justify="center"
+          align="center"
+          backgroundColor="gray.980"
         >
-          <ModalOverlay />
-          <Flex
-            ref={initialRef}
-            zIndex={1401}
-            position="fixed"
-            top={0}
-            left={0}
-            right={0}
-            h={20}
-            justify="center"
-            align="center"
-            backgroundColor="gray.980"
-          >
-            <Box />
-            <Flex zIndex={2} justify="center">
-              <ValidationTimer
-                validationStart={timerDetails.validationStart}
-                duration={
-                  timerDetails.shortSessionDuration -
-                  10 +
-                  (timerDetails.isShortSession
-                    ? 0
-                    : timerDetails.longSessionDuration)
-                }
-                color="white"
-              />
-            </Flex>
-            <CrossSmallIcon
-              position="absolute"
-              right={6}
-              top={6}
+          <Box />
+          <Flex zIndex={2} justify="center">
+            <ValidationTimer
+              validationStart={timerDetails.validationStart}
+              duration={
+                timerDetails.shortSessionDuration -
+                10 +
+                (timerDetails.isShortSession
+                  ? 0
+                  : timerDetails.longSessionDuration)
+              }
               color="white"
-              boxSize={8}
-              onClick={onCloseFlipZoom}
             />
           </Flex>
-          <Box marginTop="80px" ref={refContainer}>
-            <ModalContent bg="transparent" border="none" boxShadow="none">
-              <ModalBody py={6}>
-                <Flex h="100%" w="100%" direction="column" align="center">
-                  <Box w="100%">
-                    {reorderList(images, orders[variant - 1]).map(
-                      (src, idx) => (
-                        <ElementFlipImage
-                          name={`flipId-${idx}`}
-                          ratio={4 / 3}
-                          bg="gray.50"
-                        >
-                          {src ? (
-                            <Box position="relative">
-                              <Box
-                                style={{
-                                  background: `center center / cover no-repeat url(${src})`,
-                                  filter: `blur(${rem(24)})`,
-                                  zIndex: 1,
-                                }}
-                              />
-                              <FlipImage
-                                src={src}
-                                alt="current-flip"
-                                height="100%"
-                                width="100%"
-                                style={{
-                                  position: 'relative',
-                                  zIndex: 1,
-                                }}
-                                onError={onImageFail}
-                              />
-                            </Box>
-                          ) : (
-                            <EmptyFlipImage />
-                          )}
-                        </ElementFlipImage>
-                      )
-                    )}
-                  </Box>
-                </Flex>
-              </ModalBody>
-            </ModalContent>
-          </Box>
-        </Modal>
-      </FlipHolder>
+          <IconButton
+            aria-label={t('Close')}
+            icon={<CrossSmallIcon boxSize={8} />}
+            variant="unstyled"
+            position="absolute"
+            right={6}
+            top={6}
+            minW={8}
+            h={8}
+            color="white"
+            onClick={onCloseFlipZoom}
+          />
+        </Flex>
+        <Box marginTop="80px" ref={refContainer}>
+          <ModalContent
+            aria-label={
+              variant === AnswerType.Left ? t('Left story') : t('Right story')
+            }
+            bg="transparent"
+            border="none"
+            boxShadow="none"
+          >
+            <ModalBody py={6}>
+              <Flex h="100%" w="100%" direction="column" align="center">
+                <Box w="100%">
+                  {reorderList(images, orders[variant - 1]).map((src, idx) => (
+                    <ElementFlipImage
+                      name={`flipId-${idx}`}
+                      ratio={4 / 3}
+                      bg="gray.50"
+                    >
+                      {src ? (
+                        <Box position="relative">
+                          <Box
+                            style={{
+                              background: `center center / cover no-repeat url(${src})`,
+                              filter: `blur(${rem(24)})`,
+                              zIndex: 1,
+                            }}
+                          />
+                          <FlipImage
+                            src={src}
+                            alt="current-flip"
+                            height="100%"
+                            width="100%"
+                            style={{
+                              position: 'relative',
+                              zIndex: 1,
+                            }}
+                            onError={onImageFail}
+                          />
+                        </Box>
+                      ) : (
+                        <EmptyFlipImage />
+                      )}
+                    </ElementFlipImage>
+                  ))}
+                </Box>
+              </Flex>
+            </ModalBody>
+          </ModalContent>
+        </Box>
+      </Modal>
     </Box>
   )
 }
 
 function FlipHolder({isZoomHovered = false, ...props}) {
+  const {t} = useTranslation()
   const {colors} = useTheme()
   return (
     <Tooltip
       isOpen={isZoomHovered}
-      label="Ctrl+Click to zoom"
+      label={t('Ctrl+Click to zoom')}
       placement="top"
       zIndex="tooltip"
       bg="graphite.500"
@@ -517,6 +555,7 @@ export function ThumbnailList({currentIndex, ...props}) {
 }
 
 export function Thumbnail({
+  number,
   images,
   fetched,
   decoded,
@@ -527,6 +566,8 @@ export function Thumbnail({
   isBest,
   onPick,
 }) {
+  const {t} = useTranslation()
+
   const isQualified = !!relevance
   const hasIrrelevantWords = relevance === RelevanceType.Irrelevant
 
@@ -549,8 +590,22 @@ export function Thumbnail({
     }
   }, [bestRewardTooltipOpen, isBest, isCurrent])
 
+  // What the small picture shows, in words.
+  const label = [
+    t('Flip {{number}}', {number}),
+    ((fetched && !decoded) || failed) && t('Failed flip'),
+    option && t('Answered'),
+    relevance === RelevanceType.Relevant && t('Approved'),
+    hasIrrelevantWords && t('Reported'),
+    isBest && t('Best flip'),
+  ]
+    .filter(Boolean)
+    .join(', ')
+
   return (
     <ThumbnailHolder
+      aria-label={label}
+      aria-current={isCurrent}
       isCurrent={isCurrent}
       isBest={isBest}
       borderColor={
@@ -587,7 +642,9 @@ export function Thumbnail({
             <Box>
               <Tooltip
                 isOpen={bestRewardTooltipOpen}
-                label="This flip will be rewarded with an 8x reward if other members also mark it as the best"
+                label={t(
+                  'This flip will be rewarded with an 8x reward if other members also mark it as the best'
+                )}
                 fontSize="mdx"
                 fontWeight={400}
                 mb={2}
@@ -618,8 +675,12 @@ export function Thumbnail({
 function ThumbnailHolder({isCurrent, isBest, children, ...props}) {
   return (
     <Flex
+      as="button"
+      type="button"
       justify="center"
       align="center"
+      outline="none"
+      _focusVisible={{boxShadow: 'outline'}}
       borderWidth={thumbBorderWidth}
       borderColor={isCurrent ? 'blue.500' : 'transparent'}
       borderRadius="xl"
@@ -801,17 +862,23 @@ export function QualificationActions(props) {
 
 // eslint-disable-next-line react/display-name
 export const QualificationButton = React.forwardRef(
-  ({isSelected, children, ...props}, ref) => {
-    const ButtonVariant = isSelected ? PrimaryButton : SecondaryButton
-    return (
-      <ButtonVariant ref={ref} flex={1} maxW={40} overflow="hidden" {...props}>
-        <Stack isInline spacing={2} align="center" justify="center">
-          {isSelected && <TickIcon boxSize="5" />}
-          <Text>{children}</Text>
-        </Stack>
-      </ButtonVariant>
-    )
-  }
+  ({isSelected, children, ...props}, ref) => (
+    // One button for both looks: another would lose the keyboard's focus once pressed.
+    <Button
+      ref={ref}
+      variant={isSelected ? 'primary' : 'secondary'}
+      aria-pressed={isSelected}
+      flex={1}
+      maxW={40}
+      overflow="hidden"
+      {...props}
+    >
+      <Stack isInline spacing={2} align="center" justify="center">
+        {isSelected && <TickIcon boxSize="5" />}
+        <Text>{children}</Text>
+      </Stack>
+    </Button>
+  )
 )
 
 export function WelcomeQualificationDialog(props) {
@@ -838,7 +905,8 @@ export function WelcomeQualificationDialog(props) {
   )
 }
 
-export function NavButton({type, bg, color, ...props}) {
+export function NavButton({type, bg, color, onClick, ...props}) {
+  const {t} = useTranslation()
   const isPrev = type === 'prev'
   return (
     <Box
@@ -854,6 +922,19 @@ export function NavButton({type, bg, color, ...props}) {
       {...props}
     >
       <Box
+        as="button"
+        type="button"
+        aria-label={isPrev ? t('Previous flip') : t('Next flip')}
+        aria-keyshortcuts={isPrev ? 'PageUp' : 'PageDown'}
+        display="block"
+        outline="none"
+        sx={{
+          '&:focus-visible > div': {
+            outline: 'solid 3px currentColor',
+            borderRadius: 'full',
+          },
+        }}
+        onClick={onClick}
         borderRadius="full"
         cursor="pointer"
         h="full"
@@ -868,6 +949,7 @@ export function NavButton({type, bg, color, ...props}) {
             position="absolute"
             top="50%"
             left="50%"
+            color={color}
             transform="translate(-50%, -50%) translateX(80px)"
           >
             <ChevronLeftIcon boxSize="5" color={color} />
@@ -877,6 +959,7 @@ export function NavButton({type, bg, color, ...props}) {
             position="absolute"
             top="50%"
             left="50%"
+            color={color}
             transform="translate(-50%, -50%) translateX(-80px)"
           >
             <ChevronRightIcon boxSize="5" color={color} />
@@ -1241,6 +1324,7 @@ export function BadFlipDialog({title, subtitle, isOpen, onClose, ...props}) {
     >
       <ModalOverlay />
       <ModalContent
+        aria-label={title}
         bg="transparent"
         color="gray.500"
         fontSize="md"
@@ -1423,8 +1507,20 @@ function BadFlipListItem({
   ...props
 }) {
   return (
-    <ListItem py={2} cursor="pointer" {...props}>
-      <Stack isInline>
+    <ListItem>
+      <Stack
+        as="button"
+        type="button"
+        isInline
+        w="full"
+        py={2}
+        textAlign="left"
+        borderRadius="md"
+        outline="none"
+        _focusVisible={{boxShadow: 'outline'}}
+        aria-current={isActive}
+        {...props}
+      >
         <BadFlipListItemCircle
           bg={isActive ? 'red.500' : 'red.012'}
           color={isActive ? 'white' : 'red.500'}

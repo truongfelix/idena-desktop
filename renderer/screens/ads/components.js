@@ -45,10 +45,11 @@ export function AdStatNumber(props) {
   return <StatNumber fontSize="md" fontWeight={500} {...props} />
 }
 
-export function SmallTargetFigure({children = 'Any', ...props}) {
+export function SmallTargetFigure({children, ...props}) {
+  const {t} = useTranslation()
   return (
     <AdStatNumber fontSize={rem(11)} {...props}>
-      {children}
+      {children ?? t('Any')}
     </AdStatNumber>
   )
 }
@@ -339,22 +340,22 @@ export function AdOfferTargetingTooltip({ad}) {
     <Stack>
       <AdOfferTargetingTooltipItem
         label={t('Language')}
-        value={ad.language || 'Any'}
+        value={ad.language || t('Any')}
         coefficient={calculateTargetParamWeight(ad.language, 22)}
       />
       <AdOfferTargetingTooltipItem
         label={t('OS')}
-        value={ad.os || 'Any'}
+        value={ad.os || t('Any')}
         coefficient={calculateTargetParamWeight(ad.os, 5)}
       />
       <AdOfferTargetingTooltipItem
         label={t('Age')}
-        value={ad.age || 'Any'}
+        value={ad.age || t('Any')}
         coefficient={1}
       />
       <AdOfferTargetingTooltipItem
         label={t('Stake')}
-        value={ad.stake || 'Any'}
+        value={ad.stake || t('Any')}
         coefficient={1}
       />
     </Stack>

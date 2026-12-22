@@ -309,7 +309,7 @@ export function ContactCard({
 
   // eslint-disable-next-line no-nested-ternary
   const status = isTerminatedInvite({terminateHash, terminating, state})
-    ? t('Terminated')
+    ? t('Terminated', {context: 'invitation'})
     : // eslint-disable-next-line no-nested-ternary
     isInviteExpired
     ? t('Expired invitation')
@@ -408,7 +408,7 @@ export function ContactCard({
             <ContactStat label={t('Address')} value={receiver} />
           )}
 
-          {stake > 0 && <ContactStat label="Stake" value={toDna(stake)} />}
+          {stake > 0 && <ContactStat label={t('Stake')} value={toDna(stake)} />}
         </Stack>
 
         {!isInviteExpired && !activated && (
@@ -524,7 +524,7 @@ export function IssueInviteDrawer({
                 <Input
                   id="address"
                   defaultValue={inviteeAddress}
-                  placeholder="Invitee address"
+                  placeholder={t('Invitee address')}
                 />
               </FormControl>
             </Collapse>

@@ -176,7 +176,7 @@ function PostsWindow({row, onChange}) {
           value={typeof row.perDay === 'number' ? row.perDay : null}
           min={0}
           optional
-          placeholder={t('None', {nsSeparator: '!!'})}
+          placeholder={t('None', {context: 'limit', nsSeparator: '!!'})}
           onSave={(perDay) => onChange({perDay})}
         />
       )}
@@ -228,7 +228,7 @@ export function ReadRow({entry, row, change}) {
             value={typeof row.limit === 'number' ? row.limit : null}
             min={0}
             optional
-            placeholder={t('None', {nsSeparator: '!!'})}
+            placeholder={t('None', {context: 'limit', nsSeparator: '!!'})}
             onSave={(limit) => change({limit})}
           />
         )}

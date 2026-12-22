@@ -450,7 +450,7 @@ export function ModerationView({tab, setTab, now, openProfile, openThread}) {
       </SmallText>
     )
   const tabs = [
-    [ModerationTab.Reports, t('Reports')],
+    [ModerationTab.Reports, t('Reports_moderation')],
     [ModerationTab.Banned, t('Banned')],
     [ModerationTab.Hidden, t('Hidden posts')],
     [ModerationTab.Log, t('Log')],

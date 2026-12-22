@@ -44,7 +44,11 @@ export const IconButton2 = React.forwardRef(({icon, ...props}, ref) => (
     fontWeight={500}
     alignItems="center"
     justifyContent="flex-start"
-    h="8"
+    // A label longer than the button (some languages) goes on a second line.
+    h="auto"
+    minH="8"
+    whiteSpace="normal"
+    textAlign="left"
     px="2"
     leftIcon={React.cloneElement(icon, {boxSize: '5'})}
     {...props}

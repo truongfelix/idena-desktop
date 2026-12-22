@@ -2,7 +2,7 @@ import React from 'react'
 import NextLink from 'next/link'
 import {
   Button,
-  HStack,
+  Flex,
   Stack,
   Text,
   useToast,
@@ -95,7 +95,7 @@ export default function VotingListPage() {
         <Stack isInline spacing={20} w="full" flex={1}>
           <Stack spacing={8}>
             <VotingSkeleton isLoaded={!current.matches('preload')}>
-              <HStack>
+              <Flex wrap="wrap" align="center" gap="2">
                 <Button
                   variant="tab"
                   isActive={filter === VotingListFilter.Todo}
@@ -146,7 +146,7 @@ export default function VotingListPage() {
                     <Text>{t('My votings')}</Text>
                   </Stack>
                 </Button>
-              </HStack>
+              </Flex>
             </VotingSkeleton>
             <Stack spacing={6} w="md" flex={1}>
               {current.matches('failure') && (
@@ -212,7 +212,11 @@ export default function VotingListPage() {
               )}
             </Stack>
           </Stack>
-          <VotingSkeleton isLoaded={!current.matches('preload')}>
+          <VotingSkeleton
+            isLoaded={!current.matches('preload')}
+            flexShrink={0}
+            w={48}
+          >
             <Stack spacing={8} align="flex-start" w={48}>
               <IconLink
                 href="/oracles/new"
