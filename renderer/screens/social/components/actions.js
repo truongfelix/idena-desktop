@@ -1,7 +1,7 @@
 /* eslint-disable react/prop-types */
 import React from 'react'
 import {useTranslation} from 'react-i18next'
-import {Box, HStack, Stack, Text} from '@chakra-ui/react'
+import {Box, Flex, HStack, Stack, Text} from '@chakra-ui/react'
 import {
   Dialog,
   DialogBody,
@@ -12,124 +12,93 @@ import {useSocial} from '../provider'
 import {validTipAmount} from '../calls'
 import {IdentityLabel, NameLink} from './identity'
 import {TipDialog} from './send-dialogs'
-import {MUTED} from './theme'
-import {LIKE} from '../contract'
+import {PersonAvatar} from './profile-public'
+import {TimeAgo} from './rich-text'
+import {
+  CoinIcon,
+  CommentIcon,
+  HeartFilledIcon,
+  HeartIcon,
+  ReplyIcon,
+} from './icons'
+import {LIKED, LINK, MUTED, TIPPED} from './theme'
 import {likeCount, replyCount, tipTotal} from '../feed'
-import {timeAgo, tipText} from '../format'
+import {tipText} from '../format'
 import {displayName} from '../people'
 
-/** A pill of the counters row; a button when it has an action, dimmed when the action is not available now. */
-function Pill({onClick, label, isDisabled = false, children}) {
-  const active = Boolean(onClick) && !isDisabled
+const stop = (e) => e.stopPropagation()
+
+/** A button of the actions row: an icon and its text, in the action's color under the pointer or once done. */
+function ActionButton({
+  icon: ActionIcon = null,
+  label,
+  tint,
+  isDone = false,
+  isDisabled = false,
+  onClick,
+  children = null,
+  ...props
+}) {
   return (
     <Box
-      as={onClick ? 'button' : 'span'}
+      as="button"
+      type="button"
       aria-label={label}
       title={label}
-      disabled={onClick ? isDisabled : undefined}
-      opacity={isDisabled ? 0.45 : 1}
-      cursor={active ? 'pointer' : 'default'}
-      borderWidth={1}
-      borderColor="gray.100"
+      disabled={isDisabled}
+      display="inline-flex"
+      alignItems="center"
+      h={8}
+      px={2}
       rounded="full"
-      px={3}
-      py={1}
       fontSize="sm"
       fontWeight={500}
-      color="brandGray.500"
       whiteSpace="nowrap"
-      _hover={active ? {bg: 'gray.50'} : undefined}
-      onClick={
-        onClick
-          ? (e) => {
-              e.stopPropagation()
-              if (active) onClick()
-            }
-          : undefined
-      }
+      color={isDone ? tint : MUTED}
+      opacity={isDisabled ? 0.5 : 1}
+      cursor={isDisabled ? 'default' : 'pointer'}
+      transition="color 0.15s, background-color 0.15s"
+      _hover={isDisabled ? undefined : {color: tint, bg: 'gray.50'}}
+      _focusVisible={{boxShadow: 'outline'}}
+      onClick={onClick}
+      {...props}
     >
-      {children}
+      {ActionIcon && <ActionIcon />}
+      {children !== null && (
+        <Box as="span" ml={ActionIcon ? 1.5 : 0}>
+          {children}
+        </Box>
+      )}
     </Box>
   )
 }
 
 /**
- * A pill of two parts: the action (`onAction`, dimmed when `isDisabled`) and its count, which opens who did it
- * (`onCount`, a button only while the count is not zero).
+ * The likes of a post as shown now: {liked, count, waits}. A like or an unlike on its way counts at once, and `waits`:
+ * neither can be asked again before its block.
  */
-function SplitPill({label, countLabel, isDisabled, onAction, count, onCount}) {
-  const hasCount = Boolean(onCount)
-  const part = (active) => ({
-    px: 3,
-    py: 1,
-    cursor: active ? 'pointer' : 'default',
-    _hover: active ? {bg: 'gray.50'} : undefined,
-  })
-  return (
-    <HStack
-      spacing={0}
-      borderWidth={1}
-      borderColor="gray.100"
-      rounded="full"
-      overflow="hidden"
-      fontSize="sm"
-      fontWeight={500}
-      color="brandGray.500"
-      whiteSpace="nowrap"
-    >
-      <Box
-        as="button"
-        aria-label={label}
-        title={label}
-        disabled={isDisabled}
-        opacity={isDisabled ? 0.45 : 1}
-        {...part(!isDisabled)}
-        onClick={(e) => {
-          e.stopPropagation()
-          if (!isDisabled) onAction()
-        }}
-      >
-        {count.action}
-      </Box>
-      {count.text !== null && (
-        <Box
-          as={hasCount ? 'button' : 'span'}
-          aria-label={hasCount ? countLabel : undefined}
-          title={hasCount ? countLabel : undefined}
-          borderLeftWidth={1}
-          borderColor="gray.100"
-          {...part(hasCount)}
-          onClick={
-            hasCount
-              ? (e) => {
-                  e.stopPropagation()
-                  onCount()
-                }
-              : undefined
-          }
-        >
-          {count.text}
-        </Box>
-      )}
-    </HStack>
-  )
+export function likeState(node, me, {pendingLikes, pendingUnlikes}) {
+  const inBlock = node.likeCalls.some(({author}) => author === me)
+  const liking = pendingLikes.has(node.id)
+  const unliking = pendingUnlikes.has(node.id)
+  const liked = (inBlock || liking) && !unliking
+  const count = likeCount(node) + Number(liked) - Number(inBlock)
+  return {liked, count: Math.max(0, count), waits: liking || unliking}
 }
 
 /**
- * The counters and actions of a post, reply or comment: ♡ likes (❤️ once liked, by the scan or a like still on its
- * way), 💬 answers (in a thread: answer it), 🪙 Tip and the iDNA tipped. A click on the likes or the tips opens who
- * liked and tipped; one's own post has no Tip, only its tipped total. Each action shows its fee before anything is
- * sent. `onAnswers` opens the thread.
+ * The counters and actions of a post, reply or comment: the likes (the heart filled once liked, by the scan or a like
+ * still on its way), the answers (in a thread: answer it), Tip and the iDNA tipped. A count shows once it is not zero.
+ * A click on the count of the likes or the tips opens who liked and tipped; one's own post has no Tip, only its tipped
+ * total. Each action shows its fee before anything is sent. `onAnswers` opens the thread.
  */
 export function ActionBar({node, onAnswers, onProfile, showAnswers = true}) {
   const {t} = useTranslation()
   const {me, names, targets, sending} = useSocial()
   const [isWhoOpen, setIsWhoOpen] = React.useState(false)
   const [isTipOpen, setIsTipOpen] = React.useState(false)
-  const likes = likeCount(node)
-  const liked =
-    node.likeCalls.some(({author}) => author === me) ||
-    sending.pendingLikes.has(node.id)
+  const {liked, count: likes, waits} = likeState(node, me, sending)
+  const answers = replyCount(node)
   const tips = tipTotal(node)
   const target = targets.get(node.id)
   const canAct = sending.canAct && Boolean(target)
@@ -137,48 +106,97 @@ export function ActionBar({node, onAnswers, onProfile, showAnswers = true}) {
   const isOwn = postAuthor === me
   const openWho = () => setIsWhoOpen(true)
   return (
-    <HStack spacing={2} align="center">
-      <SplitPill
-        label={liked ? t('Unlike') : t('Like')}
-        countLabel={t('Who liked and tipped')}
-        isDisabled={!canAct || sending.pendingLikes.has(node.id)}
-        onAction={() =>
-          liked ? sending.prepareUnlike(node.id) : sending.prepareLike(node.id)
-        }
-        count={{action: liked ? LIKE : '♡', text: String(likes)}}
-        onCount={likes > 0 ? openWho : null}
-      />
+    // A click here, or in the dialogs opened from here, is not one on the post.
+    <HStack
+      spacing={5}
+      align="center"
+      // The first icon under the text's edge, its button around it.
+      position="relative"
+      left={-2}
+      flexWrap="wrap"
+      onClick={stop}
+      cursor="default"
+    >
+      <Flex>
+        <ActionButton
+          icon={liked ? HeartFilledIcon : HeartIcon}
+          label={liked ? t('Unlike') : t('Like')}
+          tint={LIKED}
+          isDone={liked}
+          isDisabled={!canAct || waits}
+          onClick={() =>
+            liked
+              ? sending.prepareUnlike(node.id)
+              : sending.prepareLike(node.id)
+          }
+        />
+        {likes > 0 && (
+          <ActionButton
+            label={t('Who liked and tipped')}
+            tint={LIKED}
+            isDone={liked}
+            px={1.5}
+            ml={-1}
+            onClick={openWho}
+          >
+            {likes}
+          </ActionButton>
+        )}
+      </Flex>
       {showAnswers ? (
-        <Pill label={t('Answers')} onClick={onAnswers}>
-          💬 {replyCount(node)}
-        </Pill>
+        <ActionButton
+          icon={CommentIcon}
+          label={t('Answers')}
+          tint={LINK}
+          onClick={onAnswers}
+        >
+          {answers > 0 ? answers : null}
+        </ActionButton>
       ) : (
-        <Pill
+        <ActionButton
+          icon={ReplyIcon}
           label={t('Answer')}
+          tint={LINK}
           isDisabled={!canAct}
           onClick={() => sending.startDraft(target, node.call)}
         >
-          💬 {t('Reply')}
-        </Pill>
+          {t('Reply')}
+        </ActionButton>
       )}
       {isOwn ? (
         tips > 0 && (
-          <Pill label={t('Who liked and tipped')} onClick={openWho}>
-            🪙 {tipText(tips)}
-          </Pill>
+          <ActionButton
+            icon={CoinIcon}
+            label={t('Who liked and tipped')}
+            tint={TIPPED}
+            onClick={openWho}
+          >
+            {tipText(tips)}
+          </ActionButton>
         )
       ) : (
-        <SplitPill
-          label={t('Tip')}
-          countLabel={t('Who liked and tipped')}
-          isDisabled={!canAct}
-          onAction={() => setIsTipOpen(true)}
-          count={{
-            action: `🪙 ${t('Tip')}`,
-            text: tips > 0 ? tipText(tips) : null,
-          }}
-          onCount={tips > 0 ? openWho : null}
-        />
+        <Flex>
+          <ActionButton
+            icon={CoinIcon}
+            label={t('Tip')}
+            tint={TIPPED}
+            isDisabled={!canAct}
+            onClick={() => setIsTipOpen(true)}
+          >
+            {tips > 0 ? null : t('Tip')}
+          </ActionButton>
+          {tips > 0 && (
+            <ActionButton
+              label={t('Who liked and tipped')}
+              tint={TIPPED}
+              px={1.5}
+              ml={-1}
+              onClick={openWho}
+            >
+              {tipText(tips)}
+            </ActionButton>
+          )}
+        </Flex>
       )}
       {isTipOpen && (
         <TipDialog
@@ -204,16 +222,46 @@ export function ActionBar({node, onAnswers, onProfile, showAnswers = true}) {
   )
 }
 
-function WhoLine({address, extra, time, onProfile}) {
+/** The counts of a post alone, without its actions (a profile's lists). */
+export function Counts({node}) {
+  return (
+    <HStack spacing={5} color={MUTED} fontSize="sm">
+      {[
+        [HeartIcon, likeCount(node)],
+        [CommentIcon, replyCount(node)],
+        [CoinIcon, tipText(tipTotal(node))],
+      ].map(([CountIcon, count], index) => (
+        // eslint-disable-next-line react/no-array-index-key
+        <HStack key={index} spacing={1.5}>
+          <CountIcon boxSize={4} />
+          <Text>{count}</Text>
+        </HStack>
+      ))}
+    </HStack>
+  )
+}
+
+/** One who liked or tipped (`amount`): the picture, the name over the identity, and when. */
+function WhoLine({address, amount = null, time, onProfile}) {
   const now = Math.floor(Date.now() / 1000)
   return (
-    <Text fontSize="md">
-      <NameLink address={address} onProfile={onProfile} />
-      {'  ·  '}
-      <IdentityLabel address={address} withAge />
-      {extra && `  ·  ${extra}`}
-      <Text as="span" color={MUTED}>{`  ·  ${timeAgo(time, now)}`}</Text>
-    </Text>
+    <HStack spacing={3}>
+      <PersonAvatar
+        address={address}
+        boxSize={8}
+        rounded="md"
+        cursor="pointer"
+        onClick={() => onProfile(address)}
+      />
+      <Stack spacing={0} flex={1} minW={0}>
+        <NameLink address={address} onProfile={onProfile} noOfLines={1} />
+        <IdentityLabel address={address} withAge fontSize="sm" />
+      </Stack>
+      <Stack spacing={0} align="flex-end">
+        {amount && <Text fontWeight={600}>{amount}</Text>}
+        <TimeAgo time={time} now={now} />
+      </Stack>
+    </HStack>
   )
 }
 
@@ -226,11 +274,12 @@ function WhoDialog({node, onClose, onProfile}) {
   return (
     <Dialog title={t('Likes and tips')} isOpen onClose={onClose} size="md">
       <DialogBody>
-        <Stack spacing={2} maxH="420px" overflowY="auto">
+        <Stack spacing={3} maxH="420px" overflowY="auto">
           {likes.length > 0 && (
-            <Text fontWeight={500}>
-              {LIKE} {t('{{count}} likes', {count: likes.length})}
-            </Text>
+            <HStack spacing={2} fontWeight={600}>
+              <HeartFilledIcon color={LIKED} />
+              <Text>{t('{{count}} likes', {count: likes.length})}</Text>
+            </HStack>
           )}
           {likes.map((like) => (
             <WhoLine
@@ -241,19 +290,21 @@ function WhoDialog({node, onClose, onProfile}) {
             />
           ))}
           {tips.length > 0 && (
-            <Text fontWeight={500} pt={2}>
-              🪙{' '}
-              {t('{{total}} iDNA in {{count}} tips', {
-                total: tipText(total),
-                count: tips.length,
-              })}
-            </Text>
+            <HStack spacing={2} fontWeight={600} pt={2}>
+              <CoinIcon color={TIPPED} />
+              <Text>
+                {t('{{total}} iDNA in {{count}} tips', {
+                  total: tipText(total),
+                  count: tips.length,
+                })}
+              </Text>
+            </HStack>
           )}
           {tips.map((tip) => (
             <WhoLine
               key={tip.hash}
               address={tip.from}
-              extra={`${tipText(validTipAmount(tip))} iDNA`}
+              amount={`${tipText(validTipAmount(tip))} iDNA`}
               time={tip.time}
               onProfile={onProfile}
             />

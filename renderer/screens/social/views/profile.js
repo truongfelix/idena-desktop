@@ -183,7 +183,7 @@ export function ProfileView({
           ))}
         </Rows>
       ) : (
-        <Stack spacing={2}>
+        <Rows>
           {items.slice(0, shown).map((item) => (
             <ProfileItemCard
               key={`${item.node.id}-${item.like?.hash || item.tip?.hash || ''}`}
@@ -194,7 +194,7 @@ export function ProfileView({
               onProfile={openProfile}
             />
           ))}
-        </Stack>
+        </Rows>
       )}
       <ShowMore
         shown={shown}

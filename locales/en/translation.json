@@ -1901,8 +1901,6 @@
   "Image or video": "Image or video",
   "Other image or video": "Other image or video",
   "Sound file": "Sound file",
-  "⏹ Stop ({{time}})": "⏹ Stop ({{time}})",
-  "🎙 Record": "🎙 Record",
   "🎞 This file is not the video or sound the post says: it is not played.": "🎞 This file is not the video or sound the post says: it is not played.",
   "Loading from IPFS through the node…": "Loading from IPFS through the node…",
   "🎞 A video: open the post to play it.": "🎞 A video: open the post to play it.",
@@ -2682,5 +2680,14 @@
   "A practice runs its Social part only: its Flips steps do not run.": "A practice runs its Social part only: its Flips steps do not run.",
   "No last line: the app may have closed during it.": "No last line: the app may have closed during it.",
   "NO END": "NO END",
-  "Run its Flips steps only": "Run its Flips steps only"
+  "Run its Flips steps only": "Run its Flips steps only",
+  "Fold": "Fold",
+  "No answers yet.": "No answers yet.",
+  "Stop ({{time}})": "Stop ({{time}})",
+  "Record": "Record",
+  "You: {{text}}": "You: {{text}}",
+  "Today": "Today",
+  "Yesterday": "Yesterday",
+  "New messages": "New messages",
+  "Enter sends, Shift+Enter starts a new line": "Enter sends, Shift+Enter starts a new line"
 }

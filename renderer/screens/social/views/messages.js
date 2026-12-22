@@ -4,8 +4,10 @@ import {useTranslation} from 'react-i18next'
 import {
   Box,
   Button,
+  Divider,
   Flex,
   HStack,
+  IconButton,
   Stack,
   Text,
   Textarea,
@@ -15,12 +17,27 @@ import {PrimaryButton, SecondaryButton} from '../../../shared/components/button'
 import {useSocial} from '../provider'
 import {displayName} from '../people'
 import {ipfsCid} from '../calls'
-import {timeAgo} from '../format'
+import {clockTime, dayText, daysAgo, fullTime} from '../format'
 import {useIpfsContent} from '../hooks'
 import {decryptIpfsText, unreadCount} from '../messages'
-import {KEY_LINE, REMOVED_LINE, isGroupKey, previousKeyLines} from '../groups'
+import {KEY_LINE, isGroupKey, previousKeyLines} from '../groups'
+import {answeredMessage, canAnswer, chatRows, isEventLine} from '../chat-rows'
+import {useKeptState} from '../kept-state'
+import {scrollingParent} from '../scrolling'
 import {messagesPending} from '../scan'
-import {MUTED} from '../components/theme'
+import {LINK, MUTED, STRONG} from '../components/theme'
+import {
+  BackIcon,
+  CloseIcon,
+  DownIcon,
+  GlobeIcon,
+  LockIcon,
+  ReplyIcon,
+} from '../components/icons'
+import {RichText, TimeAgo} from '../components/rich-text'
+import {rowProps} from '../components/post'
+import {useAutoGrow} from '../components/auto-grow'
+import {Rows} from './common'
 import {PersonAvatar} from '../components/profile-public'
 import {
   AddMessageCode,
@@ -53,10 +70,13 @@ function preview(message, t) {
 }
 
 /** A conversation's last line for the list: a group's removal or change, else its last message. */
-function lastLine(conversation, t) {
+function lastLine(conversation, me, t) {
   if (conversation.removedMe) return t('You were removed from the group')
   if (conversation.last.kind === KEY_LINE) return t('Group change')
-  return preview(conversation.last, t)
+  const line = preview(conversation.last, t)
+  return conversation.last.from === me
+    ? t('You: {{text}}', {text: line, nsSeparator: '|'})
+    : line
 }
 
 /** Why no message can be sent to `addresses`: no public key is known for them. */
@@ -112,7 +132,8 @@ export function MessagesList({now, openChat, newGroup}) {
           alignSelf="flex-start"
           onClick={() => setRequests(false)}
         >
-          ‹ {t('Conversations')}
+          <BackIcon boxSize={4} mr={1} />
+          {t('Conversations')}
         </Button>
       )}
       {!requests && waiting > 0 && (
@@ -144,79 +165,88 @@ export function MessagesList({now, openChat, newGroup}) {
         </SmallText>
       )}
       {shown.length === 0 && <SmallText>{empty}</SmallText>}
-      {shown.map((conversation) => {
-        const unread = unreadCount(
-          conversation,
-          me,
-          chatStore.seen[conversation.key],
-          chatStore.readBefore
-        )
-        return (
-          <HStack
-            key={conversation.key}
-            spacing={3}
-            borderWidth={1}
-            borderColor="gray.100"
-            rounded="lg"
-            p={3}
-            cursor="pointer"
-            onClick={() => openChat(conversation.key)}
-          >
-            <Box position="relative">
-              {conversation.group ? (
-                <GroupAvatar boxSize={10} />
-              ) : (
-                <PersonAvatar
-                  address={conversation.others[0]}
-                  boxSize={10}
-                  rounded="md"
-                />
-              )}
-              {conversation.isGroup && !conversation.group && (
+      <Rows>
+        {shown.map((conversation) => {
+          const unread = unreadCount(
+            conversation,
+            me,
+            chatStore.seen[conversation.key],
+            chatStore.readBefore
+          )
+          return (
+            <HStack
+              key={conversation.key}
+              spacing={3}
+              {...rowProps(() => openChat(conversation.key))}
+            >
+              <Box position="relative">
+                {conversation.group ? (
+                  <GroupAvatar boxSize={12} />
+                ) : (
+                  <PersonAvatar
+                    address={conversation.others[0]}
+                    boxSize={12}
+                    rounded="md"
+                  />
+                )}
+                {conversation.isGroup && !conversation.group && (
+                  <Text
+                    position="absolute"
+                    bottom={-1}
+                    right={-1}
+                    fontSize="xs"
+                    bg="gray.100"
+                    rounded="full"
+                    px={1}
+                  >
+                    +{conversation.others.length - 1}
+                  </Text>
+                )}
+              </Box>
+              <Stack spacing={0} flex={1} minW={0}>
                 <Text
-                  position="absolute"
-                  bottom={-1}
-                  right={-1}
-                  fontSize="xs"
-                  bg="gray.100"
-                  rounded="full"
-                  px={1}
+                  fontWeight={unread > 0 ? 700 : 600}
+                  fontSize="md"
+                  color={STRONG}
+                  noOfLines={1}
                 >
-                  +{conversation.others.length - 1}
+                  {titleOf(conversation, me, names)}
                 </Text>
-              )}
-            </Box>
-            <Stack spacing={0} flex={1} minW={0}>
-              <Text fontWeight={unread > 0 ? 700 : 500} noOfLines={1}>
-                {titleOf(conversation, me, names)}
-              </Text>
-              <Text fontSize="sm" color={MUTED} noOfLines={1}>
-                {lastLine(conversation, t)}
-              </Text>
-            </Stack>
-            <Stack spacing={0.5} align="flex-end">
-              <SmallText>{timeAgo(conversation.last.time, now)}</SmallText>
-              {unread > 0 && (
                 <Text
-                  fontSize="xs"
-                  color="white"
-                  bg="blue.500"
-                  rounded="full"
-                  px={1.5}
+                  fontSize="sm"
+                  fontWeight={unread > 0 ? 600 : 400}
+                  color={unread > 0 ? STRONG : MUTED}
+                  noOfLines={1}
                 >
-                  {unread}
+                  {lastLine(conversation, me, t)}
                 </Text>
-              )}
-            </Stack>
-          </HStack>
-        )
-      })}
+              </Stack>
+              <Stack spacing={0.5} align="flex-end">
+                <TimeAgo time={conversation.last.time} now={now} />
+                {unread > 0 && (
+                  <Text
+                    fontSize="xs"
+                    color="white"
+                    bg="blue.500"
+                    rounded="full"
+                    minW={5}
+                    textAlign="center"
+                    px={1.5}
+                  >
+                    {unread}
+                  </Text>
+                )}
+              </Stack>
+            </HStack>
+          )
+        })}
+      </Rows>
     </Stack>
   )
 }
 
 /** A message's text, from IPFS (encrypted with its textPassword) when the website stored it there. */
-function MessageText({text, textPassword}) {
+function MessageText({text, textPassword, ...props}) {
   const {t} = useTranslation()
   const cid = ipfsCid(text)
   const {data, isLoading} = useIpfsContent(cid)
@@ -231,12 +261,7 @@ function MessageText({text, textPassword}) {
       alive = false
     }
   }, [cid, data, textPassword])
-  if (!cid)
-    return (
-      <Text whiteSpace="pre-wrap" wordBreak="break-word">
-        {text}
-      </Text>
-    )
+  if (!cid) return <RichText text={text} fontSize="md" {...props} />
   if (isLoading || (data && opened === undefined))
     return (
       <SmallText>{t('Loading the text from IPFS through the node…')}</SmallText>
@@ -251,54 +276,157 @@ function MessageText({text, textPassword}) {
     )
   if (opened === null)
     return <SmallText>{t('The text on IPFS does not open.')}</SmallText>
+  return <RichText text={opened} fontSize="md" {...props} />
+}
+
+/** A line between two days of a conversation: "Today", "Yesterday" or the date. */
+function DayLine({time, now}) {
+  const {t, i18n} = useTranslation()
+  const days = daysAgo(time, now)
+  let text = dayText(time, now, i18n?.language)
+  if (days <= 0) text = t('Today')
+  else if (days === 1) text = t('Yesterday')
   return (
-    <Text whiteSpace="pre-wrap" wordBreak="break-word">
-      {opened}
-    </Text>
+    <HStack spacing={3} py={3} color={MUTED} fontSize="sm" fontWeight={500}>
+      <Divider flex={1} />
+      <Text>{text}</Text>
+      <Divider flex={1} />
+    </HStack>
   )
 }
 
-function Bubble({message, mine, showSender, names, now}) {
+/** The message another answers, above it: its author and its start; a click shows it. */
+function QuotedMessage({message, names, me, onClick = undefined, ...props}) {
   const {t} = useTranslation()
   return (
-    <Flex justify={mine ? 'flex-end' : 'flex-start'}>
+    <Box
+      as={onClick ? 'button' : 'div'}
+      type={onClick ? 'button' : undefined}
+      textAlign="left"
+      borderLeftWidth={2}
+      borderColor={LINK}
+      pl={2}
+      fontSize="sm"
+      minW={0}
+      onClick={onClick}
+      {...props}
+    >
+      <Text fontWeight={600} color={STRONG} noOfLines={1}>
+        {message.from === me ? t('You') : displayName(message.from, names)}
+      </Text>
+      <Text color={MUTED} noOfLines={2} wordBreak="break-word">
+        {preview(message, t)}
+      </Text>
+    </Box>
+  )
+}
+
+/**
+ * A message, the account's on the right. Those one person sent in a row are one group: the name above the first
+ * (`showSender`: more than two people), the time under the last. `answered`: the message it answers, when it was read;
+ * `onReply` answers it by name (none for a message without an id).
+ */
+function Bubble({
+  message,
+  mine,
+  isFirst,
+  isLast,
+  showSender,
+  answered,
+  isMarked,
+  onShowAnswered,
+  onReply,
+}) {
+  const {t, i18n} = useTranslation()
+  const {names, me} = useSocial()
+  return (
+    <HStack
+      role="group"
+      data-message={message.hash}
+      spacing={1}
+      pt={isFirst ? 3 : 0.5}
+      flexDirection={mine ? 'row-reverse' : 'row'}
+    >
       <Stack
         spacing={0.5}
         maxW="80%"
-        bg={mine ? 'blue.012' : 'gray.50'}
-        rounded="xl"
-        px={3}
-        py={2}
+        minW={0}
+        align={mine ? 'flex-end' : 'flex-start'}
       >
-        {showSender && !mine && (
-          <Text fontSize="sm" fontWeight={500} color="blue.500">
+        {showSender && !mine && isFirst && (
+          <Text fontSize="sm" fontWeight={600} color={STRONG} px={3}>
             {displayName(message.from, names)}
             {'  '}
             <BannedLabel address={message.from} fontSize="xs" />
           </Text>
         )}
-        {message.isReply && (
-          <SmallText>{t('↩ An answer to another message')}</SmallText>
+        <Stack
+          spacing={1}
+          maxW="full"
+          bg={mine ? 'blue.020' : 'gray.50'}
+          color={STRONG}
+          rounded="xl"
+          borderBottomRightRadius={mine && isLast ? 'sm' : undefined}
+          borderBottomLeftRadius={!mine && isLast ? 'sm' : undefined}
+          px={3}
+          py={2}
+          title={fullTime(message.time, i18n?.language)}
+          transition="box-shadow 0.3s"
+          boxShadow={isMarked ? 'outline' : undefined}
+        >
+          {answered && (
+            <QuotedMessage
+              message={answered}
+              names={names}
+              me={me}
+              onClick={onShowAnswered}
+            />
+          )}
+          {message.isReply && !answered && (
+            <SmallText>{t('↩ An answer to another message')}</SmallText>
+          )}
+          {message.text && (
+            <MessageText
+              text={message.text}
+              textPassword={message.textPassword}
+              // Blue on the blue of one's own messages does not read.
+              linkProps={
+                mine
+                  ? {color: 'inherit', textDecoration: 'underline'}
+                  : undefined
+              }
+            />
+          )}
+          {message.hasMedia && (
+            <SmallText>{t('🖼 A picture, not shown here yet')}</SmallText>
+          )}
+        </Stack>
+        {isLast && (
+          <SmallText px={1}>
+            {clockTime(message.time, i18n?.language)}
+          </SmallText>
         )}
-        {message.text && (
-          <MessageText
-            text={message.text}
-            textPassword={message.textPassword}
-          />
-        )}
-        {message.hasMedia && (
-          <SmallText>{t('🖼 A picture, not shown here yet')}</SmallText>
-        )}
-        <SmallText alignSelf="flex-end">{timeAgo(message.time, now)}</SmallText>
       </Stack>
-    </Flex>
+      {onReply && (
+        <IconButton
+          variant="ghost"
+          size="sm"
+          isRound
+          color={MUTED}
+          aria-label={t('Reply')}
+          title={t('Reply')}
+          icon={<ReplyIcon />}
+          // Under the pointer, or reached with the keyboard.
+          opacity={0}
+          _groupHover={{opacity: 1}}
+          _focus={{opacity: 1, boxShadow: 'outline'}}
+          onClick={onReply}
+        />
+      )}
+    </HStack>
   )
 }
 
-/**
- * The conversation of `chatKey`, as the phone app's: its messages, oldest first, the account's on the right; Accept
- * for a request; and the box to answer, sent to every other participant after the fee is shown.
- */
 /**
  * The kind of a new conversation's messages (contract v7, Q-70): private, the recipients hidden (the default, as the
  * website); private with the recipients shown; public, anyone can read it.
@@ -362,20 +490,9 @@ export function isReadOnlyChat(chatKey, me) {
     .includes(me)
 }
 
-export function ChatView({chatKey, now, openProfile, openChat}) {
-  const {t} = useTranslation()
-  const {
-    me,
-    names,
-    conversations,
-    markChatSeen,
-    messageKeys,
-    lookUpKeys,
-    sendMessage,
-    sendGroupMessage,
-    acceptChat,
-    sending,
-  } = useSocial()
+/** The conversation of `chatKey` as the views show it: who is in it, its kind and its title. */
+function useChat(chatKey) {
+  const {me, names, conversations} = useSocial()
   const conversation = conversations.find(({key}) => key === chatKey)
   const group = conversation?.group ?? null
   const isGroupChat = isGroupKey(chatKey)
@@ -387,19 +504,171 @@ export function ChatView({chatKey, now, openProfile, openChat}) {
     conversation?.others ??
     (isGroupChat ? [] : peopleKey.split('-').filter((a) => a !== me))
   if (others.length === 0) others = [me]
-  const readOnly = isReadOnlyChat(chatKey, me)
-  const messages = conversation?.messages ?? []
-  const [draft, setDraft] = React.useState('')
-  // A group message first reads the newest blocks: meanwhile, and when that fails, what it says.
-  const [groupSend, setGroupSend] = React.useState(null)
-  const endRef = React.useRef()
+  const title = group
+    ? groupTitle(group, me, names)
+    : othersTitle(others, names)
+  return {conversation, group, isGroupChat, kind, peopleKey, others, title}
+}
 
-  // The text stays until the message is sent (the fee's dialog can be cancelled).
-  const sentRef = React.useRef(sending.messagesSent)
+/** A conversation's picture and title, in the page's pinned line beside Back. */
+export function ChatTitle({chatKey, openProfile}) {
+  const {conversation, group, isGroupChat, others, title} = useChat(chatKey)
+  if (isGroupChat && !group) return null
+  const isOne = !group && others.length === 1
+  return (
+    <HStack
+      spacing={3}
+      flex={1}
+      minW={0}
+      cursor={isOne ? 'pointer' : undefined}
+      onClick={isOne ? () => openProfile(others[0]) : undefined}
+    >
+      {group ? (
+        <GroupAvatar boxSize={8} />
+      ) : (
+        <PersonAvatar address={others[0]} boxSize={8} rounded="md" />
+      )}
+      <Stack spacing={0} minW={0}>
+        <Text fontSize="mdx" fontWeight={600} color={STRONG} noOfLines={1}>
+          {title}
+        </Text>
+        {group && !conversation.removedMe && <GroupMembers group={group} />}
+        {!group && others[0] && (
+          <BannedLabel address={others[0]} fontSize="sm" />
+        )}
+      </Stack>
+    </HStack>
+  )
+}
+
+/** How near its end (pixels) a conversation counts as read to the end: it then follows new messages. */
+const NEAR_END = 120
+
+/**
+ * Keeps a conversation at its end: opened there, and following what arrives, or grows, while the user is at the end.
+ * `boxRef`: the box holding all of it, drawn once `ready`. Returns {atEnd, toEnd}.
+ */
+function useStickToEnd(boxRef, ready) {
+  const [atEnd, setAtEnd] = React.useState(true)
+  const atEndRef = React.useRef(true)
+  const areaRef = React.useRef(null)
+  const toEnd = React.useCallback(() => {
+    const area = areaRef.current
+    if (area) area.scrollTop = area.scrollHeight
+  }, [])
   React.useEffect(() => {
-    if (sending.messagesSent !== sentRef.current) setDraft('')
-    sentRef.current = sending.messagesSent
-  }, [sending.messagesSent])
+    const area = scrollingParent(boxRef.current)
+    if (!area) return undefined
+    areaRef.current = area
+    toEnd()
+    const onScroll = () => {
+      atEndRef.current =
+        area.scrollHeight - area.scrollTop - area.clientHeight < NEAR_END
+      setAtEnd(atEndRef.current)
+    }
+    area.addEventListener('scroll', onScroll, {passive: true})
+    const grown = new ResizeObserver(() => {
+      if (atEndRef.current) toEnd()
+      else onScroll()
+    })
+    grown.observe(boxRef.current)
+    return () => {
+      area.removeEventListener('scroll', onScroll)
+      grown.disconnect()
+    }
+  }, [boxRef, ready, toEnd])
+  return {atEnd, toEnd}
+}
+
+/**
+ * The box to write a message, pinned at the bottom: it grows with the text, Enter sends (the fee's dialog still asks)
+ * and Shift+Enter starts a new line. `replyTo`: the message answered, quoted above it.
+ */
+function Composer({value, onChange, canSend, onSend, replyTo, onCancelReply}) {
+  const {t} = useTranslation()
+  const {names, me} = useSocial()
+  const ref = React.useRef()
+  useAutoGrow(ref, value, {min: 40, maxShare: 0.3})
+  React.useEffect(() => {
+    if (replyTo) ref.current?.focus()
+  }, [replyTo])
+  return (
+    <Stack spacing={2}>
+      {replyTo && (
+        <HStack spacing={2}>
+          <QuotedMessage message={replyTo} names={names} me={me} flex={1} />
+          <IconButton
+            variant="ghost"
+            size="sm"
+            isRound
+            aria-label={t('Cancel')}
+            title={t('Cancel')}
+            icon={<CloseIcon boxSize={4} />}
+            onClick={onCancelReply}
+          />
+        </HStack>
+      )}
+      <HStack spacing={2} align="flex-end">
+        <Textarea
+          ref={ref}
+          value={value}
+          rows={1}
+          minH={10}
+          resize="none"
+          rounded="xl"
+          maxLength={MAX_MESSAGE}
+          placeholder={t('Message')}
+          onChange={(e) => onChange(e.target.value)}
+          onKeyDown={(e) => {
+            // An Enter that ends a composed character (IME) is not one to send.
+            if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing)
+              return
+            e.preventDefault()
+            if (canSend && !e.repeat) onSend()
+          }}
+        />
+        <PrimaryButton
+          h={10}
+          title={t('Enter sends, Shift+Enter starts a new line')}
+          isDisabled={!canSend}
+          onClick={onSend}
+        >
+          {t('Send')}
+        </PrimaryButton>
+      </HStack>
+    </Stack>
+  )
+}
+
+/**
+ * The conversation of `chatKey`, as the phone app's: its messages, oldest first, the account's on the right; Accept
+ * for a request; and the box to answer, sent to every other participant after the fee is shown.
+ */
+export function ChatView({chatKey, now, openChat}) {
+  const {t} = useTranslation()
+  const {
+    me,
+    names,
+    markChatSeen,
+    messageKeys,
+    lookUpKeys,
+    sendMessage,
+    acceptChat,
+    sending,
+  } = useSocial()
+  const {conversation, group, isGroupChat, kind, peopleKey, others} =
+    useChat(chatKey)
+  const readOnly = isReadOnlyChat(chatKey, me)
+  const messages = React.useMemo(
+    () => conversation?.messages ?? [],
+    [conversation]
+  )
+  // Kept per people while the app runs: leaving the conversation, or another kind of it, does not lose what is written.
+  const [draft, setDraft] = useKeptState(`chat.draft:${peopleKey}`, '')
+  const [replyTo, setReplyTo] = React.useState(null)
+  const [marked, setMarked] = React.useState(null)
+  const boxRef = React.useRef()
+  const {atEnd, toEnd} = useStickToEnd(boxRef, !isGroupChat || Boolean(group))
 
   const othersKey = isGroupChat ? '' : others.join('-')
   React.useEffect(() => {
@@ -408,13 +677,32 @@ export function ChatView({chatKey, now, openProfile, openChat}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [othersKey, messageKeys])
 
-  const lastHash = conversation?.last?.hash
+  // The last message the user was at the end for: what came after it, while reading above, is said by a button.
+  const last = conversation?.last
+  const [seenLast, setSeenLast] = React.useState(last?.hash)
+  const hasNewBelow = !atEnd && last?.hash !== seenLast
   React.useEffect(() => {
-    endRef.current?.scrollIntoView({block: 'end'})
+    if (atEnd) setSeenLast(last?.hash)
+  }, [atEnd, last])
+  React.useEffect(() => {
+    // One's own message shows, wherever the user was.
+    if (last?.from === me) toEnd()
     if (conversation) markChatSeen(conversation)
     // On a new last message only.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lastHash])
+  }, [last?.hash])
+
+  React.useEffect(() => {
+    if (!marked) return undefined
+    const timer = setTimeout(() => setMarked(null), 1500)
+    return () => clearTimeout(timer)
+  }, [marked])
+  const show = ({hash}) => {
+    boxRef.current
+      ?.querySelector(`[data-message="${CSS.escape(hash)}"]`)
+      ?.scrollIntoView({block: 'center', behavior: 'smooth'})
+    setMarked(hash)
+  }
 
   // A public message is not encrypted: no key to look up.
   const needsKeys = !isGroupChat && kind !== 'public'
@@ -423,151 +711,164 @@ export function ChatView({chatKey, now, openProfile, openChat}) {
     : []
   const looking =
     needsKeys && others.some((address) => messageKeys[address] === undefined)
-  const previous = React.useMemo(
-    () => previousKeyLines(conversation?.messages ?? []),
-    [conversation]
-  )
+  const previous = React.useMemo(() => previousKeyLines(messages), [messages])
+  const rows = React.useMemo(() => chatRows(messages), [messages])
+  const canWrite = !conversation?.removedMe && !group && !readOnly
 
   if (isGroupChat && !group)
     return (
       <SmallText>{t('This group is not in the blocks read so far.')}</SmallText>
     )
-  const title = group
-    ? groupTitle(group, me, names)
-    : othersTitle(others, names)
+
+  const text = draft.trim()
+  const canSend =
+    sending.canAct && text !== '' && noKey.length === 0 && !looking
+  // Sending does not accept a request: once the message is in a block, the conversation holds one of the account's and
+  // leaves Requests; a send that fails leaves it there. The text stays until the message is sent (the fee's dialog can
+  // be cancelled), and one changed meanwhile stays too.
+  const send = () =>
+    sendMessage(others, text, kind, {
+      replyTo: replyTo?.messageId ?? null,
+      onSent: () => {
+        setDraft((current) => (current.trim() === text ? '' : current))
+        setReplyTo(null)
+      },
+    })
 
   return (
-    <Stack spacing={3} w="full">
-      <HStack spacing={3}>
-        {group ? (
-          <GroupAvatar boxSize={10} />
-        ) : (
-          <PersonAvatar
-            address={others[0]}
-            boxSize={10}
-            rounded="md"
-            cursor="pointer"
-            onClick={() => openProfile(others[0])}
-          />
+    // The box around lets the bottom margin through: a Stack takes its children's away.
+    <Box w="full">
+      {/* As tall as the page's area: the box to write stays at the bottom of a short conversation. */}
+      <Flex ref={boxRef} direction="column" minH="calc(100vh - 210px)" mb={-6}>
+        <HStack
+          spacing={2}
+          align="flex-start"
+          bg="gray.50"
+          rounded="lg"
+          px={3}
+          py={2}
+          color={MUTED}
+        >
+          {kind === 'public' ? (
+            <GlobeIcon boxSize={4} mt={0.5} />
+          ) : (
+            <LockIcon boxSize={4} mt={0.5} />
+          )}
+          <SmallText>{conversationNote(group ? 'group' : kind, t)}</SmallText>
+        </HStack>
+        {messages.length === 0 && (
+          <SmallText pt={4}>{t('No message yet.')}</SmallText>
         )}
-        <Stack spacing={0} flex={1} minW={0}>
-          <Text fontSize="lg" fontWeight={500} noOfLines={2}>
-            {title}
-          </Text>
-          {group && !conversation.removedMe && <GroupMembers group={group} />}
-          {!group && others[0] && (
-            <BannedLabel address={others[0]} fontSize="sm" />
+        <Box flex={1} pb={3}>
+          {rows.map((row) => {
+            if (row.day)
+              return <DayLine key={`day-${row.day}`} time={row.day} now={now} />
+            const {message} = row
+            if (isEventLine(message))
+              return (
+                <GroupEventLine
+                  key={message.hash}
+                  line={message}
+                  previous={previous[message.hash]}
+                />
+              )
+            const answered = answeredMessage(messages, message)
+            return (
+              <Bubble
+                key={message.hash}
+                message={message}
+                mine={message.from === me}
+                isFirst={row.isFirst}
+                isLast={row.isLast}
+                showSender={others.length > 1 || Boolean(group)}
+                answered={answered}
+                isMarked={marked === message.hash}
+                onShowAnswered={() => show(answered)}
+                onReply={
+                  canWrite && canAnswer(message)
+                    ? () => setReplyTo(message)
+                    : null
+                }
+              />
+            )
+          })}
+        </Box>
+        {/* Pinned over the scrolling area's 24 px bottom padding too. */}
+        <Stack
+          spacing={2}
+          position="sticky"
+          bottom={-6}
+          zIndex={1}
+          bg="surface"
+          pt={2}
+          pb={6}
+        >
+          {hasNewBelow && (
+            <Button
+              position="absolute"
+              top={-10}
+              left="50%"
+              transform="translateX(-50%)"
+              size="sm"
+              rounded="full"
+              colorScheme="blue"
+              boxShadow="md"
+              rightIcon={<DownIcon boxSize={4} />}
+              onClick={toEnd}
+            >
+              {t('New messages')}
+            </Button>
+          )}
+          {conversation?.isRequest && (
+            <HStack spacing={3} bg="gray.50" rounded="lg" px={3} py={2}>
+              <Text flex={1}>{t('Not in your conversations yet.')}</Text>
+              <SecondaryButton onClick={() => acceptChat(conversation)}>
+                {t('Accept')}
+              </SecondaryButton>
+            </HStack>
+          )}
+          {noKey.length > 0 && <NoKeyText addresses={noKey} names={names} />}
+          {noKey.length === 0 && looking && (
+            <SmallText>{t('Looking up the keys to encrypt for…')}</SmallText>
+          )}
+          {conversation?.removedMe && (
+            <Text fontSize="sm" color="red.500">
+              {t(
+                'You were removed from this group: you no longer get its key, and what you would send here no longer counts.',
+                {nsSeparator: '|'}
+              )}
+            </Text>
+          )}
+          {group && (
+            <SmallText>
+              {t(
+                'This group was made before the Idena Social update: it can no longer get new messages. Start a new group with the same people to go on.',
+                {nsSeparator: '|'}
+              )}
+            </SmallText>
+          )}
+          {!group && !readOnly && messages.length === 0 && (
+            <MessageKindChoice
+              kind={kind}
+              onChange={(next) =>
+                openChat(
+                  next === 'private' ? peopleKey : `${next}:${peopleKey}`
+                )
+              }
+            />
+          )}
+          {canWrite && (
+            <Composer
+              value={draft}
+              onChange={setDraft}
+              canSend={canSend}
+              onSend={send}
+              replyTo={replyTo}
+              onCancelReply={() => setReplyTo(null)}
+            />
           )}
         </Stack>
-      </HStack>
-      <SmallText>{conversationNote(group ? 'group' : kind, t)}</SmallText>
-      {conversation?.isRequest && (
-        <HStack spacing={3}>
-          <Text flex={1}>{t('Not in your conversations yet.')}</Text>
-          <SecondaryButton onClick={() => acceptChat(conversation)}>
-            {t('Accept')}
-          </SecondaryButton>
-        </HStack>
-      )}
-      {messages.length === 0 && <SmallText>{t('No message yet.')}</SmallText>}
-      <Stack spacing={2}>
-        {messages.map((message) =>
-          message.kind === KEY_LINE || message.kind === REMOVED_LINE ? (
-            <GroupEventLine
-              key={message.hash}
-              line={message}
-              previous={previous[message.hash]}
-            />
-          ) : (
-            <Bubble
-              key={message.hash}
-              message={message}
-              mine={message.from === me}
-              showSender={others.length > 1 || Boolean(group)}
-              names={names}
-              now={now}
-            />
-          )
-        )}
-        <Box ref={endRef} />
-      </Stack>
-      {noKey.length > 0 && <NoKeyText addresses={noKey} names={names} />}
-      {noKey.length === 0 && looking && (
-        <SmallText>{t('Looking up the keys to encrypt for…')}</SmallText>
-      )}
-      {conversation?.removedMe && (
-        <Text fontSize="sm" color="red.500">
-          {t(
-            'You were removed from this group: you no longer get its key, and what you would send here no longer counts.',
-            {nsSeparator: '|'}
-          )}
-        </Text>
-      )}
-      {groupSend === 'reading' && (
-        <SmallText>{t('Reading the latest blocks first…')}</SmallText>
-      )}
-      {groupSend === 'behind' && (
-        <Text fontSize="sm" color="red.500">
-          {t(
-            'Not sent: the latest blocks could not be read in time, so the group may have a newer key. Try again.',
-            {nsSeparator: '|'}
-          )}
-        </Text>
-      )}
-      {group && (
-        <SmallText>
-          {t(
-            'This group was made before the Idena Social update: it can no longer get new messages. Start a new group with the same people to go on.',
-            {nsSeparator: '|'}
-          )}
-        </SmallText>
-      )}
-      {!group && !readOnly && messages.length === 0 && (
-        <MessageKindChoice
-          kind={kind}
-          onChange={(next) =>
-            openChat(next === 'private' ? peopleKey : `${next}:${peopleKey}`)
-          }
-        />
-      )}
-      <HStack
-        spacing={2}
-        align="flex-end"
-        display={conversation?.removedMe || group || readOnly ? 'none' : 'flex'}
-      >
-        <Textarea
-          value={draft}
-          rows={2}
-          maxLength={MAX_MESSAGE}
-          placeholder={t('Message')}
-          onChange={(e) => setDraft(e.target.value)}
-        />
-        {/* Sending does not accept a request: once the message is in a block, the conversation holds one of the
-            account's and leaves Requests; a send that fails leaves it there. */}
-        <PrimaryButton
-          isDisabled={
-            !sending.canAct ||
-            draft.trim() === '' ||
-            noKey.length > 0 ||
-            looking ||
-            groupSend === 'reading'
-          }
-          onClick={() => {
-            if (!group) {
-              sendMessage(others, draft.trim(), kind)
-              return
-            }
-            setGroupSend('reading')
-            sendGroupMessage(conversation, draft.trim(), title)
-              .then(() => setGroupSend(null))
-              .catch((error) =>
-                setGroupSend(error?.message === 'behind' ? 'behind' : null)
-              )
-          }}
-        >
-          {t('Send')}
-        </PrimaryButton>
-      </HStack>
-    </Stack>
+      </Flex>
+    </Box>
   )
 }

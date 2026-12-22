@@ -32,11 +32,17 @@ import {BackToTop} from '../screens/social/components/back-to-top'
 import {TopicView} from '../screens/social/views/topic'
 import {SettingsTab, SocialSettingsView} from '../screens/social/views/settings'
 import {ModerationTab, ModerationView} from '../screens/social/views/moderation'
-import {ChatView, MessagesList} from '../screens/social/views/messages'
+import {
+  ChatTitle,
+  ChatView,
+  MessagesList,
+} from '../screens/social/views/messages'
 import {GroupEditView} from '../screens/social/views/groups'
 import {OpenTopicContext} from '../screens/social/components/topic'
 import {topicOf, topicChannel} from '../screens/social/topics'
 import {threadPost} from '../screens/social/hiding'
+import {scrollingParent} from '../screens/social/scrolling'
+import {BackIcon, InfoIcon} from '../screens/social/components/icons'
 import {
   editorMove,
   replyFocusInThread,
@@ -273,12 +279,7 @@ export default function SocialPage() {
     )
   else if (chatKey !== null)
     content = (
-      <ChatView
-        chatKey={chatKey}
-        now={now}
-        openProfile={openProfile}
-        openChat={openChat}
-      />
+      <ChatView key={chatKey} chatKey={chatKey} now={now} openChat={openChat} />
     )
   else if (topic !== null)
     content = (
@@ -411,7 +412,7 @@ export default function SocialPage() {
                     {node.peers}
                   </Text>
                 )}
-                <Text color="muted">ⓘ</Text>
+                <InfoIcon color="muted" />
               </HStack>
             </Flex>
             <WaitingLine />
@@ -442,15 +443,21 @@ export default function SocialPage() {
                 py={2}
               >
                 {onPage ? (
-                  <Button
-                    variant="link"
-                    alignSelf="flex-start"
-                    onClick={() => router.back()}
-                  >
-                    ← {t('Back')}
-                  </Button>
+                  <HStack spacing={4} minH={8}>
+                    <Button
+                      variant="link"
+                      leftIcon={<BackIcon />}
+                      flexShrink={0}
+                      onClick={() => router.back()}
+                    >
+                      {t('Back')}
+                    </Button>
+                    {chatKey !== null && query.list === undefined && (
+                      <ChatTitle chatKey={chatKey} openProfile={openProfile} />
+                    )}
+                  </HStack>
                 ) : (
-                  <HStack spacing={1}>
+                  <HStack spacing={1} flexWrap="wrap" rowGap={2}>
                     <TabButton
                       isActive={view === View.Feed}
                       onClick={() => go({view: View.Feed})}
@@ -486,12 +493,13 @@ export default function SocialPage() {
                     </PrimaryButton>
                   </HStack>
                 )}
+                {/* Pinned too: in a long thread or conversation the answer to an action is not out of view. */}
+                {status && <Box pt={2}>{status}</Box>}
               </Box>
             )}
-            {!sending.draft && status}
             {content}
           </Stack>
-          {!sending.draft && postId === null && (
+          {!sending.draft && postId === null && chatKey === null && (
             <BackToTop areaOf={scrollArea} />
           )}
           {isInfoOpen && (
@@ -518,12 +526,4 @@ export default function SocialPage() {
       </OpenTopicContext.Provider>
     </Layout>
   )
-}
-
-/** The nearest ancestor of `element` that scrolls its content, or null. */
-function scrollingParent(element) {
-  for (let node = element?.parentElement; node; node = node.parentElement) {
-    if (/(auto|scroll)/.test(getComputedStyle(node).overflowY)) return node
-  }
-  return null
 }

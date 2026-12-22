@@ -9,6 +9,7 @@ import {displayName} from '../people'
 import {MAX_GROUP_MEMBERS, MAX_GROUP_NAME, groupEvent} from '../groups'
 import {editRows} from '../candidates'
 import {PersonRow, useCandidates} from './new-chat'
+import {PeopleIcon} from '../components/icons'
 import {SearchField} from './common'
 
 // The screens of a group with a shared key (groups.js), as the phone app's SocialGroupViews.kt: making one or
@@ -23,10 +24,10 @@ export function GroupAvatar({boxSize = 10}) {
       bg="blue.012"
       align="center"
       justify="center"
-      fontSize="lg"
+      color="blue.500"
       flexShrink={0}
     >
-      👥
+      <PeopleIcon boxSize={6} />
     </Flex>
   )
 }

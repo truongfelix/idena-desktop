@@ -13,7 +13,8 @@ import {useSocial} from '../provider'
 import {NotifyKind} from '../activity'
 import {ActivityCard, notifyKindLabels} from '../components/activity'
 import {Chip} from '../components/chips'
-import {PAGE_SIZE, ShowMore} from './common'
+import {InfoIcon} from '../components/icons'
+import {PAGE_SIZE, Rows, ShowMore} from './common'
 import {OfferReceivedCard} from '../components/profile-vouch'
 import {useKeptState} from '../kept-state'
 
@@ -63,7 +64,7 @@ export function Notifications({now, openThread, openProfile}) {
           size="sm"
           aria-label={t('Notifications')}
           title={t('Notifications')}
-          icon={<Text>🔔</Text>}
+          icon={<InfoIcon />}
           onClick={() => setIsInfoOpen(true)}
         />
       </HStack>
@@ -79,16 +80,18 @@ export function Notifications({now, openThread, openProfile}) {
           {t('No likes, answers or tips on your posts yet.')}
         </SmallText>
       )}
-      {activity.slice(0, shown).map((item) => (
-        <ActivityCard
-          key={`${item.kind}-${item.height}-${item.index}-${item.focusId}`}
-          item={item}
-          now={now}
-          isNew={highlightAfter !== null && item.height > highlightAfter}
-          onOpen={() => openThread(item.threadId, item.focusId)}
-          onProfile={openProfile}
-        />
-      ))}
+      <Rows>
+        {activity.slice(0, shown).map((item) => (
+          <ActivityCard
+            key={`${item.kind}-${item.height}-${item.index}-${item.focusId}`}
+            item={item}
+            now={now}
+            isNew={highlightAfter !== null && item.height > highlightAfter}
+            onOpen={() => openThread(item.threadId, item.focusId)}
+            onProfile={openProfile}
+          />
+        ))}
+      </Rows>
       <ShowMore
         shown={shown}
         total={activity.length}

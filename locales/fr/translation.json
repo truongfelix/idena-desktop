@@ -1920,8 +1920,6 @@
   "Image or video": "Image ou vidéo",
   "Other image or video": "Autre image ou vidéo",
   "Sound file": "Fichier son",
-  "⏹ Stop ({{time}})": "⏹ Arrêter ({{time}})",
-  "🎙 Record": "🎙 Enregistrer",
   "🎞 This file is not the video or sound the post says: it is not played.": "🎞 Ce fichier n'est pas la vidéo ou le son qu'annonce la publication : il n'est pas lu.",
   "Loading from IPFS through the node…": "Chargement depuis IPFS via le nœud…",
   "🎞 A video: open the post to play it.": "🎞 Une vidéo : ouvrez la publication pour la lire.",
@@ -2707,5 +2705,14 @@
   "A practice runs its Social part only: its Flips steps do not run.": "Un essai ne lance que sa partie Social : ses étapes de flips ne s'exécutent pas.",
   "No last line: the app may have closed during it.": "Pas de dernière ligne : l'application s'est peut-être fermée pendant ce passage.",
   "NO END": "SANS FIN",
-  "Run its Flips steps only": "Lancer seulement ses étapes de flips"
+  "Run its Flips steps only": "Lancer seulement ses étapes de flips",
+  "Fold": "Replier",
+  "No answers yet.": "Pas encore de réponse.",
+  "Stop ({{time}})": "Arrêter ({{time}})",
+  "Record": "Enregistrer un son",
+  "You: {{text}}": "Vous : {{text}}",
+  "Today": "Aujourd'hui",
+  "Yesterday": "Hier",
+  "New messages": "Nouveaux messages",
+  "Enter sends, Shift+Enter starts a new line": "Entrée envoie, Maj+Entrée passe à la ligne"
 }

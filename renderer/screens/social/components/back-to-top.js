@@ -1,7 +1,8 @@
 /* eslint-disable react/prop-types */
 import React from 'react'
 import {useTranslation} from 'react-i18next'
-import {IconButton, Text} from '@chakra-ui/react'
+import {IconButton} from '@chakra-ui/react'
+import {UpIcon} from './icons'
 
 /**
  * Whether the ↑ button shows: once the page is scrolled down more than one screen (its visible height), so a short
@@ -51,11 +52,7 @@ export function BackToTop({areaOf}) {
       boxShadow="md"
       aria-label={label}
       title={label}
-      icon={
-        <Text fontSize="xl" fontWeight={700} lineHeight={1}>
-          ↑
-        </Text>
-      }
+      icon={<UpIcon boxSize={6} />}
       onClick={() => area.scrollTo({top: 0, behavior: 'smooth'})}
     />
   )

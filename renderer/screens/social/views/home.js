@@ -1,7 +1,7 @@
 /* eslint-disable react/prop-types */
 import React from 'react'
 import {useTranslation} from 'react-i18next'
-import {Divider, HStack, Stack, Text} from '@chakra-ui/react'
+import {HStack, Stack, Text} from '@chakra-ui/react'
 import {SmallText} from '../../../shared/components/components'
 import {useSocial} from '../provider'
 import {displayName, shortAddress, MIN_SEARCH, searchSocial} from '../people'
@@ -191,7 +191,6 @@ export function Home({now, openThread, openProfile, onRename, openList}) {
       )}
       {!topicSearch && !searching && (
         <>
-          <Divider />
           {posts.length === 0 && <SmallText>{empty}</SmallText>}
           <Rows>
             {posts.slice(0, shown).map((node) => (

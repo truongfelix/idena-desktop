@@ -293,12 +293,18 @@ export function SocialProvider({children}) {
     inboxOpen,
   })
 
+  // What was new when the list was opened stays marked until it closes: markSeen runs again as soon as the seen block
+  // it saves changes, and at each scan step.
   const markSeen = React.useCallback(() => {
     if (!cache) return
-    setHighlightAfter(seenThrough)
+    setHighlightAfter((current) => current ?? seenThrough)
     if (cache.authorsHeight > (seenThrough ?? 0))
       updateSettings('seenThrough', cache.authorsHeight)
   }, [cache, seenThrough, updateSettings])
+
+  React.useEffect(() => {
+    if (!inboxOpen) setHighlightAfter(null)
+  }, [inboxOpen])
 
   const setPerson = React.useCallback(
     (next) => {
@@ -345,13 +351,14 @@ export function SocialProvider({children}) {
 
   const {messageKeys} = chats
   // Sends `text` to `others` (lowercase) once each one's public key is known.
-  // `kind`: private (recipients hidden, the default), clear (recipients shown) or public (message-format.js).
+  // `kind`: private (recipients hidden, the default), clear (recipients shown) or public (message-format.js);
+  // `options`: {replyTo, onSent} (sending.js, prepareMessage).
   const sendMessage = React.useCallback(
-    (others, text, kind = 'private') => {
+    (others, text, kind = 'private', options = {}) => {
       // A public message is not encrypted: it needs no key.
       const keys = others.map((address) => messageKeys[address] || '')
       if (kind !== 'public' && keys.some((key) => key === '')) return
-      sending.prepareMessage(others, keys, text, kind)
+      sending.prepareMessage(others, keys, text, kind, options)
     },
     [messageKeys, sending]
   )

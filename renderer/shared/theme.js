@@ -20,6 +20,27 @@ const THEMED_COLORS = {
   'agent-on': ['255 255 255', '22 22 29'],
 }
 
+// The identity states' colours on the dark theme (screens/social/format.js, themedIdentityColor): the light ones, as
+// the phone app's, are too dark to read there.
+const DARK_IDENTITY_COLORS = {
+  Human: '#E0B040',
+  Verified: '#6FB1F5',
+  Newbie: '#6CC474',
+  Candidate: '#4FC3D0',
+  Invite: '#CE93D8',
+  Suspended: '#FF9A5C',
+  Zombie: '#F08A8A',
+  Killed: '#BCA299',
+  Vouched: '#F08AB4',
+}
+
+const darkIdentityVariables = Object.fromEntries(
+  Object.entries(DARK_IDENTITY_COLORS).map(([state, color]) => [
+    `--idena-id-${state}`,
+    color,
+  ])
+)
+
 function themedVariables(index) {
   return Object.fromEntries(
     Object.entries(THEMED_COLORS).map(([name, values]) => [
@@ -158,7 +179,11 @@ export const theme = {
     global: {
       ':root': themedVariables(0),
       '@media (prefers-color-scheme: dark)': {
-        ':root': {...themedVariables(1), colorScheme: 'dark'},
+        ':root': {
+          ...themedVariables(1),
+          ...darkIdentityVariables,
+          colorScheme: 'dark',
+        },
       },
       body: {
         bg: 'surface',

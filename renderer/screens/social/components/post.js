@@ -18,7 +18,7 @@ import {HiddenLine, PostMenu} from './hide-menu'
 import {ActionBar} from './actions'
 import {IdentityLabel, NameLink} from './identity'
 import {MUTED} from './theme'
-import {timeAgo} from '../format'
+import {RichText, TimeAgo, unlessSelecting} from './rich-text'
 import {postTopic} from '../topics'
 import {PicturesMode} from '../hiding'
 import {ModeratedAnswers, ModeratedLine} from './moderated'
@@ -30,7 +30,7 @@ import {MAX_POST_MEDIA} from '../contract'
 const textDecoder = new TextDecoder()
 
 /** A post's text, from IPFS when idena.social stored it there; `lines` clamps it. */
-export function PostText({message, lines}) {
+export function PostText({message, lines, fontSize = 'md'}) {
   const {t} = useTranslation()
   const cid = ipfsCid(message)
   const {data, isLoading, isError, isFetching, refetch} = useIpfsContent(cid)
@@ -65,16 +65,14 @@ export function PostText({message, lines}) {
   }
   const shown = cid ? textDecoder.decode(data) : message
   if (!shown) return null
-  return (
-    <Text
-      fontSize="md"
-      whiteSpace="pre-wrap"
-      wordBreak="break-word"
-      noOfLines={lines}
-    >
-      {shown}
-    </Text>
-  )
+  return <RichText text={shown} fontSize={fontSize} noOfLines={lines} />
+}
+
+/** In place of the media where only a post's text is shown: a post that is a picture alone is not a blank line. */
+export function MediaHint({call}) {
+  const {t} = useTranslation()
+  if (!call.hasMedia || call.message) return null
+  return <SmallText>{t('🖼 Media')}</SmallText>
 }
 
 // A click on a player plays it, and does not open the post.
@@ -402,7 +400,14 @@ function TapToShowMedia({call, maxH, inThread}) {
  * word: a text on IPFS once fetched) shows as one line instead, a click shows it. Never one's own. With "Pictures in
  * posts" at Click to show (TapToShow), another's media is one line (TapToShowMedia; `inThread`: the post's thread is open).
  */
-export function PostBody({call, lines, maxH, media = true, inThread = false}) {
+export function PostBody({
+  call,
+  lines,
+  maxH,
+  media = true,
+  inThread = false,
+  fontSize,
+}) {
   const {me, hidden} = useSocial()
   const [shown, setShown] = React.useState(false)
   const cid = ipfsCid(call.message)
@@ -418,7 +423,8 @@ export function PostBody({call, lines, maxH, media = true, inThread = false}) {
     return <HiddenLine byUser={byUser} onShow={() => setShown(true)} />
   return (
     <>
-      <PostText message={call.message} lines={lines} />
+      <PostText message={call.message} lines={lines} fontSize={fontSize} />
+      {!media && <MediaHint call={call} />}
       {media &&
         (hidden.pictures === PicturesMode.TapToShow && !own && call.hasMedia ? (
           <TapToShowMedia call={call} maxH={maxH} inThread={inThread} />
@@ -435,9 +441,94 @@ export const FEED_TEXT_LINES = 8
 /** How a post row shows the post's topic: as a tag under the author, or not (the topic's page). */
 export const TopicShown = {Tag: 'tag', Not: 'not'}
 
+/** The color of "OP", Reddit's blue. */
+const OP_BLUE = '#0079D3'
+
 /**
- * A post of the feed: avatar, name, identity state in its color, time ago on one line, the post's topic as a tag
- * (`topicShown`), the text on FEED_TEXT_LINES lines, the image, then the counters. A click opens the thread.
+ * Who wrote a post and when, beside the picture: the name and the time ago, then the identity in its color (with its
+ * age when `withAge`) and the topic. `isOp`: the post's author on their replies and comments, "OP" after the name.
+ * With `call`, ⋯ at the end (PostMenu).
+ */
+export function AuthorLines({
+  address,
+  time,
+  now,
+  onProfile,
+  withAge = false,
+  isOp = false,
+  topic = null,
+  call = null,
+  ...props
+}) {
+  return (
+    <HStack spacing={2} align="flex-start" minW={0} {...props}>
+      <Stack spacing={0} flex={1} minW={0}>
+        <HStack spacing={1.5} minW={0} align="baseline">
+          <NameLink
+            address={address}
+            onProfile={onProfile}
+            fontSize="mdx"
+            lineHeight="20px"
+            noOfLines={1}
+            wordBreak="break-all"
+          />
+          {isOp && (
+            <Text
+              as="span"
+              fontSize="sm"
+              fontWeight={700}
+              color={OP_BLUE}
+              flexShrink={0}
+            >
+              OP
+            </Text>
+          )}
+          <Text as="span" color={MUTED} flexShrink={0}>
+            ·
+          </Text>
+          <TimeAgo time={time} now={now} flexShrink={0} />
+        </HStack>
+        {/* As tall while the identity is being read: the text under it does not move. */}
+        <HStack spacing={1.5} minH="18px" fontSize="sm">
+          <IdentityLabel address={address} withAge={withAge} fontSize="sm" />
+          {topic !== null && <TopicTag name={topic} />}
+        </HStack>
+      </Stack>
+      {call && <PostMenu call={call} />}
+    </HStack>
+  )
+}
+
+/** A person's picture beside what they wrote; a click opens their profile. */
+export function AuthorAvatar({address, onProfile, boxSize = 10}) {
+  return (
+    <PersonAvatar
+      address={address}
+      boxSize={boxSize}
+      rounded="md"
+      cursor="pointer"
+      onClick={(e) => {
+        e.stopPropagation()
+        onProfile(address)
+      }}
+    />
+  )
+}
+
+/** What the rows of Social's lists share: a click opens them, lit under the pointer. */
+export const rowProps = (onOpen) => ({
+  w: 'full',
+  px: 3,
+  py: 3,
+  cursor: 'pointer',
+  transition: 'background-color 0.15s',
+  _hover: {bg: 'gray.50'},
+  onClick: unlessSelecting(onOpen),
+})
+
+/**
+ * A post of the feed: the author's picture, and beside it who and when (with the post's topic, `topicShown`), the text
+ * on FEED_TEXT_LINES lines, the image, then the counters. A click opens the thread.
  */
 export function PostRow({
   node,
@@ -450,108 +541,40 @@ export function PostRow({
   const topic = topicShown === TopicShown.Not ? null : postTopic(node)
   if (node.moderated)
     return (
-      <Stack spacing={1} py={3} w="full" cursor="pointer" onClick={onOpen}>
+      <Stack spacing={1} {...rowProps(onOpen)}>
         <ModeratedLine node={node} />
         <ModeratedAnswers node={node} />
       </Stack>
     )
   return (
-    <Stack spacing={1.5} py={3} w="full">
-      <Stack spacing={1} cursor="pointer" onClick={onOpen}>
-        <HStack spacing={2} align="center">
-          <HStack spacing={2} align="center" minW={0}>
-            <PersonAvatar
-              address={call.author}
-              boxSize={10}
-              rounded="md"
-              cursor="pointer"
-              onClick={(e) => {
-                e.stopPropagation()
-                onProfile(call.author)
-              }}
-            />
-            <Text fontSize="sm" noOfLines={1}>
-              <NameLink address={call.author} onProfile={onProfile} />
-              <Text as="span" color={MUTED}>
-                {'  ·  '}
-              </Text>
-              <IdentityLabel address={call.author} fontSize="sm" />
-              <Text as="span" color={MUTED}>{`  ·  ${timeAgo(
-                call.time,
-                now
-              )}`}</Text>
-            </Text>
-          </HStack>
-          <Box flex={1} />
-          <PostMenu call={call} />
-        </HStack>
-        {topic !== null && topicShown === TopicShown.Tag && (
-          <TopicTag name={topic} />
-        )}
-        <PostBody call={call} lines={FEED_TEXT_LINES} maxH="220px" />
+    <HStack spacing={3} align="flex-start" {...rowProps(onOpen)}>
+      <AuthorAvatar address={call.author} onProfile={onProfile} />
+      <Stack spacing={1.5} flex={1} minW={0}>
+        <AuthorLines
+          address={call.author}
+          time={call.time}
+          now={now}
+          onProfile={onProfile}
+          topic={topic}
+          call={call}
+        />
+        <PostBody call={call} lines={FEED_TEXT_LINES} maxH="320px" />
+        <ActionBar node={node} onAnswers={onOpen} onProfile={onProfile} />
       </Stack>
-      <ActionBar node={node} onAnswers={onOpen} onProfile={onProfile} />
-    </Stack>
+    </HStack>
   )
 }
 
-/** The color of "OP", Reddit's blue. */
-const OP_BLUE = '#0079D3'
-
-/**
- * The header of a thread item or a profile card: avatar, name and time, then the identity with its age. `isOp`:
- * the post's author on their replies and comments, "OP" after the name. With `call`, ⋯ after the time (PostMenu).
- */
-export function FullHeader({
-  address,
-  time,
-  now,
-  onProfile,
-  avatarSize = 9,
-  onClick,
-  isOp = false,
-  call = null,
-}) {
+/** The header of a thread's post or a profile card: the author's picture and lines, the identity with its age. */
+export function FullHeader({avatarSize = 10, ...props}) {
   return (
-    <HStack
-      spacing={2.5}
-      align="center"
-      onClick={onClick}
-      cursor={onClick ? 'pointer' : undefined}
-    >
-      <PersonAvatar
-        address={address}
+    <HStack spacing={3} align="flex-start">
+      <AuthorAvatar
+        address={props.address}
+        onProfile={props.onProfile}
         boxSize={avatarSize}
-        rounded="md"
-        cursor="pointer"
-        onClick={(e) => {
-          e.stopPropagation()
-          onProfile(address)
-        }}
       />
-      <Stack spacing={0} flex={1} minW={0}>
-        <HStack spacing={2} justify="space-between">
-          <HStack spacing={2} minW={0}>
-            <NameLink address={address} onProfile={onProfile} noOfLines={1} />
-            {isOp && (
-              <Text
-                as="span"
-                fontSize="sm"
-                fontWeight={700}
-                color={OP_BLUE}
-                flexShrink={0}
-              >
-                OP
-              </Text>
-            )}
-          </HStack>
-          <HStack spacing={1} flexShrink={0}>
-            <SmallText>{timeAgo(time, now)}</SmallText>
-            {call && <PostMenu call={call} />}
-          </HStack>
-        </HStack>
-        <IdentityLabel address={address} withAge fontSize="sm" />
-      </Stack>
+      <AuthorLines withAge flex={1} {...props} />
     </HStack>
   )
 }

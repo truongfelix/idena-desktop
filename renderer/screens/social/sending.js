@@ -310,7 +310,9 @@ export function useSocialSending({
     })
 
   const prepareUnlike = (postId) =>
-    prepare('unlike', () => prepareCall(socialRpc, SocialCall.unlike(postId)))
+    prepare('unlike', () => prepareCall(socialRpc, SocialCall.unlike(postId)), {
+      unlikeOf: postId,
+    })
 
   /** Deleting one's own post (contract v7): it leaves the website and the apps, its copies stay on chain. */
   const prepareDelete = (postId) =>
@@ -341,8 +343,15 @@ export function useSocialSending({
    * A message `text` to `recipients` (lowercase, the account left out) in the website's format (message-format.js):
    * `kind` 'private' (recipients hidden), 'clear' (recipients shown) or 'public'; the two private kinds need the
    * recipients' public `keys` in the same order (findPublicKey). Sent with no coins (sendMessage, sendPublicMessage).
+   * `replyTo`: the id of the message it answers (the website's replyToMessageId); `onSent` runs once the node took it.
    */
-  const prepareMessage = (recipients, keys, text, kind = 'private') =>
+  const prepareMessage = (
+    recipients,
+    keys,
+    text,
+    kind = 'private',
+    {replyTo = null, onSent = null} = {}
+  ) =>
     prepare(
       'message',
       async () => {
@@ -351,10 +360,14 @@ export function useSocialSending({
         ).toLowerCase()
         let others = recipients.filter((address) => address !== from)
         if (others.length === 0) others = [from]
+        const body = {
+          text,
+          ...(replyTo === null ? {} : {replyToMessageId: String(replyTo)}),
+        }
         let content
         if (kind === 'public') {
           // Not encrypted: the addresses alone.
-          content = encodePublicMessage([from, ...others], {text})
+          content = encodePublicMessage([from, ...others], body)
         } else {
           if (keys.length !== others.length)
             throw new Error(
@@ -369,7 +382,7 @@ export function useSocialSending({
               {address: from, pubkey: ownKey},
               ...others.map((address, i) => ({address, pubkey: keys[i]})),
             ],
-            {text}
+            body
           )
         }
         const socialCall = SocialCall.message(content, kind === 'public')
@@ -377,6 +390,7 @@ export function useSocialSending({
         return {from, socialCall, fee, files: []}
       },
       {
+        onSent,
         privacy: kind,
         title: kind === 'public' ? t('Public message on Idena Social') : null,
         detail:
@@ -707,6 +721,7 @@ export function useSocialSending({
     }
     if (pending.kind === 'message' || pending.kind === 'groupKey')
       setMessagesSent((n) => n + 1)
+    pending.onSent?.()
     if (pending.sentDraft) {
       sentDraftsRef.current.set(hash, pending.sentDraft)
       setDraft(null)
@@ -720,7 +735,13 @@ export function useSocialSending({
       setInFlight((current) => [...current, {key, kind: pending.kind, hash}])
     setWaiting((current) => [
       ...current,
-      {hash, kind: pending.kind, likeOf: pending.likeOf ?? null, height: null},
+      {
+        hash,
+        kind: pending.kind,
+        likeOf: pending.likeOf ?? null,
+        unlikeOf: pending.unlikeOf ?? null,
+        height: null,
+      },
     ])
     show(
       t('{{what}} sent, waiting for a block ({{hash}}…)', {
@@ -771,6 +792,16 @@ export function useSocialSending({
       ),
     [waiting]
   )
+  // As pendingLikes: an unlike on its way is not paid for twice.
+  const pendingUnlikes = React.useMemo(
+    () =>
+      new Set(
+        waiting
+          .filter(({unlikeOf}) => unlikeOf !== null)
+          .map(({unlikeOf}) => unlikeOf)
+      ),
+    [waiting]
+  )
 
   const isInFlight = (call) =>
     inFlight.some(
@@ -802,6 +833,7 @@ export function useSocialSending({
     prepareTerminate,
     messagesSent,
     pendingLikes,
+    pendingUnlikes,
     draft,
     // A new post opened from a topic's page starts in that topic.
     startDraft: (target, answered = null, topic = null) => {

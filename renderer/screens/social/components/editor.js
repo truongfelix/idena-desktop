@@ -35,7 +35,8 @@ import {DraftKind} from '../sending'
 import {TOPIC_PREFIX, topicChannel, topicList, typedTopic} from '../topics'
 import {useAutoGrow} from './auto-grow'
 import {Chip} from './chips'
-import {PostText} from './post'
+import {MicIcon, PictureIcon, SoundIcon, StopIcon} from './icons'
+import {MediaHint, PostText} from './post'
 import {MUTED} from './theme'
 
 /** The node's fee per gas, once: the image's cost before the node estimates it. */
@@ -423,7 +424,7 @@ export function Editor({now, status, underThread = false}) {
           {titles[draft.kind]}
         </Text>
         <PrimaryButton isDisabled={!canPost} onClick={sending.prepareDraft}>
-          {t('Post')}
+          {isPost ? t('Post') : t('Reply')}
         </PrimaryButton>
       </Flex>
       {status}
@@ -436,6 +437,7 @@ export function Editor({now, status, underThread = false}) {
             )}`}
           </SmallText>
           <PostText message={answered.message} lines={3} />
+          <MediaHint call={answered} />
         </Box>
       )}
       {isPost && <TopicField value={draftTopic} onChange={setDraftTopic} />}
@@ -446,6 +448,18 @@ export function Editor({now, status, underThread = false}) {
         resize="none"
         placeholder={isPost ? t("What's new?") : t('Your answer')}
         onChange={(e) => setDraftText(e.target.value)}
+        // Ctrl or Cmd with Enter posts: the fee's dialog still asks first.
+        onKeyDown={(e) => {
+          if (
+            e.key === 'Enter' &&
+            (e.ctrlKey || e.metaKey) &&
+            !e.repeat &&
+            canPost
+          ) {
+            e.preventDefault()
+            sending.prepareDraft()
+          }
+        }}
       />
       {draftMedia.map((item, index) => (
         <DraftImage
@@ -494,9 +508,10 @@ export function Editor({now, status, underThread = false}) {
           variant="outline"
           borderColor="gray.100"
           isDisabled={preparing || voice.recording || full}
+          leftIcon={<PictureIcon />}
           onClick={() => fileRef.current?.click()}
         >
-          🖼 {t('Image or video')}
+          {t('Image or video')}
         </Button>
         <input
           ref={fileRef}
@@ -515,9 +530,10 @@ export function Editor({now, status, underThread = false}) {
           variant="outline"
           borderColor="gray.100"
           isDisabled={preparing || voice.recording || full}
+          leftIcon={<SoundIcon />}
           onClick={() => audioRef.current?.click()}
         >
-          🎵 {t('Sound file')}
+          {t('Sound file')}
         </Button>
         <input
           ref={audioRef}
@@ -537,6 +553,7 @@ export function Editor({now, status, underThread = false}) {
           borderColor="gray.100"
           // A recording joins the draft's media while there is room.
           isDisabled={preparing || (!voice.recording && full)}
+          leftIcon={voice.recording ? <StopIcon /> : <MicIcon />}
           onClick={() => {
             setImageNote(null)
             if (voice.recording) voice.stop()
@@ -544,8 +561,8 @@ export function Editor({now, status, underThread = false}) {
           }}
         >
           {voice.recording
-            ? t('⏹ Stop ({{time}})', {time: playTime(voice.elapsed)})
-            : t('🎙 Record')}
+            ? t('Stop ({{time}})', {time: playTime(voice.elapsed)})
+            : t('Record')}
         </Button>
         <Chip
           isSelected={textOnIpfs}
