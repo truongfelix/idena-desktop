@@ -2713,5 +2713,9 @@
   "Storing the video's cover on IPFS ({{size}} KB): about {{fee}} iDNA (at most {{most}}).": "Storing the video's cover on IPFS ({{size}} KB): about {{fee}} iDNA (at most {{most}}).",
   "{{count}} mentions": "{{count}} mention",
   "{{count}} mentions_one": "{{count}} mention",
-  "{{count}} mentions_other": "{{count}} mentions"
+  "{{count}} mentions_other": "{{count}} mentions",
+  "Like a message on Idena Social": "Like a message on Idena Social",
+  "The like goes to the conversation as a message, with its fee, and cannot be taken back.": "The like goes to the conversation as a message, with its fee, and cannot be taken back.",
+  "❤️ Liked a message": "❤️ Liked a message",
+  "Liked by {{names}}": "Liked by {{names}}"
 }

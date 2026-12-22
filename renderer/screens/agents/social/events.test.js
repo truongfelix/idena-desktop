@@ -71,6 +71,22 @@ describe('the events that run an agent', () => {
     expect(eventPending(['message'], group, at)).toBe(false)
   })
 
+  test('the like of a message starts no run: it says nothing to answer', () => {
+    const liked = {
+      feed: [],
+      me: ME,
+      conversations: [
+        {
+          others: [ANN],
+          messages: [
+            {from: ANN, height: 200, text: '❤️', replyToMessageId: '3'},
+          ],
+        },
+      ],
+    }
+    expect(eventPending(['message'], liked, at)).toBe(false)
+  })
+
   test('no event chosen, or no read point yet (its first run is the schedule’s): nothing', () => {
     const answered = {feed: [mine({replies: [node(ANN, 200)]})], me: ME}
     expect(eventPending([], answered, at)).toBe(false)

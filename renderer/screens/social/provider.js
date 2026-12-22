@@ -366,6 +366,16 @@ export function SocialProvider({children}) {
     [messageKeys, sending]
   )
 
+  // The like of a message of the conversation with `others`, sent as its other messages are.
+  const likeMessage = React.useCallback(
+    (others, messageId, kind = 'private') => {
+      const keys = others.map((address) => messageKeys[address] || '')
+      if (kind !== 'public' && keys.some((key) => key === '')) return
+      sending.prepareMessageLike(others, keys, messageId, kind)
+    },
+    [messageKeys, sending]
+  )
+
   // A group's key message (groups.js): `group` (its last key; null for a new one) named `name`, with `members`
   // besides the account, once each one's public key is known.
   const saveGroup = React.useCallback(
@@ -488,6 +498,7 @@ export function SocialProvider({children}) {
       setInboxOpen,
       ...chats,
       sendMessage,
+      likeMessage,
       saveGroup,
       sendGroupMessage,
       sendGroupNotice,
@@ -529,6 +540,7 @@ export function SocialProvider({children}) {
       ready,
       scanOff,
       sendMessage,
+      likeMessage,
       sending,
       settings?.communityModeration,
       setPeople,

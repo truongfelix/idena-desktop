@@ -1,7 +1,7 @@
 /* global BigInt */
 import React from 'react'
 import {useTranslation} from 'react-i18next'
-import {SocialCall} from './contract'
+import {LIKE, SocialCall} from './contract'
 import {encodePrivateMessage, encodePublicMessage} from './message-format'
 import {ownPublicKey} from './own-key'
 import {
@@ -233,6 +233,7 @@ export function useSocialSending({
       deletePost: t('Delete the post'),
       tip: t('Tip'),
       message: t('Message'),
+      messageLike: t('Like'),
       groupKey: t('Group change'),
       groupNotice: t('Removal notice'),
       name: t('Name'),
@@ -350,10 +351,10 @@ export function useSocialSending({
     keys,
     text,
     kind = 'private',
-    {replyTo = null, onSent = null} = {}
+    {replyTo = null, onSent = null, isLike = false} = {}
   ) =>
     prepare(
-      'message',
+      isLike ? 'messageLike' : 'message',
       async () => {
         const from = String(
           await socialRpc('dna_getCoinbaseAddr')
@@ -392,17 +393,37 @@ export function useSocialSending({
       {
         onSent,
         privacy: kind,
-        title: kind === 'public' ? t('Public message on Idena Social') : null,
-        detail:
-          kind === 'public'
-            ? t('A public message to {{count}} people', {
-                count: recipientCount(recipients),
-              })
-            : t('A private message to {{count}} people', {
-                count: recipientCount(recipients),
-              }),
+        ...(isLike
+          ? {
+              messageLikeOf: String(replyTo),
+              detail: t(
+                'The like goes to the conversation as a message, with its fee, and cannot be taken back.'
+              ),
+            }
+          : {
+              title:
+                kind === 'public' ? t('Public message on Idena Social') : null,
+              detail:
+                kind === 'public'
+                  ? t('A public message to {{count}} people', {
+                      count: recipientCount(recipients),
+                    })
+                  : t('A private message to {{count}} people', {
+                      count: recipientCount(recipients),
+                    }),
+            }),
       }
     )
+
+  /**
+   * A like of the conversation's message `messageId`, as the website sends one: a message of the same `kind` to the same
+   * `recipients`, the heart alone answering it.
+   */
+  const prepareMessageLike = (recipients, keys, messageId, kind) =>
+    prepareMessage(recipients, keys, LIKE, kind, {
+      replyTo: messageId,
+      isLike: true,
+    })
 
   /**
    * A group's key message (groups.js): the group of `group` (its last key; a new group when null) named `name`, its
@@ -741,6 +762,7 @@ export function useSocialSending({
         kind: pending.kind,
         likeOf: pending.likeOf ?? null,
         unlikeOf: pending.unlikeOf ?? null,
+        messageLikeOf: pending.messageLikeOf ?? null,
         height: null,
       },
     ])
@@ -804,6 +826,12 @@ export function useSocialSending({
     [waiting]
   )
 
+  // The messages with a like on its way.
+  const pendingMessageLikes = React.useMemo(
+    () => new Set(waiting.map((item) => item.messageLikeOf).filter(Boolean)),
+    [waiting]
+  )
+
   const isInFlight = (call) =>
     inFlight.some(
       (item) => item.key === actionKey(call) || item.key === moderationKey(call)
@@ -826,6 +854,7 @@ export function useSocialSending({
     prepareDelete,
     prepareTip,
     prepareMessage,
+    prepareMessageLike,
     prepareGroupKey,
     prepareGroupMessage,
     prepareGroupNotice,
@@ -835,6 +864,7 @@ export function useSocialSending({
     messagesSent,
     pendingLikes,
     pendingUnlikes,
+    pendingMessageLikes,
     draft,
     // A new post opened from a topic's page starts in that topic.
     startDraft: (target, answered = null, topic = null) => {

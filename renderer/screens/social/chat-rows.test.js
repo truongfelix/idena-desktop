@@ -1,4 +1,5 @@
-import {answeredMessage, canAnswer, chatRows} from './chat-rows'
+import {answeredMessage, canAnswer, chatRows, splitLikes} from './chat-rows'
+import {LIKE} from './contract'
 import {KEY_LINE} from './groups'
 
 const noon = new Date(2026, 5, 10, 12).getTime() / 1000
@@ -62,4 +63,36 @@ it('answers only the messages with an id', () => {
   expect(canAnswer({messageId: 12})).toBe(true)
   expect(canAnswer({})).toBe(false)
   expect(canAnswer({messageId: 0})).toBe(false)
+})
+
+describe('splitLikes', () => {
+  const first = message('a', noon, {messageId: 12, text: 'hi'})
+  const like = (from, time, id, extra = {}) =>
+    message(from, time, {
+      messageId: 100 + time - noon,
+      text: LIKE,
+      replyToMessageId: id,
+      ...extra,
+    })
+
+  it('counts who liked a message once each, and leaves the likes out', () => {
+    const {shown, likes} = splitLikes([
+      first,
+      like('b', noon + 1, '12'),
+      like('c', noon + 2, '12'),
+      like('b', noon + 3, '12'),
+    ])
+    expect(shown).toEqual([first])
+    expect([...likes]).toEqual([['12', ['b', 'c']]])
+  })
+
+  it('keeps what is not the like of a message read here', () => {
+    const heart = message('b', noon + 1, {messageId: 13, text: LIKE})
+    const words = like('b', noon + 2, '12', {text: 'yes'})
+    const picture = like('b', noon + 3, '12', {hasMedia: true})
+    const unknown = like('b', noon + 4, '7')
+    const ofLike = like('b', noon + 5, String(unknown.messageId))
+    const all = [first, heart, words, picture, unknown, ofLike]
+    expect(splitLikes(all).shown).toEqual(all)
+  })
 })

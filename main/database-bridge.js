@@ -108,6 +108,9 @@ function createDatabaseBridge({
   allowedDatabaseNames = DEFAULT_DATABASE_NAMES,
 }) {
   const roots = new Map()
+  // By database name: the operations under way, and the close under way.
+  const running = new Map()
+  const closing = new Map()
   const allowedNames = new Set(allowedDatabaseNames)
 
   function validatedDescriptor(value) {
@@ -137,15 +140,36 @@ function createDatabaseBridge({
     )
   }
 
+  /**
+   * Runs an operation on the database of `descriptor`. One asked while it closes waits, then opens it again: a page being
+   * left still saves what it had to.
+   */
+  const run = (descriptor, operation) =>
+    runOperation(async () => {
+      const {name} = validatedDescriptor(descriptor)
+      // eslint-disable-next-line no-await-in-loop
+      while (closing.has(name)) await closing.get(name)
+      const result = Promise.resolve(operation())
+      if (!running.has(name)) running.set(name, new Set())
+      const operations = running.get(name)
+      operations.add(result)
+      try {
+        return await result
+      } finally {
+        operations.delete(result)
+      }
+    })
+
   return Object.freeze({
-    get: (descriptor, key) => runOperation(() => database(descriptor).get(key)),
+    get: (descriptor, key) =>
+      run(descriptor, () => database(descriptor).get(key)),
     put: (descriptor, key, value) =>
-      runOperation(() => database(descriptor).put(key, value)),
+      run(descriptor, () => database(descriptor).put(key, value)),
     delete: (descriptor, key) =>
-      runOperation(() => database(descriptor).del(key)),
-    clear: (descriptor) => runOperation(() => database(descriptor).clear()),
+      run(descriptor, () => database(descriptor).del(key)),
+    clear: (descriptor) => run(descriptor, () => database(descriptor).clear()),
     batch: (descriptor, operations) =>
-      runOperation(() => {
+      run(descriptor, () => {
         if (
           !Array.isArray(operations) ||
           operations.length > MAX_BATCH_OPERATIONS
@@ -176,10 +200,14 @@ function createDatabaseBridge({
       const {name} = validatedDescriptor(descriptor)
       const root = roots.get(name)
       if (!root) return Promise.resolve({ok: true, value: null})
-      return runOperation(async () => {
+      if (closing.has(name)) return closing.get(name)
+      const closed = runOperation(async () => {
+        await Promise.allSettled([...(running.get(name) ?? [])])
         await root.close()
         roots.delete(name)
-      })
+      }).finally(() => closing.delete(name))
+      closing.set(name, closed)
+      return closed
     },
   })
 }

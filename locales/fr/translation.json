@@ -2739,5 +2739,9 @@
   "{{count}} mentions": "{{count}} mention",
   "{{count}} mentions_one": "{{count}} mention",
   "{{count}} mentions_many": "{{count}} mentions",
-  "{{count}} mentions_other": "{{count}} mentions"
+  "{{count}} mentions_other": "{{count}} mentions",
+  "Like a message on Idena Social": "Aimer un message sur Idena Social",
+  "The like goes to the conversation as a message, with its fee, and cannot be taken back.": "Le « J'aime » part dans la conversation comme un message, avec ses frais, et ne peut pas être retiré.",
+  "❤️ Liked a message": "❤️ A aimé un message",
+  "Liked by {{names}}": "Aimé par {{names}}"
 }

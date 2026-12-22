@@ -74,17 +74,17 @@ function socialSeed({me, alice, bob, stranger}, node) {
   const named = post(bob, 'Thanks @me_tester for the help', 500)
   post(alice, 'Good answer, @me_tester', 600, [], mine)
 
-  const message = (from, to, words, ago, id, file = null) => ({
+  const message = (from, to, words, ago, id, more = null) => ({
     ...at(ago),
     from: from.address,
     participants: [from.address, to.address],
     text: words,
     textPassword: '',
-    hasMedia: Boolean(file),
+    hasMedia: Boolean(more?.media),
     isReply: false,
     kind: 'private',
     messageId: id,
-    ...file,
+    ...more,
   })
   const secret = sealed(media('tall.png'))
   const messages = [
@@ -94,6 +94,9 @@ function socialSeed({me, alice, bob, stranger}, node) {
       mediaType: 'image/png',
       mediaPassword: secret.password,
     }),
+    // The website's like of a message.
+    message(alice, me, '❤️', 7050, 4, {isReply: true, replyToMessageId: '1'}),
+    message(alice, me, 'Hello everyone', 7040, 5, {kind: 'public'}),
     message(stranger, me, 'Look at this', 7000, 3, {
       media: node.addFile(media('voice.webm')),
       mediaType: 'audio/webm',

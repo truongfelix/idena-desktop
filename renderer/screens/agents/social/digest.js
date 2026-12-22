@@ -2,6 +2,7 @@ import {LIKE, topicOf} from '../../social/contract'
 import {idKey, postTargets} from '../../social/feed'
 import {shortAddress} from '../../social/people'
 import {validTipAmount} from '../../social/calls'
+import {isMessageLike} from '../../social/chat-rows'
 import {passes} from '../criteria'
 import {tagName, tags} from './tags'
 import {LINE_NAMES, fillSlots, namedLines} from './texts'
@@ -338,11 +339,15 @@ export function socialDigest(
       )
         return
       // Only what came after its own last message (B-295): read again, a conversation it answered is not new.
-      const lastOwn = conversation.messages.reduce(
+      // The likes of messages are neither read nor answers.
+      const messages = conversation.messages.filter(
+        (message) => !isMessageLike(message)
+      )
+      const lastOwn = messages.reduce(
         (at, message, i) => (message.from === me ? i : at),
         -1
       )
-      const fresh = conversation.messages.filter(
+      const fresh = messages.filter(
         (message, i) => i > lastOwn && message.from !== me && isNew(message)
       )
       if (
@@ -359,7 +364,7 @@ export function socialDigest(
         candidates.push({
           kind: 'chat',
           height: fresh[fresh.length - 1].height,
-          conversation,
+          conversation: {...conversation, messages},
         })
     })
   // In chain order, oldest first (where a run stops reading); a fixed window's posts last, newest first, so that what
