@@ -90,7 +90,7 @@ export function TotalAmount({amount}) {
 }
 
 export function WalletCard({
-  wallet: {name, balance, address, isStake},
+  wallet: {balance, address, isStake},
   isSelected,
   onSend,
   onReceive,
@@ -113,7 +113,7 @@ export function WalletCard({
     >
       <Stack spacing={1}>
         <Flex justify="space-between" align="center">
-          <Box fontWeight={500}>{name}</Box>
+          <Box fontWeight={500}>{isStake ? t('Stake') : t('Main')}</Box>
           {isStake ? (
             <LockIcon boxSize="4" color="muted" />
           ) : (
@@ -330,7 +330,9 @@ function CounterpartyKind({tx}) {
   const {t} = useTranslation()
   const name = useShownName(tx.receipt ? null : tx.counterParty)
   if (tx.counterPartyWallet)
-    return `${t('wallet')} ${tx.counterPartyWallet.name}`
+    return `${t('wallet')} ${
+      tx.counterPartyWallet.isStake ? t('Stake') : t('Main')
+    }`
   if (tx.receipt) return t('smart contract')
   return name || t('address')
 }
@@ -829,7 +831,9 @@ function WalletTxStatus({
         <Text color="brandGray.500" fontWeight={500}>
           {typeName}
         </Text>
-        <SmallText fontWeight={500}>{wallet?.name}</SmallText>
+        <SmallText fontWeight={500}>
+          {wallet && (wallet.isStake ? t('Stake') : t('Main'))}
+        </SmallText>
         <Box fontWeight={500}>
           {isMining ? (
             <SmallText color="orange.500" fontWeight={500}>

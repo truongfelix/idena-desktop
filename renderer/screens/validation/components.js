@@ -397,11 +397,12 @@ export function Flip({
 }
 
 function FlipHolder({isZoomHovered = false, ...props}) {
+  const {t} = useTranslation()
   const {colors} = useTheme()
   return (
     <Tooltip
       isOpen={isZoomHovered}
-      label="Ctrl+Click to zoom"
+      label={t('Ctrl+Click to zoom')}
       placement="top"
       zIndex="tooltip"
       bg="graphite.500"
@@ -641,7 +642,9 @@ export function Thumbnail({
             <Box>
               <Tooltip
                 isOpen={bestRewardTooltipOpen}
-                label="This flip will be rewarded with an 8x reward if other members also mark it as the best"
+                label={t(
+                  'This flip will be rewarded with an 8x reward if other members also mark it as the best'
+                )}
                 fontSize="mdx"
                 fontWeight={400}
                 mb={2}

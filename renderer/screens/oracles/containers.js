@@ -465,7 +465,7 @@ export function AddFundDrawer({
             <Input name="fromInput" defaultValue={from} isDisabled />
             <OracleFormHelper label={t('Available')} value={toDna(available)} />
           </OracleFormControl>
-          <OracleFormControl label="To address">
+          <OracleFormControl label={t('To address')}>
             <Input isDisabled value={to} />
           </OracleFormControl>
           <OracleFormControl label={t('Amount')}>
@@ -530,7 +530,7 @@ export function VoteDrawer({
             <Input defaultValue={from} isDisabled />
             <OracleFormHelper label={t('Available')} value={toDna(balance)} />
           </OracleFormControl>
-          <OracleFormControl label="To address">
+          <OracleFormControl label={t('To address')}>
             <Input isDisabled value={to} />
           </OracleFormControl>
           <OracleFormControl label={t('Voting Deposit, iDNA')}>

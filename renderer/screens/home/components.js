@@ -361,7 +361,7 @@ export function SpoilInviteForm({onSpoil}) {
       }}
     >
       <FormControl>
-        <FormLabel htmlFor="key">Invitation code</FormLabel>
+        <FormLabel htmlFor="key">{t('Invitation code')}</FormLabel>
         <Input id="key" placeholder={t('Invitation code to spoil')} />
       </FormControl>
       <Text fontSize="md">

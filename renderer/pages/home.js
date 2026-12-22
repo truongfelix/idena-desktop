@@ -511,7 +511,7 @@ export default function ProfilePage() {
                               variant="outline"
                               onClick={replenishStakeDisclosure.onOpen}
                             >
-                              Add stake
+                              {t('Add stake')}
                             </Button>
                           </Flex>
                         </Stack>
@@ -596,7 +596,7 @@ export default function ProfilePage() {
                       maxW={200}
                       icon={<AddUserIcon boxSize={5} />}
                     >
-                      {t('Invite')}
+                      {t('Invite_action')}
                     </IconLink>
                     <IconButton2
                       icon={<PooIcon />}

@@ -753,7 +753,7 @@ export const AdForm = React.forwardRef(({ad, onSubmit, ...props}, ref) => {
                 <InputCharacterCount>{descCharacterCount}</InputCharacterCount>
               </InputGroup>
             </AdFormField>
-            <AdFormField label="Link" maybeError={fieldErrors.url}>
+            <AdFormField label={t('Link')} maybeError={fieldErrors.url}>
               <Input type="url" name="url" defaultValue={ad?.url} />
             </AdFormField>
           </Stack>

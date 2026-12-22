@@ -93,7 +93,11 @@ export default function AdOfferList() {
               <RoundedTh>
                 <Text w="24">
                   {t('Targeting coefficient')}{' '}
-                  <Tooltip label="Targeting coefficient increases total score if targeting parameters are set">
+                  <Tooltip
+                    label={t(
+                      'Targeting coefficient increases total score if targeting parameters are set'
+                    )}
+                  >
                     <InfoIcon cursor="help" flex={1} />
                   </Tooltip>
                 </Text>
@@ -102,7 +106,7 @@ export default function AdOfferList() {
               <RoundedTh>
                 <Text w="14">
                   {t('Total score')}{' '}
-                  <Tooltip label="Total score = Burn * Coefficient">
+                  <Tooltip label={t('Total score = Burn * Coefficient')}>
                     <InfoIcon cursor="help" />
                   </Tooltip>
                 </Text>

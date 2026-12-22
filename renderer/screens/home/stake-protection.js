@@ -1,6 +1,7 @@
 /* eslint-disable react/prop-types */
 import {Box, createIcon, Stack, Text, useTheme} from '@chakra-ui/react'
 import React, {useMemo} from 'react'
+import {useTranslation} from 'react-i18next'
 import {Tooltip} from '../../shared/components/components'
 import {useIdentity} from '../../shared/providers/identity-context'
 import {IdentityStatus} from '../../shared/types'
@@ -181,6 +182,7 @@ function useProtectionColor({type}) {
 
 /** @param {{ type: Reason }} */
 export function StakeProtectionBadge({type}) {
+  const {t} = useTranslation()
   const protection = useProtectionValue({type})
 
   return (
@@ -211,94 +213,78 @@ export function StakeProtectionBadge({type}) {
         </Box>
         <Box>
           <Text fontSize="12px" fontWeight="medium">
-            {type === 'miss' && 'Miss validation'}
-            {type === 'fail' && 'Fail validation'}
+            {type === 'miss' && t('Miss validation')}
+            {type === 'fail' && t('Fail validation')}
           </Text>
-          <Text fontSize="sm">{toPercent(protection)} stake protection</Text>
+          <Text fontSize="sm">
+            {t('{{percent}} stake protection', {
+              percent: toPercent(protection),
+            })}
+          </Text>
         </Box>
       </Stack>
     </Tooltip>
   )
 }
 
-/** @param {{ type: Reason }} */
+/** What the badge says under the mouse: how much of the stake is protected, and what a failed or missed validation costs. */
 function TooltipLabel({type}) {
+  const {t} = useTranslation()
   const level = useProtectionLevel({type})
   const protection = useProtectionValue({type})
 
-  const action = type === 'fail' ? 'fail' : 'miss'
+  if (!level) return null
 
-  switch (level) {
-    case 'safe':
-      return (
-        <Stack>
-          <Stack spacing="0.5">
-            <Text color="mutedOnDark" lineHeight="shorter">
-              Stake protection: 100%
-            </Text>
-            <Text color="white" lineHeight="4">
-              Great job!
-            </Text>
-          </Stack>
-          <Stack spacing="0.5">
-            <Text color="mutedOnDark" lineHeight="shorter">
-              Risk: Low
-            </Text>
-            <Text color="white" lineHeight="4">
-              If you {action} the upcoming validation your stake will be
-              protected
-            </Text>
-          </Stack>
-        </Stack>
-      )
-    case 'highRisk':
-      return (
-        <Stack>
-          <Stack spacing="0.5">
-            <Text color="mutedOnDark" lineHeight="shorter">
-              Stake protection: 0%
-            </Text>
-            <Text color="white" lineHeight="4">
-              You need to get Human status to get stake protection
-            </Text>
-          </Stack>
-          <Stack spacing="0.5">
-            <Text color="mutedOnDark" lineHeight="shorter">
-              Risk: High
-            </Text>
-            <Text color="white" lineHeight="4">
-              You will lose 100% of the stake if you {action} the upcoming
-              validation
-            </Text>
-          </Stack>
-        </Stack>
-      )
-    case 'moderateRisk':
-      return (
-        <Stack>
-          <Stack spacing="0.5">
-            <Text color="mutedOnDark" lineHeight="shorter">
-              Stake protection: {toPercent(protection)}
-            </Text>
-            <Text color="white" lineHeight="4">
-              You need to get Human status to get stake protection
-            </Text>
-          </Stack>
-          <Stack spacing="0.5">
-            <Text color="mutedOnDark" lineHeight="shorter">
-              Risk: Moderate
-            </Text>
-            <Text color="white" lineHeight="4">
-              You will lose {toPercent(1 - protection)} of the stake if you{' '}
-              {action} the upcoming validation
-            </Text>
-          </Stack>
-        </Stack>
-      )
+  const isSafe = level === 'safe'
+  const percent = toPercent(1 - protection)
 
-    default:
-      break
-  }
+  const risk = {
+    safe: t('Risk: Low', {nsSeparator: false}),
+    moderateRisk: t('Risk: Moderate', {nsSeparator: false}),
+    highRisk: t('Risk: High', {nsSeparator: false}),
+  }[level]
+
+  const loss =
+    type === 'fail'
+      ? t(
+          'You will lose {{percent}} of the stake if you fail the upcoming validation',
+          {percent}
+        )
+      : t(
+          'You will lose {{percent}} of the stake if you miss the upcoming validation',
+          {percent}
+        )
+
+  const noLoss =
+    type === 'fail'
+      ? t('If you fail the upcoming validation your stake will be protected')
+      : t('If you miss the upcoming validation your stake will be protected')
+
+  return (
+    <Stack>
+      <Stack spacing="0.5">
+        <Text color="mutedOnDark" lineHeight="shorter">
+          {t('Stake protection: {{percent}}', {
+            percent: toPercent(protection),
+            nsSeparator: false,
+          })}
+        </Text>
+        <Text color="white" lineHeight="4">
+          {isSafe
+            ? t('Great job!')
+            : t('You need to get Human status to get stake protection')}
+        </Text>
+      </Stack>
+      <Stack spacing="0.5">
+        <Text color="mutedOnDark" lineHeight="shorter">
+          {risk}
+        </Text>
+        <Text color="white" lineHeight="4">
+          {isSafe ? noLoss : loss}
+        </Text>
+      </Stack>
+    </Stack>
+  )
 }
 
 const radius = 16
