@@ -1,10 +1,13 @@
 /* eslint-disable react/prop-types */
-import React, {useMemo, useEffect} from 'react'
+import React, {useMemo, useEffect, useState} from 'react'
 import {useMachine} from '@xstate/react'
 import {useRouter} from 'next/router'
 import {useTranslation} from 'react-i18next'
 import {useDisclosure} from '@chakra-ui/react'
-import {createValidationMachine} from '../screens/validation/machine'
+import {
+  createValidationMachine,
+  resumeValidation,
+} from '../screens/validation/machine'
 import {
   loadValidationState,
   availableReportsNumber,
@@ -87,6 +90,11 @@ function ValidationSession({
     ]
   )
 
+  // Read once, when the screen opens.
+  const [savedState] = useState(() =>
+    resumeValidation(validationMachine, loadValidationState())
+  )
+
   const [state, send] = useMachine(validationMachine, {
     actions: {
       onExceededReports: () => {
@@ -97,7 +105,7 @@ function ValidationSession({
         router.push('/validation/after')
       },
     },
-    state: loadValidationState(),
+    state: savedState,
     logger: global.isDev
       ? console.log
       : (...args) => global.logger.debug(...args),

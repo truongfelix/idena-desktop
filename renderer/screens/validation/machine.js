@@ -1,6 +1,13 @@
 import {assign, createMachine} from 'xstate'
 import {decode} from 'rlp'
-import {choose, log, send} from 'xstate/lib/actions'
+import {
+  actionTypes,
+  choose,
+  log,
+  resolveSend,
+  send,
+  start,
+} from 'xstate/lib/actions'
 import dayjs from 'dayjs'
 import {
   fetchFlipHashes,
@@ -662,12 +669,12 @@ export const createValidationMachine = ({
                     FLIP: {
                       actions: [
                         assign({
+                          // Its mark stays: a flip fetched again may have one.
                           longFlips: ({longFlips, retries}, {flip}) =>
                             mergeFlipsByHash(longFlips, [
                               {
                                 ...flip,
                                 retries,
-                                relevance: RelevanceType.Abstained,
                               },
                             ]),
                         }),
@@ -676,6 +683,8 @@ export const createValidationMachine = ({
                     },
                     REFETCH_FLIPS: {
                       target: '.fetchFlips',
+                      // Also while a fetch runs: it would not come back to the flips it already has.
+                      internal: false,
                       actions: [
                         assign({
                           longFlips: ({longFlips}) =>
@@ -1487,4 +1496,30 @@ function fetchKeywords(longFlips) {
 
 export function adjustDurationInSeconds(validationStart, duration) {
   return dayjs(validationStart).add(duration, 's').diff(dayjs(), 's')
+}
+
+/**
+ * A saved validation as it goes on when the app is opened again. A restored machine runs only the actions of the last
+ * change saved, so what an earlier one had started would never go on: the flips on their way, a submit, the end of
+ * each session. Here every active state starts its calls again, and its timers with the time left on the clock.
+ */
+export function resumeValidation(machine, saved) {
+  if (!saved || saved.done) return saved
+  const {context, _event: event} = saved
+  const states = machine.getStateNodes(saved.value)
+  const timers = states
+    // `after` first: xstate adds a state's timers to its entry actions when it reads them.
+    .flatMap(({after, onEntry}) => (after.length > 0 ? onEntry : []))
+    .filter(({type, delay}) => type === actionTypes.send && delay !== undefined)
+    .map((action) =>
+      resolveSend(action, context, event, machine.options.delays)
+    )
+  const calls = states.flatMap(({activities}) => activities).map(start)
+  return {
+    ...saved,
+    actions: [...timers, ...calls],
+    activities: Object.fromEntries(
+      calls.map((call) => [call.activity.id, call])
+    ),
+  }
 }
