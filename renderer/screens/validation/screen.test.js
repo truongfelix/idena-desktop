@@ -1,4 +1,4 @@
-import {showsSubmitFailed} from './screen'
+import {keyAction, showsSubmitFailed} from './screen'
 
 const stateIn = (value) => ({matches: (path) => path === value})
 
@@ -24,5 +24,34 @@ describe('showsSubmitFailed', () => {
         true
       )
     ).toBe(false)
+  })
+})
+
+describe('keyAction', () => {
+  const press = (key, more) => keyAction({key, ...more})
+  const inField = {closest: (selector) => /input/.test(selector)}
+
+  beforeEach(() => {
+    global.document = {querySelector: jest.fn(() => null)}
+  })
+  afterEach(() => {
+    delete global.document
+  })
+
+  it('goes to a story with the arrows and to a flip with the page keys', () => {
+    expect(press('ArrowLeft')).toEqual({story: 1})
+    expect(press('ArrowRight')).toEqual({story: 2})
+    expect(press('PageUp')).toEqual({move: 'PREV'})
+    expect(press('PageDown')).toEqual({move: 'NEXT'})
+    expect(press('Tab')).toBe('tab')
+    expect(press('a')).toBeNull()
+  })
+
+  it('leaves the keys to a dialog, a text field and the shortcuts', () => {
+    expect(press('ArrowLeft', {altKey: true})).toBeNull()
+    expect(press('PageDown', {ctrlKey: true})).toBeNull()
+    expect(press('ArrowLeft', {target: inField})).toBeNull()
+    document.querySelector.mockReturnValue({})
+    expect(press('PageDown')).toBeNull()
   })
 })

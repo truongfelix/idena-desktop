@@ -98,6 +98,9 @@ export function ValidationAdPromotion() {
                       </Text>
                     </Stack>
                     <Text
+                      as="button"
+                      type="button"
+                      textAlign="left"
                       noOfLines={2}
                       color="blue.onDark"
                       fontWeight={500}

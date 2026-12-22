@@ -2772,5 +2772,13 @@
   "The people you invite to Idena show here, with their status and age.": "Les personnes que vous invitez sur Idena s'affichent ici, avec leur statut et leur âge.",
   "Invite terminated": "Invitation annulée",
   "The invite could not be terminated": "L'invitation n'a pas pu être annulée",
-  "An error {{statusCode}} occurred on the server": "Une erreur {{statusCode}} s'est produite sur le serveur"
+  "An error {{statusCode}} occurred on the server": "Une erreur {{statusCode}} s'est produite sur le serveur",
+  "Left story": "Histoire de gauche",
+  "Right story": "Histoire de droite",
+  "Enlarge the story": "Agrandir l'histoire",
+  "Flip {{number}}": "Flip {{number}}",
+  "Best flip": "Meilleur flip",
+  "Previous flip": "Flip précédent",
+  "Next flip": "Flip suivant",
+  "Keys: ← → for a story, Enter to choose it, Page Up and Page Down for another flip": "Touches : ← → pour une histoire, Entrée pour la choisir, Page précédente et Page suivante pour un autre flip"
 }

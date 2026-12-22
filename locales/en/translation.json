@@ -2746,5 +2746,13 @@
   "The people you invite to Idena show here, with their status and age.": "The people you invite to Idena show here, with their status and age.",
   "Invite terminated": "Invite terminated",
   "The invite could not be terminated": "The invite could not be terminated",
-  "An error {{statusCode}} occurred on the server": "An error {{statusCode}} occurred on the server"
+  "An error {{statusCode}} occurred on the server": "An error {{statusCode}} occurred on the server",
+  "Left story": "Left story",
+  "Right story": "Right story",
+  "Enlarge the story": "Enlarge the story",
+  "Flip {{number}}": "Flip {{number}}",
+  "Best flip": "Best flip",
+  "Previous flip": "Previous flip",
+  "Next flip": "Next flip",
+  "Keys: ← → for a story, Enter to choose it, Page Up and Page Down for another flip": "Keys: ← → for a story, Enter to choose it, Page Up and Page Down for another flip"
 }

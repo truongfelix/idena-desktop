@@ -4,6 +4,7 @@
 // results: the flips are shown as the node gives them, and the answers it gets are the person's.
 
 const assert = require('assert')
+const fs = require('fs')
 const {encode} = require('rlp')
 const {runSteps, until} = require('./e2e-social/app')
 
@@ -126,16 +127,11 @@ async function answer(page, flip, side) {
   await page.mouse.click(x, y)
 }
 
-/** To the flip after this one: the arrow at the right edge of the window, which has no name. */
-async function next(page) {
-  const {width, height} = await page.evaluate(() => {
-    // Playwright may have scrolled the scene sideways to reach a button.
-    for (const element of document.querySelectorAll('*'))
-      if (element.scrollLeft > 0) element.scrollLeft = 0
-    return {width: window.innerWidth, height: window.innerHeight}
-  })
-  await page.mouse.click(width - 80, height / 2)
-}
+/** To the flip after this one. */
+const next = (page) =>
+  page
+    .getByRole('button', {name: 'Next flip'})
+    .click({position: {x: 200, y: 300}})
 
 const button = (page, name) => page.getByRole('button', {name, exact: true})
 
@@ -146,7 +142,153 @@ const longSides = [RIGHT, LEFT, LEFT, RIGHT]
 
 let submitted
 
+/** Presses Tab until the control called `name` has the focus. */
+async function tabTo(page, name) {
+  const focused = () =>
+    page.evaluate(() => {
+      const {activeElement: element} = document
+      return element.getAttribute('aria-label') ?? element.textContent
+    })
+  for (let i = 0; i < 60; i += 1) {
+    // eslint-disable-next-line no-await-in-loop
+    if (name.test(await focused())) return
+    // eslint-disable-next-line no-await-in-loop
+    await page.keyboard.press('Tab')
+  }
+  throw new Error(`Tab does not reach ${name}`)
+}
+
+/** Each control on the screen has a name, and none is for the mouse only. */
+async function checkControls(page, screen) {
+  await page.evaluate(
+    fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8')
+  )
+  const found = await page.evaluate(async () => {
+    const {violations} = await window.axe.run(document, {
+      runOnly: {
+        type: 'rule',
+        values: [
+          'aria-allowed-attr',
+          'aria-dialog-name',
+          'button-name',
+          'image-alt',
+          'link-name',
+          'nested-interactive',
+        ],
+      },
+    })
+    const isPointer = (element) =>
+      getComputedStyle(element).cursor === 'pointer'
+    return [
+      ...violations.flatMap(({id, nodes}) =>
+        nodes.map(({html}) => `${id}: ${html}`)
+      ),
+      ...[...document.querySelectorAll('body *')]
+        .filter(
+          (element) =>
+            isPointer(element) &&
+            !element.closest('button, a, input, select, label, [tabindex]')
+        )
+        .map(({outerHTML}) => `mouse only: ${outerHTML.slice(0, 200)}`),
+    ]
+  })
+  assert.equal(found.length, 0, `on the ${screen}:\n${found.join('\n')}`)
+}
+
 const steps = {
+  'a practice is done with the keyboard alone': async ({page, visit}) => {
+    const press = (key) => page.keyboard.press(key)
+    const story = (side) => page.getByRole('button', {name: `${side} story`})
+    await visit('validation/practice')
+    await button(page, 'Start the practice').waitFor()
+    await tabTo(page, /^Start the practice$/)
+    await press('Enter')
+    for (let i = 0; i < 6; i += 1) {
+      const side = i % 2 === 0 ? 'Left' : 'Right'
+      // eslint-disable-next-line no-await-in-loop
+      await page.getByText(`${i + 1} out of 6`).waitFor()
+      // eslint-disable-next-line no-await-in-loop
+      await story(side).waitFor()
+      // eslint-disable-next-line no-await-in-loop
+      await press(`Arrow${side}`)
+      // eslint-disable-next-line no-await-in-loop
+      await press('Enter')
+      assert.equal(
+        // eslint-disable-next-line no-await-in-loop
+        await story(side).getAttribute('aria-pressed'),
+        'true'
+      )
+      // eslint-disable-next-line no-await-in-loop
+      if (i === 0) await checkControls(page, 'short session')
+      // eslint-disable-next-line no-await-in-loop
+      await press('PageDown')
+    }
+    // Back and forth: the answer stays.
+    await press('PageUp')
+    await page.getByRole('button', {name: 'Flip 5, Answered'}).waitFor()
+    await page.getByText('5 out of 6').waitFor()
+    await tabTo(page, /^Submit answers$/)
+    await press('Enter')
+    await page.getByText('Welcome to qualification session').waitFor()
+    await checkControls(page, 'welcome dialog')
+    // A key does nothing behind a dialog.
+    await press('PageDown')
+    await tabTo(page, /let’s start/)
+    await press('Enter')
+    for (let i = 0; i < 9; i += 1) {
+      // eslint-disable-next-line no-await-in-loop
+      await page.getByText(`${i + 1} out of 9`).waitFor()
+      // eslint-disable-next-line no-await-in-loop
+      await story('Left').waitFor()
+      // eslint-disable-next-line no-await-in-loop
+      await press('ArrowLeft')
+      // eslint-disable-next-line no-await-in-loop
+      await press('Enter')
+      // eslint-disable-next-line no-await-in-loop
+      await press('PageDown')
+    }
+    await tabTo(page, /^Start checking keywords$/)
+    await press('Enter')
+    await page.getByText('Earn rewards for reporting').waitFor()
+    await checkControls(page, 'examples of bad flips')
+    await tabTo(page, /^Skip$/)
+    await press('Enter')
+    await page
+      .getByText('Earn rewards for reporting')
+      .waitFor({state: 'detached'})
+    await page.getByText('1 out of 9').waitFor()
+    await tabTo(page, /^Approve$/)
+    for (let i = 0; i < 9; i += 1) {
+      // eslint-disable-next-line no-await-in-loop
+      await page.getByText(`${i + 1} out of 9`).waitFor()
+      // The focus stays on the button, from flip to flip.
+      // eslint-disable-next-line no-await-in-loop
+      await tabTo(page, /^Approve$/)
+      // eslint-disable-next-line no-await-in-loop
+      await press('Enter')
+      if (i === 0) {
+        // eslint-disable-next-line no-await-in-loop
+        await checkControls(page, 'keywords check')
+        // eslint-disable-next-line no-await-in-loop
+        await tabTo(page, /^Mark as the best$/)
+        // eslint-disable-next-line no-await-in-loop
+        await press('Enter')
+        // eslint-disable-next-line no-await-in-loop
+        await page
+          .getByRole('button', {name: /^Flip 1, .*Best flip$/})
+          .waitFor()
+      }
+      // eslint-disable-next-line no-await-in-loop
+      await press('PageDown')
+    }
+    await tabTo(page, /^Submit answers$/)
+    await press('Enter')
+    await page.getByRole('dialog').getByText('9 out of 9').waitFor()
+    await tabTo(page, /^Submit answers$/)
+    await press('Enter')
+    await button(page, 'Practice again').waitFor()
+  },
+
   'the validation opens by itself, and the short answers reach the node':
     async ({page, node, visit}) => {
       await visit('wallets')
