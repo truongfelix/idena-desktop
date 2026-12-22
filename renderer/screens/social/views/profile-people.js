@@ -1,13 +1,13 @@
 /* eslint-disable react/prop-types */
 import React from 'react'
 import {useTranslation} from 'react-i18next'
-import {Box, HStack, Stack, Text} from '@chakra-ui/react'
-import {SmallText} from '../../../shared/components/components'
+import {Box, HStack, Stack, Text, VisuallyHidden} from '@chakra-ui/react'
+import {Skeleton, SmallText} from '../../../shared/components/components'
 import {useSocial} from '../provider'
 import {shortAddress} from '../people'
 import {topicOf} from '../contract'
 import {topicChannel} from '../topics'
-import {identityColor, showsAge} from '../format'
+import {showsAge, themedIdentityColor} from '../format'
 import {
   useIdentities,
   useMembers,
@@ -49,25 +49,51 @@ export function PersonRow({
     >
       <PersonAvatar address={address} boxSize={10} rounded="md" />
       <Stack spacing={0} flex={1} minW={0}>
-        <Text fontWeight={500} noOfLines={1}>
+        {/* A button, for the keyboard; the click goes on to the row. */}
+        <Text
+          as="button"
+          type="button"
+          dir="auto"
+          title={address}
+          textAlign="start"
+          alignSelf="flex-start"
+          maxW="full"
+          fontWeight={500}
+          wordBreak="break-all"
+          noOfLines={1}
+        >
           {name || shortAddress(address)}
         </Text>
-        {identity && (
-          <Text
-            fontSize="sm"
-            color={identityColor(status) || 'muted'}
-            noOfLines={1}
-          >
-            {showsAge(status, identity.age)
+        {/* As tall while the identity is being read: the rows under it do not move. */}
+        <Text
+          fontSize="sm"
+          minH="20px"
+          lineHeight="20px"
+          color={themedIdentityColor(status) || 'muted'}
+        >
+          {identity &&
+            (showsAge(status, identity.age)
               ? `${t(status)} · ${t('age {{age}}', {age: identity.age})}`
-              : t(status)}
-            {suffix}
-          </Text>
-        )}
+              : t(status))}
+          {identity && suffix}
+        </Text>
         {note && <SmallText>{note}</SmallText>}
       </Stack>
       {action && <Box onClick={(e) => e.stopPropagation()}>{action}</Box>}
     </HStack>
+  )
+}
+
+/** The places of the rows of a list the node is asked for. */
+export function RowsLoading() {
+  const {t} = useTranslation()
+  return (
+    <Stack spacing={2} role="status">
+      <VisuallyHidden>{t('Asking the node…')}</VisuallyHidden>
+      {[0, 1, 2].map((row) => (
+        <Skeleton key={row} h="70px" rounded="lg" />
+      ))}
+    </Stack>
   )
 }
 
@@ -94,7 +120,7 @@ export function MyMembers({me, onOpen}) {
         })}
       </SmallText>
     )
-  if (members.isLoading) return <SmallText>{t('Asking the node…')}</SmallText>
+  if (members.isLoading) return <RowsLoading />
   if (addresses.length === 0)
     return <SmallText>{t('No vouched member.')}</SmallText>
   return (
@@ -227,7 +253,7 @@ export function TrustsGiven({trusts, isMine, onOpen}) {
         })}
       </SmallText>
     )
-  if (trusts.isLoading) return <SmallText>{t('Asking the node…')}</SmallText>
+  if (trusts.isLoading) return <RowsLoading />
   if (!trusts.data || trusts.data.length === 0)
     return (
       <SmallText>
@@ -288,7 +314,7 @@ export function ProfilePeople({addresses, isLoading, error, empty, onOpen}) {
         })}
       </SmallText>
     )
-  if (isLoading) return <SmallText>{t('Asking the node…')}</SmallText>
+  if (isLoading) return <RowsLoading />
   if (addresses.length === 0) return <SmallText>{empty}</SmallText>
   return (
     <Stack spacing={2}>

@@ -28,7 +28,8 @@ import {displayName} from '../people'
 import {IMAGE_TYPE} from '../posting'
 import {encodePicture, isShowablePicture} from '../image'
 import {Chip} from './chips'
-import {MyVouching, VouchPanel} from './profile-vouch'
+import {Lightbox} from './lightbox'
+import {RichText} from './rich-text'
 
 /** The image of an "ipfs://" picture, as a URL; null while it loads or when no node has it. */
 function usePictureUrl(picture) {
@@ -46,12 +47,31 @@ function usePictureUrl(picture) {
   return url
 }
 
+/** The badges' sizes, steps of the theme's scale: a size outside it is read as pixels. */
+const BADGES = [3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16]
+
+/** The robot's size on a picture of `boxSize`: about half of it. */
+export const badgeSize = (boxSize) =>
+  BADGES.reduce((best, step) =>
+    Math.abs(step - boxSize * 0.45) < Math.abs(best - boxSize * 0.45)
+      ? step
+      : best
+  )
+
 /**
  * A person's picture: the profile's, while it is in good standing, with the robot as a badge (always beside a name:
  * a look-alike picture cannot hide whose address it is); the robot alone otherwise, or while the picture loads.
- * `props` go to the picture (rounded, cursor, onClick).
+ * `props` go to the picture (rounded, cursor, onClick). With `canOpen`, a click on the profile's picture shows it whole.
  */
-export function ProfilePicture({address, profile, boxSize, ...props}) {
+export function ProfilePicture({
+  address,
+  profile,
+  boxSize,
+  canOpen = false,
+  ...props
+}) {
+  const {t} = useTranslation()
+  const [isOpen, setIsOpen] = React.useState(false)
   const shown = profile?.inStanding ? profile.picture : null
   const url = usePictureUrl(shown)
   const rounded = props.rounded || 'lg'
@@ -64,17 +84,35 @@ export function ProfilePicture({address, profile, boxSize, ...props}) {
         rounded={rounded}
       />
     )
+  const picture = (
+    <Image
+      src={url}
+      boxSize={boxSize}
+      rounded={rounded}
+      objectFit="cover"
+      alt=""
+    />
+  )
   // The badge: about half the picture, a quarter of it overlapping the corner.
-  const badge = Math.max(3, Math.round(boxSize * 0.45))
+  const badge = badgeSize(boxSize)
   return (
     <Box position="relative" flexShrink={0} {...props}>
-      <Image
-        src={url}
-        boxSize={boxSize}
-        rounded={rounded}
-        objectFit="cover"
-        alt=""
-      />
+      {canOpen ? (
+        <Box
+          as="button"
+          type="button"
+          display="block"
+          rounded={rounded}
+          cursor="zoom-in"
+          aria-label={t('Open the picture')}
+          _focusVisible={{boxShadow: 'outline'}}
+          onClick={() => setIsOpen(true)}
+        >
+          {picture}
+        </Box>
+      ) : (
+        picture
+      )}
       <Avatar
         address={address}
         boxSize={badge}
@@ -84,7 +122,15 @@ export function ProfilePicture({address, profile, boxSize, ...props}) {
         bg="surface"
         rounded="sm"
         borderWidth={1}
+        pointerEvents="none"
       />
+      {isOpen && (
+        <Lightbox
+          items={[{media: shown, mediaType: IMAGE_TYPE}]}
+          start={0}
+          onClose={() => setIsOpen(false)}
+        />
+      )}
     </Box>
   )
 }
@@ -227,35 +273,24 @@ function TrustGiversDialog({trust, onProfile, onClose}) {
 }
 
 /**
- * The public profile of `address` from the profiles contract: its name and its bio (the account's own profile edits
- * them from its ⚙ menu: ProfileEditDialog), then the vouching. Out of good standing it shows nothing, except to its
- * owner. The name line shows only when the title does not: the name hidden (the title shows it otherwise, B-72).
- * Its Trust is in the profile's header (profile-header.js).
+ * The bio of a `profile`, its addresses links as in the posts. Out of good standing it shows to its owner only, after
+ * the name the title does not show then (B-72).
  */
-export function PublicProfile({address, isMe, profile}) {
+export function ProfileBio({profile, isMe}) {
   const {t} = useTranslation()
-  if (!profilesEnabled) return null
-  const shown = profile?.inStanding || isMe
+  if (!profile || !(profile.inStanding || isMe)) return null
+  const hiddenName = profile.name && !profile.inStanding
+  if (!hiddenName && !profile.bio) return null
   return (
-    <Stack spacing={1} fontSize="md">
-      {/* The title shows the claimed name while it is in good standing. */}
-      {shown && profile?.name && !profile.inStanding && (
-        <Text fontWeight={500}>
-          {`@${profile.name}`}
-          {!profile.inStanding &&
-            ` · ${t('hidden: not validated, nor vouched for', {
-              nsSeparator: '|',
-            })}`}
-        </Text>
+    <Stack spacing={1}>
+      {hiddenName && (
+        <SmallText>
+          {`@${profile.name} · ${t('hidden: not validated, nor vouched for', {
+            nsSeparator: '|',
+          })}`}
+        </SmallText>
       )}
-      {shown && profile?.bio && (
-        <Text whiteSpace="pre-wrap">{profile.bio}</Text>
-      )}
-      {isMe ? (
-        <MyVouching profile={profile} />
-      ) : (
-        <VouchPanel address={address} profile={profile} />
-      )}
+      {profile.bio && <RichText text={profile.bio} fontSize="md" dir="auto" />}
     </Stack>
   )
 }
@@ -338,6 +373,7 @@ export function ProfileEditDialog({profile, onClose}) {
                 maxLength={21}
               />
               <PrimaryButton
+                flexShrink={0}
                 isDisabled={
                   !nameValid || !nameChanged || !sending.canAct || nameWaits
                 }

@@ -94,15 +94,19 @@ export function useProfile(address) {
   return data === query.data ? query : {...query, data}
 }
 
-/** The Trust of `target` (an address or "r/<topic>"): its givers and the counts (readTrust). */
-export function useTrust(target) {
+/** The query of the Trust of `target` (useTrust), for reading several at once. */
+export function trustQuery(target) {
   const key = target ? String(target).toLowerCase() : null
-  return useQuery(
-    ['trust', key],
-    () => readTrust(socialRpc, socialRpcSettled, key),
-    {enabled: profilesEnabled && Boolean(key), staleTime: PROFILE_STALE_MS}
-  )
+  return {
+    queryKey: ['trust', key],
+    queryFn: () => readTrust(socialRpc, socialRpcSettled, key),
+    enabled: profilesEnabled && Boolean(key),
+    staleTime: PROFILE_STALE_MS,
+  }
 }
+
+/** The Trust of `target` (an address or "r/<topic>"): its givers and the counts (readTrust). */
+export const useTrust = (target) => useQuery(trustQuery(target))
 
 /** Reads the profiles and Trust again: after a change of one's own in a block. */
 export function useRefreshProfiles() {

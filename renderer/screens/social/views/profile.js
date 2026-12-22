@@ -1,35 +1,104 @@
 /* eslint-disable react/prop-types */
 import React from 'react'
 import {useTranslation} from 'react-i18next'
-import {HStack, Stack} from '@chakra-ui/react'
+import {Box, Stack, Text} from '@chakra-ui/react'
 import {SmallText} from '../../../shared/components/components'
+import {PrimaryButton} from '../../../shared/components/button'
 import {useSocial} from '../provider'
 import {useSocialIdentity} from '../hooks'
 import {socialProfile} from '../activity'
+import {PostTarget} from '../contract'
 import {ProfileItemCard} from '../components/activity'
-import {Chip} from '../components/chips'
 import {PostRow} from '../components/post'
-import {showsAge} from '../format'
+import {MediaGrid} from '../components/profile-media'
+import {
+  ProfileTabs,
+  tabPanelProps,
+  useIsBehind,
+  useStickyTop,
+  useTabStart,
+} from '../components/profile-tabs'
 import {historyDone} from '../scan'
+import {scrollingParent} from '../scrolling'
 import {PAGE_SIZE, Rows, ShowMore} from './common'
 import {useProfile} from '../profile-hooks'
-import {memberStatus} from '../vouching'
-import {ProfileEditDialog, PublicProfile} from '../components/profile-public'
-import {ProfileHeader, ProfileList} from './profile-header'
+import {ProfileList} from '../profile-lists'
+import {profileNames} from '../profile-page'
+import {ProfileEditDialog} from '../components/profile-public'
+import {MyVouching, VouchPanel} from '../components/profile-vouch'
+import {BAR_HEIGHT, ProfileBar, ProfileHeader} from './profile-header'
 import {ProfileListPage} from './profile-list-page'
 import {useKeptState} from '../kept-state'
 import {BanBanner} from '../components/moderated'
 import {ModeratePanel} from '../components/moderator-actions'
 
 /**
- * The profile of `address`, as the phone app's: its header (profile-header.js: the people as counts, the likes and
- * tips), its public
- * profile, then its content in tabs (Posts, Replies, Comments, Likes, Tips, Media). With `list` (ProfileList), the
- * page of that list instead; `openList(list)` opens one.
+ * The profile of `address`: its header (profile-header.js), then its content in tabs (Posts, Replies, Comments, Likes,
+ * Tips, Media), which stay in view with its name while the page scrolls. With `list` (ProfileList), the page of that
+ * list instead; `openList(list)` opens one. Each profile is a page of its own (`key`): nothing of one stays on the way
+ * to another.
  */
-export function ProfileView({
+export function ProfileView({address, list = null, openProfile, ...props}) {
+  if (Object.values(ProfileList).includes(list))
+    return (
+      <ProfileListPage
+        key={address}
+        address={address}
+        list={list}
+        openProfile={openProfile}
+      />
+    )
+  return (
+    <ProfilePage
+      key={address}
+      address={address}
+      openProfile={openProfile}
+      {...props}
+    />
+  )
+}
+
+/** What an empty tab says; on one's own profile, how to fill it. `isWhole`: every post was read, so it is so. */
+function EmptyTab({tab, isMe, isWhole}) {
+  const {t} = useTranslation()
+  const {sending} = useSocial()
+  const mine = {
+    posts: t('Your posts show here. Everyone on Idena Social can read them.'),
+    replies: t('Your replies to posts show here.'),
+    comments: t('Your comments on replies show here.'),
+    likes: t('The posts you like show here.'),
+    tips: t('The posts you tip show here.'),
+    media: t('Your posts with a picture, a video or a sound show here.'),
+  }
+  const theirs = {
+    posts: t('No posts yet.'),
+    replies: t('No replies yet.'),
+    comments: t('No comments yet.'),
+    likes: t('No likes given yet.'),
+    tips: t('No tips given yet.'),
+    media: t('No pictures, videos or sounds yet.'),
+  }
+  let text = isWhole ? theirs[tab] : t('Nothing here yet.')
+  if (isMe) text = mine[tab]
+  return (
+    <Stack spacing={4} align="center" textAlign="center" py={10} px={4}>
+      <Text fontSize="md" color="muted">
+        {text}
+      </Text>
+      {isMe && ['posts', 'media'].includes(tab) && (
+        <PrimaryButton
+          isDisabled={!sending.canAct}
+          onClick={() => sending.startDraft(PostTarget.newPost())}
+        >
+          {t('New post')}
+        </PrimaryButton>
+      )}
+    </Stack>
+  )
+}
+
+function ProfilePage({
   address,
-  list = null,
   openList,
   now,
   openThread,
@@ -40,16 +109,11 @@ export function ProfileView({
 }) {
   const {t} = useTranslation()
   // The feed as shown: a blocked account's profile lists nothing.
-  const {shownFeed: feed, me, people, cache} = useSocial()
-  const {
-    data: identity,
-    isError,
-    isLoading: identityLoading,
-    error: identityError,
-  } = useSocialIdentity(address)
+  const {shownFeed: feed, me, people, profiles, cache} = useSocial()
+  const identityQuery = useSocialIdentity(address)
   const isMe = address === me
   const [editing, setEditing] = React.useState(false)
-  const profile = React.useMemo(
+  const content = React.useMemo(
     () => socialProfile(feed, address),
     [address, feed]
   )
@@ -59,38 +123,25 @@ export function ProfileView({
     `profile.shown:${address}:${tab}`,
     PAGE_SIZE
   )
-  const {data: publicProfile} = useProfile(address)
+  const {data: readProfile, isLoading: isProfileLoading} = useProfile(address)
+  // What the feed read of it meanwhile: the name and the picture are there at once.
+  const profile = readProfile ?? profiles?.[address]
+  const isReading = !profile && isProfileLoading
 
-  if (Object.values(ProfileList).includes(list))
-    return (
-      <ProfileListPage
-        address={address}
-        list={list}
-        isMe={isMe}
-        identity={identity}
-        identityLoading={identityLoading}
-        identityError={identityError}
-        openProfile={openProfile}
-      />
-    )
+  const rootRef = React.useRef()
+  const rowRef = React.useRef()
+  const barRef = React.useRef()
+  const stickyTop = useStickyTop(rootRef)
+  const isHeaderGone = useIsBehind(rowRef, barRef, BAR_HEIGHT)
+  const {tabsRef, panelRef, minH, goToStart} = useTabStart()
 
-  // The claimed name first, while its holder is in good standing, the private name given here as a note under it
-  // (B-72); the private name alone when none is shown. One's own profile has no private name.
-  const claimed =
-    publicProfile?.inStanding && publicProfile.name
-      ? `@${publicProfile.name}`
-      : null
-  const privateName = (!isMe && people[address]?.name) || null
-  const name = claimed || privateName
-  const nameNote =
-    claimed &&
-    privateName &&
-    privateName.toLowerCase() !== publicProfile.name.toLowerCase()
-      ? privateName
-      : null
+  // One's own profile has no private name.
+  const {name, note} = profileNames(
+    profile,
+    (!isMe && people[address]?.name) || null
+  )
   const isBlocked = !isMe && people[address]?.blocked === true
-  // An account without an identity acts through its voucher while that one is validated.
-  const status = memberStatus(identity?.state, publicProfile)
+  const isWhole = Boolean(cache) && historyDone(cache) && !profile?.banned
   const tabs = [
     ['posts', t('Posts')],
     ['replies', t('Replies')],
@@ -98,109 +149,147 @@ export function ProfileView({
     ['likes', t('Likes')],
     ['tips', t('Tips')],
     ['media', t('Media')],
-  ]
-  const items = profile[tab]
+  ].map(([value, label]) => ({value, label, count: content[value].length}))
+  const items = content[tab]
+  const page = items.slice(0, shown)
+  const openItem = (item) => openThread(item.threadId, item.node.id)
 
-  let statusLine = t('Identity: asking the node…', {nsSeparator: '|'})
-  if (isError)
-    statusLine = t('Identity: the node did not answer.', {nsSeparator: '|'})
-  else if (identity)
-    statusLine = [
-      t(status),
-      showsAge(status, identity.age) && t('age {{age}}', {age: identity.age}),
-      Number(identity.stake) > 0 &&
-        t('stake {{stake}} iDNA', {
-          stake: Math.floor(Number(identity.stake)).toLocaleString(),
-        }),
-    ]
-      .filter(Boolean)
-      .join(' · ')
+  let list
+  if (tab === 'media') list = <MediaGrid items={page} onOpen={openItem} />
+  else if (tab === 'posts')
+    list = (
+      <Rows>
+        {page.map((item) => (
+          <PostRow
+            key={item.node.id}
+            node={item.node}
+            now={now}
+            onOpen={() => openItem(item)}
+            onProfile={openProfile}
+          />
+        ))}
+      </Rows>
+    )
+  else
+    list = (
+      <Rows>
+        {page.map((item) => (
+          <ProfileItemCard
+            key={`${item.node.id}-${item.like?.hash || item.tip?.hash || ''}`}
+            item={item}
+            tab={tab}
+            now={now}
+            onOpen={() => openItem(item)}
+            onProfile={openProfile}
+          />
+        ))}
+      </Rows>
+    )
 
   return (
-    <Stack spacing={3} w="full">
-      <ProfileHeader
+    <Box ref={rootRef} w="full">
+      <ProfileBar
         address={address}
         name={name}
-        nameNote={nameNote}
-        statusLine={statusLine}
-        identity={identity}
-        identityLoading={identityLoading}
-        publicProfile={publicProfile}
-        isMe={isMe}
-        isBlocked={isBlocked}
-        activity={{
-          likesReceived: profile.likesReceived,
-          likesGiven: profile.likes.length,
-          tipsReceived: profile.tipsReceived,
-          tipsGiven: profile.tipsGiven,
-        }}
-        openList={openList}
-        onRename={onRename}
-        openChat={openChat}
-        openSettings={openSettings}
-        onEdit={() => setEditing(true)}
+        profile={profile}
+        canFollow={!isMe && !isBlocked}
+        isShown={isHeaderGone}
+        top={stickyTop}
+        onTop={() =>
+          scrollingParent(rootRef.current)?.scrollTo({
+            top: 0,
+            behavior: 'smooth',
+          })
+        }
+        barRef={barRef}
       />
-      {publicProfile?.banned && (
-        <BanBanner ban={publicProfile.banned} onProfile={openProfile} />
-      )}
-      {!isMe && <ModeratePanel address={address} />}
-      <PublicProfile address={address} isMe={isMe} profile={publicProfile} />
-      {editing && (
+      <Stack spacing={3} pb={2}>
+        <ProfileHeader
+          address={address}
+          name={name}
+          nameNote={note}
+          profile={profile}
+          isReading={isReading}
+          identityQuery={identityQuery}
+          isMe={isMe}
+          isBlocked={isBlocked}
+          activity={
+            isBlocked
+              ? null
+              : {
+                  likesReceived: content.likesReceived,
+                  likesGiven: content.likes.length,
+                  tipsReceived: content.tipsReceived,
+                  tipsGiven: content.tipsGiven,
+                }
+          }
+          openList={openList}
+          openProfile={openProfile}
+          onRename={onRename}
+          openChat={openChat}
+          openSettings={openSettings}
+          onEdit={() => setEditing(true)}
+          rowRef={rowRef}
+        />
+        {isMe ? (
+          <MyVouching profile={readProfile} />
+        ) : (
+          <VouchPanel address={address} profile={readProfile} />
+        )}
+        {profile?.banned && (
+          <BanBanner ban={profile.banned} onProfile={openProfile} />
+        )}
+        {!isMe && <ModeratePanel address={address} />}
+      </Stack>
+      {/* Once it is read: a dialog opened before would save an empty bio over the one there is. */}
+      {editing && readProfile && (
         <ProfileEditDialog
-          profile={publicProfile}
+          profile={readProfile}
           onClose={() => setEditing(false)}
         />
       )}
-      {cache && !historyDone(cache) && (
-        <SmallText>
-          {t(
-            'From the blocks read so far. Older posts appear as the history scan goes on.'
-          )}
-        </SmallText>
-      )}
-      <HStack spacing={2} flexWrap="wrap">
-        {tabs.map(([value, label]) => (
-          <Chip
-            key={value}
-            isSelected={tab === value}
-            onClick={() => setTab(value)}
+      {!isBlocked && (
+        <>
+          <ProfileTabs
+            ref={tabsRef}
+            tabs={tabs}
+            value={tab}
+            onChange={(next) => {
+              goToStart()
+              setTab(next)
+            }}
+            label={t('Profile')}
+            position="sticky"
+            top={`${stickyTop + BAR_HEIGHT}px`}
+            zIndex={1}
+          />
+          <Stack
+            ref={panelRef}
+            spacing={3}
+            pt={3}
+            minH={minH}
+            {...tabPanelProps(tab)}
           >
-            {`${label} ${profile[value].length}`}
-          </Chip>
-        ))}
-      </HStack>
-      {items.length === 0 && <SmallText>{t('Nothing here yet.')}</SmallText>}
-      {tab === 'posts' ? (
-        <Rows>
-          {items.slice(0, shown).map((item) => (
-            <PostRow
-              key={item.node.id}
-              node={item.node}
-              now={now}
-              onOpen={() => openThread(item.threadId, item.node.id)}
-              onProfile={openProfile}
+            {cache && !historyDone(cache) && (
+              <SmallText>
+                {t(
+                  'From the blocks read so far. Older posts appear as the history scan goes on.'
+                )}
+              </SmallText>
+            )}
+            {items.length === 0 ? (
+              <EmptyTab tab={tab} isMe={isMe} isWhole={isWhole} />
+            ) : (
+              list
+            )}
+            <ShowMore
+              shown={shown}
+              total={items.length}
+              onMore={() => setShown(shown + PAGE_SIZE)}
             />
-          ))}
-        </Rows>
-      ) : (
-        <Rows>
-          {items.slice(0, shown).map((item) => (
-            <ProfileItemCard
-              key={`${item.node.id}-${item.like?.hash || item.tip?.hash || ''}`}
-              item={item}
-              tab={tab}
-              now={now}
-              onOpen={() => openThread(item.threadId, item.node.id)}
-              onProfile={openProfile}
-            />
-          ))}
-        </Rows>
+          </Stack>
+        </>
       )}
-      <ShowMore
-        shown={shown}
-        total={items.length}
-        onMore={() => setShown(shown + PAGE_SIZE)}
-      />
-    </Stack>
+    </Box>
   )
 }

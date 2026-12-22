@@ -30,6 +30,11 @@ import {Notifications} from '../screens/social/views/inbox'
 import {ProfileView} from '../screens/social/views/profile'
 import {WaitingLine} from '../screens/social/components/waiting-line'
 import {BackToTop} from '../screens/social/components/back-to-top'
+import {
+  DISCOVER_PAGE_PX,
+  DiscoverColumn,
+  useRoomForDiscover,
+} from '../screens/social/components/discover'
 import {TopicView} from '../screens/social/views/topic'
 import {SettingsTab, SocialSettingsView} from '../screens/social/views/settings'
 import {ModerationTab, ModerationView} from '../screens/social/views/moderation'
@@ -176,6 +181,12 @@ export default function SocialPage() {
     profileAddress !== null ||
     topic !== null ||
     view === View.Settings
+
+  // The column beside the Feed itself. Every view has the page padding that makes room for it: the tabs stay where they
+  // are on the way from one to another.
+  const hasRoom = useRoomForDiscover()
+  const showsDiscover =
+    hasRoom && !onPage && view === View.Feed && !sending.draft
 
   // The editor is a step of the history (editor-history.js): the way back closes it as Cancel does, and Cancel or a
   // sent post step back to the thread or page it was opened from. A draft left open on another page closes too.
@@ -416,113 +427,124 @@ export default function SocialPage() {
     <Layout>
       <OpenTopicContext.Provider value={openTopic}>
         <MentionContext.Provider value={mentions}>
-          <Page>
-            <Stack spacing={4} w="full" maxW="3xl" sx={SOCIAL_FONT_SIZES}>
-              <Flex align="center" justify="space-between">
-                <PageTitle mb={0}>{t('Social')}</PageTitle>
-                <HStack
-                  as="button"
-                  spacing={2}
-                  onClick={() => setIsInfoOpen(true)}
-                  title={t('Details')}
-                >
-                  <StatusDot health={state.health} size={3} />
-                  {node?.peers > 0 && (
-                    <Text fontWeight={500} color="muted">
-                      {node.peers}
-                    </Text>
-                  )}
-                  <InfoIcon color="muted" />
-                </HStack>
-              </Flex>
-              <WaitingLine />
-              {missingMethod && (
-                <Text fontSize="sm" color="red.500">
-                  {t(
-                    'This node cannot read Idena Social. It needs a node version with the bcn_contractCalls method, as the one built into this app.'
-                  )}
-                </Text>
+          <Page {...(hasRoom ? {px: DISCOVER_PAGE_PX} : {})}>
+            <Flex w="full" align="flex-start" sx={SOCIAL_FONT_SIZES}>
+              <Stack spacing={4} flex={1} minW={0} maxW="3xl">
+                <Flex align="center" justify="space-between">
+                  <PageTitle mb={0}>{t('Social')}</PageTitle>
+                  <HStack
+                    as="button"
+                    spacing={2}
+                    onClick={() => setIsInfoOpen(true)}
+                    title={t('Details')}
+                  >
+                    <StatusDot health={state.health} size={3} />
+                    {node?.peers > 0 && (
+                      <Text fontWeight={500} color="muted">
+                        {node.peers}
+                      </Text>
+                    )}
+                    <InfoIcon color="muted" />
+                  </HStack>
+                </Flex>
+                <WaitingLine />
+                {missingMethod && (
+                  <Text fontSize="sm" color="red.500">
+                    {t(
+                      'This node cannot read Idena Social. It needs a node version with the bcn_contractCalls method, as the one built into this app.'
+                    )}
+                  </Text>
+                )}
+                {error && !missingMethod && (
+                  <Box role="status">
+                    <SmallText>
+                      {error.timeout
+                        ? t('The node took too long to answer. Trying again.')
+                        : t('The last read failed. Trying again.')}
+                    </SmallText>
+                    {!error.timeout && <ErrorDetails error={error} />}
+                  </Box>
+                )}
+                {/* Pinned at the top while the page scrolls, over the scrolling area's 24 px top padding too (B-175). */}
+                {!sending.draft && (
+                  <Box
+                    ref={headerRef}
+                    position="sticky"
+                    top={-6}
+                    zIndex={2}
+                    bg="surface"
+                    py={2}
+                  >
+                    {onPage ? (
+                      <HStack spacing={4} minH={8}>
+                        <Button
+                          variant="link"
+                          leftIcon={<BackIcon />}
+                          flexShrink={0}
+                          onClick={() => router.back()}
+                        >
+                          {t('Back')}
+                        </Button>
+                        {chatKey !== null && query.list === undefined && (
+                          <ChatTitle
+                            chatKey={chatKey}
+                            openProfile={openProfile}
+                          />
+                        )}
+                      </HStack>
+                    ) : (
+                      <HStack spacing={1} flexWrap="wrap" rowGap={2}>
+                        <TabButton
+                          isActive={view === View.Feed}
+                          onClick={() => go({view: View.Feed})}
+                        >
+                          {t('Feed')}
+                        </TabButton>
+                        <TabButton
+                          isActive={view === View.Messages}
+                          badge={unreadConversations}
+                          onClick={() => go({view: View.Messages})}
+                        >
+                          {t('Messages')}
+                        </TabButton>
+                        <TabButton
+                          isActive={view === View.Notifications}
+                          badge={unread.length + offersTo.length}
+                          onClick={() => go({view: View.Notifications})}
+                        >
+                          {t('Notifications')}
+                        </TabButton>
+                        <TabButton
+                          isActive={view === View.Profile}
+                          onClick={() => go({view: View.Profile})}
+                        >
+                          {t('Profile')}
+                        </TabButton>
+                        <Box flex={1} />
+                        <PrimaryButton
+                          isDisabled={!sending.canAct}
+                          onClick={() =>
+                            sending.startDraft(PostTarget.newPost())
+                          }
+                        >
+                          {t('Post')}
+                        </PrimaryButton>
+                      </HStack>
+                    )}
+                    {/* Pinned too: in a long thread or conversation the answer to an action is not out of view. */}
+                    {status && <Box pt={2}>{status}</Box>}
+                  </Box>
+                )}
+                {content}
+              </Stack>
+              {showsDiscover && (
+                <DiscoverColumn
+                  now={now}
+                  openThread={openThread}
+                  openProfile={openProfile}
+                />
               )}
-              {error && !missingMethod && (
-                <Box role="status">
-                  <SmallText>
-                    {error.timeout
-                      ? t('The node took too long to answer. Trying again.')
-                      : t('The last read failed. Trying again.')}
-                  </SmallText>
-                  {!error.timeout && <ErrorDetails error={error} />}
-                </Box>
-              )}
-              {/* Pinned at the top while the page scrolls, over the scrolling area's 24 px top padding too (B-175). */}
-              {!sending.draft && (
-                <Box
-                  ref={headerRef}
-                  position="sticky"
-                  top={-6}
-                  zIndex={2}
-                  bg="surface"
-                  py={2}
-                >
-                  {onPage ? (
-                    <HStack spacing={4} minH={8}>
-                      <Button
-                        variant="link"
-                        leftIcon={<BackIcon />}
-                        flexShrink={0}
-                        onClick={() => router.back()}
-                      >
-                        {t('Back')}
-                      </Button>
-                      {chatKey !== null && query.list === undefined && (
-                        <ChatTitle
-                          chatKey={chatKey}
-                          openProfile={openProfile}
-                        />
-                      )}
-                    </HStack>
-                  ) : (
-                    <HStack spacing={1} flexWrap="wrap" rowGap={2}>
-                      <TabButton
-                        isActive={view === View.Feed}
-                        onClick={() => go({view: View.Feed})}
-                      >
-                        {t('Feed')}
-                      </TabButton>
-                      <TabButton
-                        isActive={view === View.Messages}
-                        badge={unreadConversations}
-                        onClick={() => go({view: View.Messages})}
-                      >
-                        {t('Messages')}
-                      </TabButton>
-                      <TabButton
-                        isActive={view === View.Notifications}
-                        badge={unread.length + offersTo.length}
-                        onClick={() => go({view: View.Notifications})}
-                      >
-                        {t('Notifications')}
-                      </TabButton>
-                      <TabButton
-                        isActive={view === View.Profile}
-                        onClick={() => go({view: View.Profile})}
-                      >
-                        {t('Profile')}
-                      </TabButton>
-                      <Box flex={1} />
-                      <PrimaryButton
-                        isDisabled={!sending.canAct}
-                        onClick={() => sending.startDraft(PostTarget.newPost())}
-                      >
-                        {t('Post')}
-                      </PrimaryButton>
-                    </HStack>
-                  )}
-                  {/* Pinned too: in a long thread or conversation the answer to an action is not out of view. */}
-                  {status && <Box pt={2}>{status}</Box>}
-                </Box>
-              )}
-              {content}
-            </Stack>
+            </Flex>
             {!sending.draft && postId === null && chatKey === null && (
               <BackToTop areaOf={scrollArea} />
             )}

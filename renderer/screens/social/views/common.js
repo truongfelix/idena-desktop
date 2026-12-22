@@ -2,6 +2,7 @@
 import React from 'react'
 import {useTranslation} from 'react-i18next'
 import {
+  Box,
   Button,
   Divider,
   HStack,
@@ -28,6 +29,9 @@ import {
 import {PersonName} from '../components/identity'
 import {useSocial} from '../provider'
 import {PersonAvatar} from '../components/profile-public'
+import {lastHistoryMove} from '../../../shared/utils/page-history'
+import {keep, useKeptState} from '../kept-state'
+import {watchNearEnd} from '../near-end'
 
 export const PAGE_SIZE = 30
 
@@ -65,6 +69,44 @@ export function ShowMore({shown, total, onMore}) {
     <Button variant="link" alignSelf="flex-start" onClick={onMore}>
       {t('Show more ({{count}} left)', {count: total - shown})}
     </Button>
+  )
+}
+
+/**
+ * How many posts of a list that goes on as one scrolls are shown, kept at `key`: the way back finds them all again,
+ * a list opened anew starts at its first page (as the page's scroll does).
+ */
+export function useShownCount(key) {
+  const openedRef = React.useRef(null)
+  if (openedRef.current !== key) {
+    openedRef.current = key
+    if (lastHistoryMove() === 'push') keep(key, PAGE_SIZE)
+  }
+  return useKeptState(key, PAGE_SIZE)
+}
+
+/**
+ * ShowMore that asks for the next page by itself as the reader nears the end of the list (near-end.js). The button
+ * stays for the keyboard, and where nothing can watch the scroll.
+ */
+export function MoreOnScroll({shown, total, onMore}) {
+  const ref = React.useRef()
+  const onMoreRef = React.useRef(onMore)
+  onMoreRef.current = onMore
+  const hasMore = shown < total
+  // Watched again after each page: a page too short to fill the screen asks for the next one.
+  React.useEffect(
+    () =>
+      hasMore
+        ? watchNearEnd(ref.current, () => onMoreRef.current())
+        : undefined,
+    [hasMore, shown]
+  )
+  if (!hasMore) return null
+  return (
+    <Box ref={ref}>
+      <ShowMore shown={shown} total={total} onMore={onMore} />
+    </Box>
   )
 }
 
