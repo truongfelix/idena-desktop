@@ -158,9 +158,11 @@ describe('npm audit with dated exceptions', () => {
       'tar GHSA-343g-5v7x-x325',
       'plist GHSA-rwwr-mcmf-whxp',
     ])
+    const majors = {glob: 7, tar: 7, plist: 3}
     expect(
       exceptions.every(
-        ({major, expires}) => major === 7 && expires === '2027-03-15'
+        ({package: name, major, expires}) =>
+          major === majors[name] && expires === '2027-03-15'
       )
     ).toBe(true)
   })
