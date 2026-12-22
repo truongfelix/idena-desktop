@@ -21,7 +21,6 @@ import {
   Image,
   InputRightElement,
   InputGroup,
-  Center,
   Text,
   FormErrorMessage,
   FormErrorIcon,
@@ -33,6 +32,9 @@ import {rem} from '../../shared/theme'
 import {FormLabel, HDivider, Skeleton} from '../../shared/components/components'
 import {omit, pick} from '../../shared/utils/utils'
 import {adFallbackSrc, calculateTargetParamWeight} from './utils'
+import {EmptyState} from '../../shared/components/states'
+import {PrimaryButton} from '../../shared/components/button'
+import {AdsIcon} from '../../shared/components/icons'
 import {useClosePage} from '../../shared/utils/page-history'
 
 export function AdStatLabel(props) {
@@ -65,22 +67,17 @@ export function EmptyAdList({children}) {
   const {t} = useTranslation()
 
   return (
-    <Center color="muted" flex={1} w="full">
-      <Stack spacing="4" align="center">
-        <Text>{children}</Text>
-        <NextLink href="/adn/new">
-          <Button
-            variant="outline"
-            borderColor="gray.100"
-            _hover={{
-              bg: 'gray.300',
-            }}
-          >
-            {t('Create a new ad')}
-          </Button>
-        </NextLink>
-      </Stack>
-    </Center>
+    <EmptyState
+      icon={AdsIcon}
+      title={children}
+      description={t(
+        'An ad shows in the app of the people you choose, by language, age and stake, once the oracles approve it.'
+      )}
+    >
+      <NextLink href="/adn/new">
+        <PrimaryButton>{t('Create a new ad')}</PrimaryButton>
+      </NextLink>
+    </EmptyState>
   )
 }
 
@@ -243,6 +240,7 @@ export function AdImage({
         {isFallbackSrc || (
           <Box position="relative" filter="blur(20px)">
             <Image
+              alt=""
               src={src}
               ignoreFallback
               objectFit="cover"
@@ -258,6 +256,7 @@ export function AdImage({
           </Box>
         )}
         <Image
+          alt=""
           src={src}
           ignoreFallback
           objectFit={objectFit}

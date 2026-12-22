@@ -71,6 +71,8 @@ function createNode({me, accounts, contract, head}) {
   }
 
   const methods = {
+    bcn_burntCoins: () => [],
+    bcn_transactions: () => ({transactions: [], token: null}),
     bcn_syncing: () => ({
       syncing: false,
       currentBlock: state.head,

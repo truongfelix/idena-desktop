@@ -8,7 +8,7 @@ import {
   Image,
   useDisclosure,
   useTheme,
-  PopoverTrigger,
+  PopoverAnchor,
   Text,
   Stack,
   HStack,
@@ -16,6 +16,7 @@ import {
 } from '@chakra-ui/react'
 import {useTranslation} from 'react-i18next'
 import dayjs from 'dayjs'
+import NextLink from 'next/link'
 import {
   FlipCardTitle,
   FlipCardSubtitle,
@@ -52,6 +53,8 @@ import {useIdentityState} from '../../shared/providers/identity-context'
 import {loadPersistentState} from '../../shared/utils/persist'
 import {useChainState} from '../../shared/providers/chain-context'
 import Layout from '../../shared/components/layout'
+import {EmptyState} from '../../shared/components/states'
+import {PrimaryButton} from '../../shared/components/button'
 import {useOnboarding} from '../../shared/providers/onboarding-context'
 import {
   OnboardingPopover,
@@ -63,6 +66,7 @@ import {eitherState} from '../../shared/utils/utils'
 import {useFailToast} from '../../shared/hooks/use-toast'
 import {
   DeleteIcon,
+  GalleryIcon,
   InfoIcon,
   InfoSolidIcon,
   PenaltyIcon,
@@ -155,6 +159,21 @@ export default function FlipListPage() {
   const remainingOptionalFlips =
     availableFlipsNumber - Math.max(requiredFlipsNumber, madeFlipsNumber)
 
+  // The flips are not read yet before `ready`.
+  const shownFlips = flips ? filterFlips() : []
+
+  // What the Active tab shows beside the flips made: the ones missing here and the places of the ones to make.
+  const hasActivePlaces =
+    current.matches('ready.dirty.active') &&
+    (missingFlips.length > 0 ||
+      remainingRequiredFlips > 0 ||
+      remainingOptionalFlips > 0)
+
+  const isFilterEmpty =
+    current.matches('ready.dirty') &&
+    shownFlips.length === 0 &&
+    !hasActivePlaces
+
   const [currentOnboarding, {dismissCurrentTask}] = useOnboarding()
 
   const eitherOnboardingState = (...states) =>
@@ -194,7 +213,7 @@ export default function FlipListPage() {
                 onboardingShowingStep(OnboardingStep.CreateFlips)
               )}
             >
-              <PopoverTrigger>
+              <PopoverAnchor>
                 <Box>
                   <IconLink
                     href="/flips/new"
@@ -206,7 +225,7 @@ export default function FlipListPage() {
                     {t('New flip')}
                   </IconLink>
                 </Box>
-              </PopoverTrigger>
+              </PopoverAnchor>
               <OnboardingPopoverContent
                 title={t('Create required flips')}
                 onDismiss={dismissCurrentTask}
@@ -232,7 +251,9 @@ export default function FlipListPage() {
           </Box>
         </Flex>
 
-        {current.matches('ready.dirty.active') &&
+        {(current.matches('ready.dirty.active') ||
+          (current.matches('ready.pristine') &&
+            filter === FlipFilterType.Active)) &&
           canSubmitFlips &&
           (remainingRequiredFlips > 0 || remainingOptionalFlips > 0) && (
             <Box alignSelf="stretch" mb={8}>
@@ -277,20 +298,13 @@ export default function FlipListPage() {
           </Box>
         )}
 
-        {current.matches('ready.pristine') && (
-          <Flex
-            flex={1}
-            alignItems="center"
-            justifyContent="center"
-            alignSelf="stretch"
-          >
-            <Image src="/static/flips-cant-icn.svg" />
-          </Flex>
+        {(current.matches('ready.pristine') || isFilterEmpty) && (
+          <EmptyFlipList filter={filter} canSubmitFlips={canSubmitFlips} />
         )}
 
-        {current.matches('ready.dirty') && (
+        {current.matches('ready.dirty') && !isFilterEmpty && (
           <FlipCardList>
-            {filterFlips().map((flip) => (
+            {shownFlips.map((flip) => (
               <FlipCard
                 key={flip.id}
                 flipService={flip.ref}
@@ -333,7 +347,7 @@ export default function FlipListPage() {
                           </FlipOverlayStatus>
                         </FlipOverlay>
                       )}
-                      <Image src="/static/flips-cant-icn.svg" />
+                      <Image src="/static/flips-cant-icn.svg" alt="" />
                     </EmptyFlipBox>
                     <Flex
                       justifyContent="space-between"
@@ -410,5 +424,36 @@ export default function FlipListPage() {
         {global.isDev && <FloatDebug>{current.value}</FloatDebug>}
       </Page>
     </Layout>
+  )
+}
+
+/** A tab of My Flips with no flip in it: what the tab is for, and the way to make a flip. */
+function EmptyFlipList({filter, canSubmitFlips}) {
+  const {t} = useTranslation()
+
+  const [title, description] = {
+    [FlipFilterType.Draft]: [
+      t('No drafts'),
+      t('A flip you started and did not submit is kept here.'),
+    ],
+    [FlipFilterType.Archived]: [
+      t('No archived flips'),
+      t('The flips of the past epochs and the ones you deleted are kept here.'),
+    ],
+  }[filter] ?? [
+    t('No flips yet'),
+    t(
+      'A flip is a short story told with 4 pictures. People solve it during the validation, and a good flip earns you a reward.'
+    ),
+  ]
+
+  return (
+    <EmptyState icon={GalleryIcon} title={title} description={description}>
+      {canSubmitFlips && filter !== FlipFilterType.Archived && (
+        <NextLink href="/flips/new">
+          <PrimaryButton>{t('New flip')}</PrimaryButton>
+        </NextLink>
+      )}
+    </EmptyState>
   )
 }

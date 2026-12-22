@@ -979,7 +979,7 @@ export function ProfileTagList() {
               <PopoverBody bg="graphite.500" borderRadius="sm" p="2" pt="1">
                 <Stack>
                   <Stack spacing="0.5">
-                    <Text color="muted" lineHeight="shorter">
+                    <Text color="mutedOnDark" lineHeight="shorter">
                       {t('Total score')}
                     </Text>
                     <Text color="white" lineHeight="4">
@@ -993,7 +993,7 @@ export function ProfileTagList() {
                     </Text>
                   </Stack>
                   <Stack spacing="0.5">
-                    <Text color="muted" lineHeight="shorter">
+                    <Text color="mutedOnDark" lineHeight="shorter">
                       {t('Epoch #{{epoch}}', {epoch: epoch?.epoch})}
                     </Text>
                     <TextLink

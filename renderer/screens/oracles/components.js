@@ -267,6 +267,7 @@ export function VotingOptionInput({
   onRemoveOption,
   ...props
 }) {
+  const {t} = useTranslation()
   return (
     <>
       <Flex align="center" justify="space-between">
@@ -289,6 +290,7 @@ export function VotingOptionInput({
           />
         </Stack>
         <IconButton
+          aria-label={t('Remove')}
           icon={<CrossSmallIcon />}
           isDisabled={isDisabled}
           bg="unset"

@@ -46,6 +46,12 @@ export function DevNoteBannerContent({onOpen}) {
 
   return (
     <Stack
+      as="button"
+      type="button"
+      textAlign="start"
+      rounded="md"
+      _focus={{outline: 0}}
+      _focusVisible={{boxShadow: 'outline'}}
       isInline
       spacing={2}
       align="center"

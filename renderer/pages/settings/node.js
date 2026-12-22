@@ -151,6 +151,8 @@ function NodeSettings() {
           <Stack isInline spacing={4} align="center">
             <Box>
               <Switch
+                id="run-internal-node"
+                aria-describedby="run-internal-node-hint"
                 isChecked={settings.runInternalNode}
                 onChange={() => {
                   toggleRunInternalNode(!settings.runInternalNode)
@@ -158,8 +160,10 @@ function NodeSettings() {
               />
             </Box>
             <Box>
-              <Text fontWeight={500}>{t('Run built-in node')}</Text>
-              <Text color="muted">
+              <Text as="label" htmlFor="run-internal-node" fontWeight={500}>
+                {t('Run built-in node')}
+              </Text>
+              <Text id="run-internal-node-hint" color="muted">
                 {t('Use built-in node to have automatic updates')}
               </Text>
             </Box>
@@ -176,6 +180,8 @@ function NodeSettings() {
           <Stack isInline spacing={3} align="center">
             <Box>
               <Switch
+                id="auto-activate-mining"
+                aria-describedby="auto-activate-mining-hint"
                 isChecked={settings.autoActivateMining}
                 isDisabled={!settings.runInternalNode}
                 onChange={() => {
@@ -185,10 +191,10 @@ function NodeSettings() {
               />
             </Box>
             <Box>
-              <Text fontWeight={500}>
+              <Text as="label" htmlFor="auto-activate-mining" fontWeight={500}>
                 {t('Activate mining status automatically')}
               </Text>
-              <Text color="muted">
+              <Text id="auto-activate-mining-hint" color="muted">
                 {t(
                   'If your identity status is validated the mining will be activated automatically once the node is synchronized'
                 )}
@@ -207,6 +213,8 @@ function NodeSettings() {
           <Stack isInline spacing={3} align="center">
             <Box>
               <Switch
+                id="use-external-node"
+                aria-describedby="use-external-node-hint"
                 isChecked={settings.useExternalNode}
                 onChange={() => {
                   toggleUseExternalNode(!settings.useExternalNode)
@@ -214,8 +222,10 @@ function NodeSettings() {
               />
             </Box>
             <Box>
-              <Text fontWeight={500}>{t('Connect to remote node')}</Text>
-              <Text color="muted">
+              <Text as="label" htmlFor="use-external-node" fontWeight={500}>
+                {t('Connect to remote node')}
+              </Text>
+              <Text id="use-external-node-hint" color="muted">
                 {t(
                   'Specify the Node address if you want to connect to remote node'
                 )}
@@ -261,6 +271,9 @@ function NodeSettings() {
                   />
                   <InputRightElement w="6" h="6" m="1">
                     <IconButton
+                      aria-label={
+                        revealApiKey ? t('Hide the key') : t('Show the key')
+                      }
                       size="xs"
                       icon={revealApiKey ? <EyeOffIcon /> : <EyeIcon />}
                       bg={revealApiKey ? 'gray.300' : 'surface'}

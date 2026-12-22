@@ -1,7 +1,6 @@
 import React from 'react'
 import NextLink from 'next/link'
 import {
-  Box,
   Button,
   HStack,
   Stack,
@@ -25,7 +24,6 @@ import {votingListMachine} from '../../screens/oracles/machines'
 import {
   VotingCardSkeleton,
   VotingSkeleton,
-  FillCenter,
   OutlineButton,
   ScrollToTop,
   TodoVotingCountBadge,
@@ -45,10 +43,16 @@ import {
   votingStatuses,
 } from '../../screens/oracles/utils'
 import Layout from '../../shared/components/layout'
+import {EmptyState, ErrorState} from '../../shared/components/states'
+import {PrimaryButton} from '../../shared/components/button'
 import {useChainState} from '../../shared/providers/chain-context'
 import {IdentityStatus} from '../../shared/types'
 import {useVotingNotification} from '../../shared/providers/voting-notification-context'
-import {PlusSolidIcon, UserIcon} from '../../shared/components/icons'
+import {
+  OracleIcon,
+  PlusSolidIcon,
+  UserIcon,
+} from '../../shared/components/icons'
 
 export default function VotingListPage() {
   const {t} = useTranslation()
@@ -146,20 +150,12 @@ export default function VotingListPage() {
             </VotingSkeleton>
             <Stack spacing={6} w="md" flex={1}>
               {current.matches('failure') && (
-                <FillCenter justify="center">
-                  <Stack spacing={4} align="center">
-                    <Text color="muted" textAlign="center">
-                      {current.context.errorMessage}
-                    </Text>
-                    <OutlineButton
-                      isLoading={current.matches('failure.retrying')}
-                      loadingText={t('Loading')}
-                      onClick={() => send('RETRY')}
-                    >
-                      {t('Try again')}
-                    </OutlineButton>
-                  </Stack>
-                </FillCenter>
+                <ErrorState
+                  title={t('The votings could not be read from your node.')}
+                  error={current.context.errorMessage}
+                  isRetrying={current.matches('failure.retrying')}
+                  onRetry={() => send('RETRY')}
+                />
               )}
 
               {eitherState(current, 'loading.late') &&
@@ -168,29 +164,32 @@ export default function VotingListPage() {
                 ))}
 
               {current.matches('loaded') && votings.length === 0 && (
-                <FillCenter justify="center">
-                  <Stack spacing={4}>
-                    <Text color="muted" textAlign="center">
-                      {/* eslint-disable-next-line no-nested-ternary */}
-                      {filter === VotingListFilter.Own
-                        ? t(`There are no votings yet.`)
-                        : [
-                            IdentityStatus.Newbie,
-                            IdentityStatus.Verified,
-                            IdentityStatus.Human,
-                          ].includes(state)
-                        ? t(`There are no votings for you`)
-                        : t(
-                            `There are no votings for you because your status is not validated.`
-                          )}
-                    </Text>
-                    <Box alignSelf="center">
-                      <NextLink href="/oracles/new">
-                        <OutlineButton>{t('Create new voting')}</OutlineButton>
-                      </NextLink>
-                    </Box>
-                  </Stack>
-                </FillCenter>
+                <EmptyState
+                  icon={OracleIcon}
+                  title={
+                    filter === VotingListFilter.Own
+                      ? t(`There are no votings yet.`)
+                      : t(`There are no votings for you`)
+                  }
+                  description={
+                    filter === VotingListFilter.Own ||
+                    [
+                      IdentityStatus.Newbie,
+                      IdentityStatus.Verified,
+                      IdentityStatus.Human,
+                    ].includes(state)
+                      ? t(
+                          'A voting asks validated people a question about a fact, and pays the ones who answer with the majority.'
+                        )
+                      : t(
+                          `There are no votings for you because your status is not validated.`
+                        )
+                  }
+                >
+                  <NextLink href="/oracles/new">
+                    <PrimaryButton>{t('Create new voting')}</PrimaryButton>
+                  </NextLink>
+                </EmptyState>
               )}
 
               {current.matches('loaded') &&

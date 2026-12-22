@@ -57,6 +57,7 @@ import {
   useBreakpointValue,
   FormHelperText,
 } from '@chakra-ui/react'
+import {useTranslation} from 'react-i18next'
 import {rem} from '../theme'
 import {cachedRobot, robot, robotLayers} from '../utils/robohash'
 import {IconButton2} from './button'
@@ -718,9 +719,10 @@ export function FillCenter(props) {
 }
 
 export function Menu({children, zIndex, ...props}) {
+  const {t} = useTranslation()
   return (
     <ChakraMenu autoSelect={false} placement="bottom-end" {...props}>
-      <MenuButton>
+      <MenuButton aria-label={t('More')}>
         <MoreIcon boxSize={5} color="muted" />
       </MenuButton>
       <MenuList zIndex={zIndex}>{children}</MenuList>

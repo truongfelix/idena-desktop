@@ -1,17 +1,10 @@
-import {
-  Center,
-  Table,
-  Tbody,
-  Text,
-  Thead,
-  Tr,
-  useDisclosure,
-} from '@chakra-ui/react'
+import {Table, Tbody, Text, Thead, Tr, useDisclosure} from '@chakra-ui/react'
 import React from 'react'
 import {useTranslation} from 'react-i18next'
 import {useQueryClient} from 'react-query'
 import {
   useApprovedBurntCoins,
+  useBurntCoins,
   useProtoProfileDecoder,
 } from '../../screens/ads/hooks'
 import Layout from '../../shared/components/layout'
@@ -23,7 +16,12 @@ import {
   RoundedTh,
   Tooltip,
 } from '../../shared/components/components'
-import {InfoIcon} from '../../shared/components/icons'
+import {AdsIcon, InfoIcon} from '../../shared/components/icons'
+import {
+  EmptyState,
+  ErrorState,
+  LoadingRows,
+} from '../../shared/components/states'
 import {calculateTotalAdScore} from '../../screens/ads/utils'
 
 export default function AdOfferList() {
@@ -31,7 +29,14 @@ export default function AdOfferList() {
 
   const queryClient = useQueryClient()
 
-  const {data: burntCoins, status: burntCoinsStatus} = useApprovedBurntCoins()
+  // The approved offers are read after all of them: until then (or if that first read fails) they stay idle.
+  const allOffers = useBurntCoins()
+  const approvedOffers = useApprovedBurntCoins()
+  const {data: burntCoins, status: burntCoinsStatus} = approvedOffers
+
+  const failedRead = [allOffers, approvedOffers].find(
+    ({status}) => status === 'error'
+  )
 
   const {decodeAdTarget} = useProtoProfileDecoder()
 
@@ -117,11 +122,18 @@ export default function AdOfferList() {
           </Tbody>
         </Table>
 
-        {isEmpty && (
-          <Center color="muted" mt="4" w="full">
-            {t('No active offers')}
-          </Center>
+        {!isFetched && !failedRead && <LoadingRows mt="2" />}
+
+        {failedRead && (
+          <ErrorState
+            title={t('The offers could not be read from your node.')}
+            error={failedRead.error}
+            isRetrying={failedRead.isFetching}
+            onRetry={() => failedRead.refetch()}
+          />
         )}
+
+        {isEmpty && <EmptyState icon={AdsIcon} title={t('No active offers')} />}
 
         <BurnDrawer ad={selectedAd} onBurn={handleBurn} {...burnDisclosure} />
       </Page>

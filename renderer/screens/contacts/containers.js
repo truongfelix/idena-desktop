@@ -85,6 +85,7 @@ export function ContactListSidebar({
         <Box p={3}>
           <Input
             type="search"
+            aria-label={t('Search')}
             bg="gray.50"
             placeholder={t('Search')}
             _placeholder={{
@@ -113,6 +114,7 @@ function InviteActionBar({onNewContact}) {
     <Flex align="center" justify="space-between" px={4} py="3/2" w="full">
       <Stack isInline spacing={3} align="center">
         <IconButton
+          aria-label={t('Invite people')}
           icon={<PlusSolidIcon />}
           colorScheme="blue"
           bg="blue.012"
@@ -231,13 +233,21 @@ function ContactListItem({
 
   return (
     <Stack
+      as="button"
+      type="button"
+      aria-current={isActive ? 'true' : undefined}
       isInline
       spacing={3}
       align="center"
+      textAlign="start"
+      w="full"
       bg={isActive ? 'gray.50' : ''}
       px={4}
       py="1.5"
       cursor="pointer"
+      _hover={{bg: 'gray.50'}}
+      _focus={{outline: 0}}
+      _focusVisible={{boxShadow: 'inset 0 0 0 2px #578fff'}}
       {...props}
     >
       <ContactAvatar address={receiver} w="8" h="8" borderRadius="lg" />

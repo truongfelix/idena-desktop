@@ -186,7 +186,10 @@ export function ValidationScreen({
             mr={6}
           >
             {currentIndex + 1}{' '}
-            <Text as="span" color="muted">
+            <Text
+              as="span"
+              color={isShortSession(state) ? 'mutedOnDark' : 'muted'}
+            >
               {t('out of')} {flips.length}
             </Text>
           </Title>
@@ -220,6 +223,7 @@ export function ValidationScreen({
             </Flex>
           )}
           <IconButton
+            aria-label={t('Full screen')}
             icon={<FullscreenIcon />}
             bg={isShortSession(state) ? 'brandGray.060' : 'gray.300'}
             color={isShortSession(state) ? 'white' : 'brandGray.500'}

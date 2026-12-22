@@ -841,4 +841,13 @@ i18n.use(initReactI18next).init({
   },
 })
 
+// The page's language, for the screen readers' voice and the spell check.
+if (typeof document !== 'undefined') {
+  const markLanguage = (lng) => {
+    if (lng) document.documentElement.lang = lng
+  }
+  markLanguage(i18n.resolvedLanguage ?? i18n.language ?? 'en')
+  i18n.on('languageChanged', markLanguage)
+}
+
 export default i18n

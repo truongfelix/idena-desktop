@@ -15,6 +15,7 @@ import {
 import {useTranslation} from 'react-i18next'
 import {QRCodeSVG as QrCode} from 'qrcode.react'
 import {PrimaryButton} from '../../shared/components/button'
+import {ErrorDetails, LoadingRows} from '../../shared/components/states'
 import {
   Avatar,
   Drawer,
@@ -527,9 +528,14 @@ export function TransactionDetailsDrawer({hash, ...props}) {
         <Stack spacing={5} mt={2} pb={6}>
           {/* eslint-disable-next-line no-nested-ternary */}
           {isLoading ? (
-            <Text color="muted">{t('Loading...')}</Text>
+            <LoadingRows count={1} h={5} />
           ) : isError ? (
-            <Text color="red.500">{error?.message}</Text>
+            <Stack spacing={1}>
+              <Text color="red.500">
+                {t('The transaction could not be read from your node.')}
+              </Text>
+              <ErrorDetails error={error} />
+            </Stack>
           ) : (
             status && <TransactionStatusText status={status} />
           )}

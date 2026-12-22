@@ -11,6 +11,7 @@ import {
   MenuButton,
   MenuItem,
   MenuList,
+  PopoverAnchor,
   PopoverTrigger,
   Stack,
   Text,
@@ -173,7 +174,9 @@ export function Status() {
     case loading:
       return (
         <StatusContent bg="xwhite.010">
-          <StatusText color="muted">{t('Getting node status...')}</StatusText>
+          <StatusText color="mutedOnDark">
+            {t('Getting node status...')}
+          </StatusText>
         </StatusContent>
       )
 
@@ -225,7 +228,7 @@ export function Status() {
               <PopoverArrow border="none" boxShadow="none" />
               <PopoverBody fontSize="sm" p={2} pb={3}>
                 <Stack spacing={1}>
-                  <Text color="muted">
+                  <Text color="mutedOnDark">
                     {t(
                       'The time must be synchronized with internet time for the successful validation'
                     )}
@@ -514,7 +517,7 @@ function NavItem({href, icon, children}) {
       alignItems="center"
       bg={isActive ? 'xblack.016' : 'transparent'}
       borderRadius="md"
-      color={isActive ? 'white' : 'xwhite.050'}
+      color={isActive ? 'white' : 'xwhite.085'}
       fontWeight={500}
       minH={8}
       px={2}
@@ -615,7 +618,7 @@ function ActionPanel() {
             )}
             placement="right"
           >
-            <PopoverTrigger>
+            <PopoverAnchor>
               <Box
                 bg={
                   eitherOnboardingState(
@@ -631,7 +634,7 @@ function ActionPanel() {
                   {formatValidationDate(nextValidation, language)}
                 </ActionItem>
               </Box>
-            </PopoverTrigger>
+            </PopoverAnchor>
             <Portal>
               <OnboardingPopoverContent
                 title={t('Schedule your next validation')}
@@ -700,6 +703,8 @@ function ActionPanel() {
             _hover={{bg: 'unset'}}
             _expanded={{bg: 'panel'}}
             _focus={{outline: 0}}
+            _focusVisible={{boxShadow: 'outline'}}
+            aria-label={t('More')}
           >
             <MoreIcon boxSize="5" />
           </MenuButton>
@@ -795,7 +800,7 @@ function PulseFrame({isActive, children, ...props}) {
 function ActionItem({title, children, value = children, ...props}) {
   return (
     <Box bg="gray.10" fontWeight={500} p={3} pt={2} {...props}>
-      <Text color="xwhite.050">{title}</Text>
+      <Text color="xwhite.085">{title}</Text>
       <Box color="white">{value}</Box>
     </Box>
   )
@@ -999,7 +1004,7 @@ export function Version({
         />
 
         {nodeUpdating && (
-          <Text color="xwhite.050" mx={2}>
+          <Text color="xwhite.085" mx={2}>
             {t('Updating...')}
           </Text>
         )}
@@ -1033,7 +1038,7 @@ export function Version({
 }
 
 export function VersionText(props) {
-  return <Text color="xwhite.050" fontWeight={500} {...props} />
+  return <Text color="xwhite.085" fontWeight={500} {...props} />
 }
 
 export function UpdateButton({version, children, ...props}) {
@@ -1055,10 +1060,11 @@ export function UpdateButton({version, children, ...props}) {
       {...props}
     >
       <Stack spacing="1/2">
-        <Text color="brandGray.500" fontWeight={500}>
+        {/* The button is white in both themes. */}
+        <Text color="panel" fontWeight={500}>
           {children}
         </Text>
-        <Text color="muted" fontWeight={400}>
+        <Text color="panel" fontWeight={400}>
           {version}
         </Text>
       </Stack>

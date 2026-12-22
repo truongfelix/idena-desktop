@@ -32,7 +32,7 @@ function CountdownItem({value, unit, ...props}) {
       >
         {String(Math.max(value, 0)).padStart(2, '0')}
       </Center>
-      <Text as="span" color="muted" fontSize="md">
+      <Text as="span" color="mutedOnDark" fontSize="md">
         {unit}
       </Text>
     </Stack>

@@ -61,6 +61,7 @@ export default function App({Component, ...pageProps}) {
   return (
     <>
       <Head>
+        <title>Idena</title>
         <link href="/static/scrollbars.css" rel="stylesheet" />
       </Head>
 

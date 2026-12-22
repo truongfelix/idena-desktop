@@ -438,19 +438,19 @@ function SyncingApp() {
                 <Box
                   fontSize="mdx"
                   fontWeight={500}
-                  color="muted"
+                  color="mutedOnDark"
                   style={{fontVariantNumeric: 'tabular-nums'}}
                 >
                   <SyncStepCount step={step} hasTop={Boolean(highestBlock)} />
                 </Box>
                 {speed && (
-                  <Box fontSize="mdx" color="muted">
+                  <Box fontSize="mdx" color="mutedOnDark">
                     <TimeLeft seconds={stepRemaining(step) / speed} />
                   </Box>
                 )}
               </Box>
               <Box>
-                <Text as="span" color="muted">
+                <Text as="span" color="mutedOnDark">
                   {t('Peers connected')}:{' '}
                 </Text>
                 {peers.length}
@@ -513,7 +513,7 @@ function IpfsConversionStep({conversion: {percent, minutesLeft}}) {
             : t('Converting the IPFS data {{percent}}%', {percent})}
         </Heading>
         {minutesLeft !== null && (
-          <Box fontSize="mdx" color="muted">
+          <Box fontSize="mdx" color="mutedOnDark">
             <TimeLeft seconds={minutesLeft * 60} />
           </Box>
         )}
@@ -648,7 +648,7 @@ function OfflineApp() {
                 {t('Downloading Idena Node...')}
               </Heading>
               <Flex justify="space-between" alignSelf="stretch">
-                <Text color="xwhite.050">
+                <Text color="xwhite.085">
                   {t('Version {{version}}', {
                     version: nodeProgress.version,
                   })}
@@ -686,7 +686,7 @@ function OfflineApp() {
             >
               {t('Run the built-in node')}
             </PrimaryButton>
-            <Text color="xwhite.050" fontSize="mdx">
+            <Text color="xwhite.085" fontSize="mdx">
               <Trans i18nKey="nodeOfflineCheckSettings" t={t}>
                 If you have already node running, please check your connection{' '}
                 <TextLink href="/settings/node">settings</TextLink>
@@ -712,7 +712,7 @@ function OfflineApp() {
             )}
           </Heading>
           <Stack spacing={4} align="flex-start">
-            <Text color="xwhite.050" fontSize="mdx">
+            <Text color="xwhite.085" fontSize="mdx">
               <Trans i18nKey="unsupportedMacosVersion" t={t}>
                 Please update your macOS or{' '}
                 <TextLink href="/settings/node">
@@ -797,7 +797,7 @@ function HardForkScreen({
                     {t('Hard fork update')}
                   </Heading>
                   <Box>
-                    <Text color="muted" fontSize="mdx">
+                    <Text color="mutedOnDark" fontSize="mdx">
                       {t('The new node version is available: {{version}}', {
                         version,
                         nsSeparator: '!!',
@@ -806,7 +806,7 @@ function HardForkScreen({
                   </Box>
                 </Stack>
               </Stack>
-              <Stack spacing={1} color="xwhite.050">
+              <Stack spacing={1} color="xwhite.085">
                 <Text color="white">{t('Details')}</Text>
                 <Box bg="xblack.016" rounded="md" p={1}>
                   <Stack spacing={5} p={3} h={188} overflowY="auto">
@@ -885,7 +885,7 @@ function HardForkScreen({
               py={4}
               px={6}
             >
-              <Text color="xwhite.050" fontSize="mdx">
+              <Text color="xwhite.085" fontSize="mdx">
                 {t(`You can not vote for the hard fork update since your mining status is deactivated.
                 Please activate your mining status to vote or update the node.`)}
               </Text>
@@ -929,7 +929,7 @@ function HardForkScreen({
                   {t('Do you support upcoming changes?')}
                 </Heading>
                 <Stack spacing={3}>
-                  <Text color="xwhite.050" fontSize="sm">
+                  <Text color="xwhite.085" fontSize="sm">
                     {t('Choose an option to vote')}
                   </Text>
                   <RadioGroup name="votingOption">

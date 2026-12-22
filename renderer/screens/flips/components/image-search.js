@@ -289,6 +289,7 @@ export function ImageSearchDialog({
                   }}
                 >
                   <Image
+                    alt=""
                     src={thumbnail}
                     objectFit="contain"
                     objectPosition="center"

@@ -484,7 +484,7 @@ function FlipBlur({src}) {
 }
 
 function FlipImage(props) {
-  return <Image ignoreFallback {...props} />
+  return <Image alt="" ignoreFallback {...props} />
 }
 
 export function ActionBar(props) {
@@ -1410,7 +1410,7 @@ export function BadFlipDialog({title, subtitle, isOpen, onClose, ...props}) {
 function BadFlipImage(props) {
   return (
     <AspectRatio ratio={4 / 3} w="133px">
-      <Image {...props} />
+      <Image alt="" {...props} />
     </AspectRatio>
   )
 }

@@ -10,11 +10,13 @@ import {
   MenuList,
   Stack,
 } from '@chakra-ui/react'
+import {useTranslation} from 'react-i18next'
 import {DrawerHeader, FormLabel} from '../../shared/components/components'
 import {MoreIcon} from '../../shared/components/icons'
 import {AdDrawer} from '../ads/containers'
 
 export function WalletCardMenu({children, ...props}) {
+  const {t} = useTranslation()
   return (
     <Menu autoSelect={false} placement="bottom-end" {...props}>
       <MenuButton
@@ -24,6 +26,8 @@ export function WalletCardMenu({children, ...props}) {
         mr="-2"
         _expanded={{bg: 'gray.100'}}
         _focus={{outline: 0}}
+        _focusVisible={{boxShadow: 'outline'}}
+        aria-label={t('More')}
         zIndex="dropdown"
       >
         <Flex align="center" justify="center" w="3">
