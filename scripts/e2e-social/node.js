@@ -1,0 +1,253 @@
+/* global BigInt */
+// A stand-in for the node of the Social end-to-end tests: an HTTP server that answers the RPC methods the app calls,
+// keeps what the app sends, and brings new blocks on demand. No key or address here is real.
+
+const http = require('http')
+const {createHash} = require('crypto')
+
+const hex = (bytes) => Buffer.from(bytes).toString('hex')
+const text = (value) => `0x${hex(Buffer.from(value, 'utf8'))}`
+
+/** A file's address as the stand-in gives it: the shape of a version 1 CID. */
+const cidOf = (bytes) => {
+  const alphabet = 'abcdefghijklmnopqrstuvwxyz234567'
+  const digest = createHash('sha512').update(bytes).digest()
+  return `bafkrei${Array.from(
+    digest.subarray(0, 52),
+    (byte) => alphabet[byte % 32]
+  ).join('')}`
+}
+
+/** The accounts of the tests, each from a fixed private key: {address, pubkey, sign}. */
+async function makeAccounts(names) {
+  const {secp256k1} = await import('@noble/curves/secp256k1.js')
+  // Comes with @noble/curves.
+  // eslint-disable-next-line import/no-extraneous-dependencies
+  const {keccak_256: keccak} = await import('@noble/hashes/sha3.js')
+  return Object.fromEntries(
+    names.map((name) => {
+      const secret = createHash('sha256').update(`idena e2e ${name}`).digest()
+      const key = secp256k1.getPublicKey(secret, false)
+      return [
+        name,
+        {
+          name,
+          address: `0x${hex(keccak(key.slice(1)).slice(-20))}`,
+          pubkey: `0x${hex(key)}`,
+          // As dna_sign: r, s, then the recovery byte.
+          sign: (message) => {
+            const signed = secp256k1.sign(
+              keccak(keccak(Buffer.from(message, 'utf8'))),
+              secret,
+              {prehash: false, format: 'recovered'}
+            )
+            return `0x${hex(signed.slice(1))}${hex(signed.slice(0, 1))}`
+          },
+        },
+      ]
+    })
+  )
+}
+
+const uint128 = (value) => {
+  const bytes = Buffer.alloc(16)
+  bytes.writeBigUInt64LE(BigInt(value))
+  return `0x${hex(bytes)}`
+}
+
+/** The node: `me` is its account, `accounts` everyone (makeAccounts), `contract` the Social contract. */
+function createNode({me, accounts, contract, head}) {
+  const files = new Map()
+  const people = new Map(Object.values(accounts).map((a) => [a.address, a]))
+  const state = {
+    online: false,
+    head,
+    // What the app asked to send, and the files it fetched and stored.
+    sent: [],
+    fetched: [],
+    stored: [],
+    blocks: new Map(),
+    unknown: new Set(),
+  }
+
+  const methods = {
+    bcn_syncing: () => ({
+      syncing: false,
+      currentBlock: state.head,
+      highestBlock: state.head,
+    }),
+    bcn_lastBlock: () => ({
+      height: state.head,
+      timestamp: Math.floor(Date.now() / 1000),
+    }),
+    dna_epoch: () => ({
+      epoch: 161,
+      startBlock: head - 20000,
+      currentPeriod: 'None',
+      nextValidation: new Date(Date.now() + 4 * 864e5).toISOString(),
+    }),
+    dna_ceremonyIntervals: () => ({
+      FlipLotteryDuration: 300,
+      ShortSessionDuration: 120,
+      LongSessionDuration: 1800,
+    }),
+    dna_getCoinbaseAddr: () => me.address,
+    dna_identity: ([address = me.address] = []) => {
+      const person = people.get(address.toLowerCase())
+      const isMember = person && person.name !== 'stranger'
+      return {
+        address,
+        state: isMember ? 'Human' : 'Undefined',
+        age: isMember ? 30 : 0,
+        stake: '100',
+        pubkey: person?.pubkey ?? '',
+        invites: 0,
+        flips: [],
+        requiredFlips: 0,
+        invitees: [],
+      }
+    },
+    dna_getBalance: () => ({
+      balance: '150',
+      stake: '100',
+      nonce: 1,
+      mempoolNonce: 1,
+    }),
+    dna_version: () => '1.1.2',
+    dna_sign: ([message]) => me.sign(message),
+    dna_storeToIpfs: () => '0x01',
+    net_peers: () => [{}, {}, {}],
+    bcn_feePerGas: () => '10000000000',
+    bcn_estimateTx: () => ({txHash: '0x', txFee: '0.01'}),
+    contract_estimateCall: () => ({
+      success: true,
+      error: '',
+      gasUsed: 1000,
+      gasCost: '0.01',
+      txFee: '0.01',
+    }),
+    contract_call: ([call]) => {
+      state.sent.push(call)
+      return `0x${String(state.sent.length).padStart(64, 'e')}`
+    },
+    // Known, not in a block yet.
+    bcn_transaction: ([hash]) => ({hash, blockHash: `0x${'0'.repeat(64)}`}),
+    // Only the claimed names of the profiles contract.
+    contract_readMap: ([, map, key]) => {
+      const address = Buffer.from(key.slice(2), 'hex').toString('utf8')
+      const person = people.get(address)
+      if (map === 'a:' && person && person.name !== 'stranger')
+        return person.name
+      throw new Error('data is nil')
+    },
+    contract_iterateMap: () => ({items: [], continuationToken: null}),
+    bcn_blocksWithAddress: ([{address, from, to}]) =>
+      address.toLowerCase() === contract.toLowerCase()
+        ? [...state.blocks.keys()].filter((h) => h >= from && h <= to)
+        : [],
+    bcn_contractCalls: ([{contract: asked, heights}]) =>
+      asked.toLowerCase() === contract.toLowerCase()
+        ? heights.flatMap((height) => state.blocks.get(height) ?? [])
+        : [],
+    ipfs_get: ([cid]) => {
+      state.fetched.push(cid)
+      if (!files.has(cid)) throw new Error('timeout while reading data')
+      return `0x${hex(files.get(cid))}`
+    },
+    ipfs_cid: ([data]) => cidOf(Buffer.from(data.slice(2), 'hex')),
+    ipfs_add: ([data]) => {
+      const bytes = Buffer.from(data.slice(2), 'hex')
+      const cid = cidOf(bytes)
+      files.set(cid, bytes)
+      state.stored.push(cid)
+      return cid
+    },
+  }
+
+  const answer = ({id = 1, method, params = []}) => {
+    if (!methods[method]) {
+      state.unknown.add(method)
+      return {
+        id,
+        error: {
+          message: `the method ${method} does not exist/is not available`,
+        },
+      }
+    }
+    try {
+      return {id, result: methods[method](params)}
+    } catch (error) {
+      return {id, error: {message: error.message}}
+    }
+  }
+
+  const server = http.createServer((request, response) => {
+    const headers = {
+      'access-control-allow-origin': '*',
+      'access-control-allow-headers': '*',
+    }
+    if (request.method === 'OPTIONS') {
+      response.writeHead(204, headers).end()
+      return
+    }
+    const chunks = []
+    request.on('data', (chunk) => chunks.push(chunk))
+    request.on('end', () => {
+      if (!state.online) {
+        response.writeHead(503, headers).end()
+        return
+      }
+      const body = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+      response
+        .writeHead(200, {...headers, 'content-type': 'application/json'})
+        .end(
+          JSON.stringify(Array.isArray(body) ? body.map(answer) : answer(body))
+        )
+    })
+  })
+
+  return {
+    state,
+    /** Keeps a file on the stand-in's IPFS: its ipfs:// address. */
+    addFile(bytes) {
+      const cid = cidOf(bytes)
+      files.set(cid, bytes)
+      return `ipfs://${cid}`
+    },
+    /** Brings a block with a new post, as contract v7 announces it. */
+    minePost({id, author, message}) {
+      state.head += 1
+      state.blocks.set(state.head, [
+        {
+          hash: `0x${String(id).padStart(64, 'b')}`,
+          height: state.head,
+          timestamp: Math.floor(Date.now() / 1000),
+          index: 0,
+          from: author.address,
+          method: 'makePost',
+          args: [text(JSON.stringify({message}))],
+          success: true,
+          events: [
+            {
+              contract,
+              event: 'makePost',
+              args: [author.address, uint128(id), '0x', '0x'],
+            },
+          ],
+        },
+      ])
+    },
+    listen: () =>
+      new Promise((resolve) => {
+        server.listen(0, '127.0.0.1', () =>
+          resolve(`http://127.0.0.1:${server.address().port}`)
+        )
+      }),
+    close: () => {
+      server.closeAllConnections()
+      server.close()
+    },
+  }
+}
+
+module.exports = {createNode, makeAccounts}

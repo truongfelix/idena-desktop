@@ -22,7 +22,9 @@ function resolveDevServerUrl() {
 const DEV_SERVER = resolveDevServerUrl()
 const DEV_SERVER_URL = DEV_SERVER.toString().replace(/\/$/, '')
 const DEV_SERVER_ORIGIN = DEV_SERVER.origin
-const isDev = !app.isPackaged && process.env.IDENA_E2E_SMOKE !== '1'
+const isE2E =
+  process.env.IDENA_E2E_SMOKE === '1' || process.env.IDENA_E2E === '1'
+const isDev = !app.isPackaged && !isE2E
 
 function normalizeRouteName(routeName) {
   const baseRoute = String(routeName || '')

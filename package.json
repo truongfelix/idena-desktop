@@ -33,6 +33,7 @@
     "i18n:scan": "i18next-scanner",
     "i18n:clean": "node scripts/clean-paths.js locales/en locales/id locales/fr locales/de locales/es locales/ru locales/zh locales/ko locales/hr locales/hi locales/ro locales/uk locales/sr locales/it locales/pt locales/pl locales/si locales/tr locales/bg locales/sv locales/ja locales/el",
     "e2e": "node scripts/e2e-smoke.js",
+    "e2e:social": "node scripts/e2e-social.js",
     "setup:sources": "node scripts/setup-sources.js",
     "update:sources": "node scripts/setup-sources.js --update",
     "prepare:node": "node scripts/prepare-bundled-node.js",
@@ -163,6 +164,7 @@
     "i18next-scanner": "^2.10.3",
     "jest": "^29.7.0",
     "next": "^16.4.5",
+    "playwright-core": "1.66.1",
     "prettier": "^2.8.8",
     "react-dom": "^18.2.0"
   },
