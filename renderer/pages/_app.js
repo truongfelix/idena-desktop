@@ -19,6 +19,7 @@ import {SocialProvider} from '../screens/social/provider'
 import {AgentRunner} from '../screens/agents/runner'
 import {ValidationAgentAwake} from '../screens/validation/agent/awake'
 import {ConfirmQuit} from '../shared/components/confirm-quit'
+import {Reminders} from '../shared/components/reminders'
 import {DamagedStoresNotice} from '../shared/components/damaged-stores-notice'
 import {queryClient} from '../shared/utils/utils'
 import {historyMoveOf} from '../shared/utils/history-keys'
@@ -72,6 +73,7 @@ export default function App({Component, ...pageProps}) {
             <AgentRunner />
             <ValidationAgentAwake />
             <ConfirmQuit />
+            <Reminders />
             <DamagedStoresNotice />
           </AppProviders>
         </ChakraProvider>

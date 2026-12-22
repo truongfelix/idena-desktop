@@ -260,6 +260,9 @@ function finishE2ESmoke(ok, detail) {
 
 const dnaLinks = createDnaLinkInbox()
 
+// Windows shows an installed app's notifications under the id of its shortcut (build.appId in package.json).
+if (isWin) app.setAppUserModelId('io.idena')
+
 const isFirstInstance = app.requestSingleInstanceLock()
 
 const extractDnaUrl = (argv) => argv.find((item) => item.startsWith('dna://'))

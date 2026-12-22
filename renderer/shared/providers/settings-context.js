@@ -20,6 +20,9 @@ const SET_NODE_OPTIONS = 'SET_NODE_OPTIONS'
 const SET_IMAGE_SEARCH = 'SET_IMAGE_SEARCH'
 const SET_RELEASE_CHECK = 'SET_RELEASE_CHECK'
 const SET_THEME = 'SET_THEME'
+const SET_REMINDER = 'SET_REMINDER'
+const SET_KEY_BACKUP = 'SET_KEY_BACKUP'
+const SET_KEY_BACKUP_LATER = 'SET_KEY_BACKUP_LATER'
 const SET_FLIP_KEEP_PROPORTIONS = 'SET_FLIP_KEEP_PROPORTIONS'
 const SET_FLIP_ADVERSARIAL_SOURCE = 'SET_FLIP_ADVERSARIAL_SOURCE'
 
@@ -134,6 +137,33 @@ function settingsReducer(state, action) {
       return {
         ...state,
         theme: themeSource(action.theme),
+      }
+    }
+    // remindersOff: the kinds of reminders turned off (utils/reminders.js); absent while all are on.
+    case SET_REMINDER: {
+      const others = (state.remindersOff ?? []).filter(
+        (kind) => kind !== action.kind
+      )
+      return {
+        ...state,
+        remindersOff: action.on ? others : [...others, action.kind],
+      }
+    }
+    // keyBackups: when a backup of an address's private key was last opened here ({address: ms}).
+    case SET_KEY_BACKUP: {
+      return {
+        ...state,
+        keyBackups: {
+          ...state.keyBackups,
+          [action.address.toLowerCase()]: action.at,
+        },
+      }
+    }
+    // keyBackupLaterAt: when "Later" was last answered to the reminder of the backup.
+    case SET_KEY_BACKUP_LATER: {
+      return {
+        ...state,
+        keyBackupLaterAt: action.at,
       }
     }
     // flipKeepProportions: the flip editor's "Keep proportions" box; absent until changed, which keeps them.
@@ -261,6 +291,21 @@ export function SettingsProvider({children}) {
     [dispatch]
   )
 
+  const setReminder = useCallback(
+    (kind, on) => dispatch({type: SET_REMINDER, kind, on}),
+    [dispatch]
+  )
+
+  const setKeyBackup = useCallback(
+    (address) => dispatch({type: SET_KEY_BACKUP, address, at: Date.now()}),
+    [dispatch]
+  )
+
+  const setKeyBackupLater = useCallback(
+    () => dispatch({type: SET_KEY_BACKUP_LATER, at: Date.now()}),
+    [dispatch]
+  )
+
   const setFlipKeepProportions = useCallback(
     (keep) => dispatch({type: SET_FLIP_KEEP_PROPORTIONS, keep: Boolean(keep)}),
     [dispatch]
@@ -292,6 +337,9 @@ export function SettingsProvider({children}) {
             setImageSearch,
             setReleaseCheck,
             setTheme,
+            setReminder,
+            setKeyBackup,
+            setKeyBackupLater,
             setFlipKeepProportions,
             setFlipAdversarialSource,
           }),
@@ -299,8 +347,11 @@ export function SettingsProvider({children}) {
             changeLanguage,
             setConnectionDetails,
             setImageSearch,
+            setKeyBackup,
+            setKeyBackupLater,
             setNodeOptions,
             setReleaseCheck,
+            setReminder,
             setTheme,
             setFlipKeepProportions,
             setFlipAdversarialSource,

@@ -58,6 +58,7 @@ import {dnaToFloatString} from '../../shared/utils/dna'
 import {bufferToHex} from '../../shared/utils/string'
 import {useFormatDna} from '../../shared/hooks/hooks'
 import {TxType} from '../../shared/types'
+import {EarlierTransfersNote, useEarlierTransfers} from '../wallets/review'
 import {Transaction} from '../../shared/models/transaction'
 import {
   TransactionDetailsDrawer,
@@ -382,6 +383,9 @@ export function DnaSendDialog({
 
   const dna = toLocaleDna(language)
 
+  const {isOpen} = props
+  const earlier = useEarlierTransfers(isOpen ? {from, to} : {})
+
   return (
     <DnaDialog title={t('Confirm transfer')} onClose={onClose} {...props}>
       <DialogBody>
@@ -426,6 +430,7 @@ export function DnaSendDialog({
               value={comment}
             />
           </Stack>
+          <EarlierTransfersNote {...earlier} />
           {shouldConfirmTx && (
             <FormControlWithLabel label={t('Enter amount to confirm transfer')}>
               <Input

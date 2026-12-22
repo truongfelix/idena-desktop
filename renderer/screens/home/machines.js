@@ -1,6 +1,7 @@
 import {assign, createMachine} from 'xstate'
 import {log} from 'xstate/lib/actions'
 import {HASH_IN_MEMPOOL, callRpc} from '../../shared/utils/utils'
+import {stopMining} from '../../shared/api/dna'
 import {NodeType} from '../../shared/types'
 
 export const activateMiningMachine = createMachine({
@@ -54,7 +55,7 @@ export const activateMiningMachine = createMachine({
             src: (_, {mode}) =>
               mode === NodeType.Delegator
                 ? callRpc('dna_undelegate', {})
-                : callRpc('dna_becomeOffline', {}),
+                : stopMining(),
             onDone: {
               target: 'mining',
               actions: [

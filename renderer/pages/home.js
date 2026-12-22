@@ -69,6 +69,10 @@ import {useOnboarding} from '../shared/providers/onboarding-context'
 import {onboardingShowingStep} from '../shared/utils/onboarding'
 import {createProfileDb} from '../screens/home/utils'
 import {ExportPrivateKeyDialog} from '../screens/settings/containers'
+import {
+  KeyBackupCheckDialog,
+  KeyBackupReminder,
+} from '../screens/settings/key-backup-check'
 import {useScroll} from '../shared/hooks/use-scroll'
 import {ValidationReportSummary} from '../screens/validation/report/components'
 import {useCommunityAlert, useStakingApy} from '../screens/home/hooks'
@@ -110,6 +114,12 @@ export default function ProfilePage() {
     isOpen: isOpenSpoilForm,
     onOpen: onOpenSpoilForm,
     onClose: onCloseSpoilForm,
+  } = useDisclosure()
+
+  const {
+    isOpen: isOpenCheckPk,
+    onOpen: onOpenCheckPk,
+    onClose: onCloseCheckPk,
   } = useDisclosure()
 
   const {syncing, offline} = useChainState()
@@ -292,6 +302,10 @@ export default function ProfilePage() {
 
           <Page>
             <Stack spacing={8} w="full">
+              <KeyBackupReminder
+                onBackup={onOpenExportPk}
+                onCheck={onOpenCheckPk}
+              />
               <Stack isInline spacing="10">
                 <Box>
                   <Stack spacing={8} w="md" ref={activateInviteRef}>
@@ -728,6 +742,8 @@ export default function ProfilePage() {
         isOpen={isOpenExportPk}
         onClose={onCloseExportPk}
       />
+
+      <KeyBackupCheckDialog isOpen={isOpenCheckPk} onClose={onCloseCheckPk} />
     </>
   )
 }

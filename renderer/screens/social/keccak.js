@@ -69,12 +69,12 @@ function keccakF(a) {
   }
 }
 
-/** The Keccak-256 hash of `data` (a Uint8Array). */
-export function keccak256(data) {
+/** The sponge of both hashes: `padding` is the only difference between them. */
+function hash256(data, padding) {
   const state = new Array(25).fill(BigInt(0))
   const padded = new Uint8Array((Math.floor(data.length / RATE) + 1) * RATE)
   padded.set(data)
-  padded[data.length] ^= 0x01
+  padded[data.length] ^= padding
   padded[padded.length - 1] ^= 0x80
   for (let block = 0; block < padded.length; block += RATE) {
     for (let i = 0; i < RATE / 8; i += 1) {
@@ -90,6 +90,12 @@ export function keccak256(data) {
   )
 }
 /* eslint-enable no-bitwise */
+
+/** The Keccak-256 hash of `data` (a Uint8Array). */
+export const keccak256 = (data) => hash256(data, 0x01)
+
+/** The SHA3-256 hash of `data` (a Uint8Array): the node makes the key of an exported private key with it. */
+export const sha3 = (data) => hash256(data, 0x06)
 
 /** `text`'s Keccak-256 in lowercase hex, without 0x (js-sha3's keccak256 of a string: its UTF-8 bytes). */
 export const keccak256Hex = (text) =>
