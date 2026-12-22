@@ -30,11 +30,18 @@ async function until(check, what, limit = WAIT_MS) {
 
 /**
  * Runs the `steps` ({what must work: how it is checked}) in their order, in the app started for them: `title` names
- * them in what is printed. A step gets {app, page, node, seed, people, folder, open, visit, chatWith}.
+ * them in what is printed. A step gets {app, page, node, seed, people, folder, open, visit, chatWith}. `more` adds
+ * accounts by name, `prepare({seed, node, people})` changes the saved data before the app reads it.
  */
-async function runSteps(title, steps) {
+async function runSteps(title, steps, {more = [], prepare = () => {}} = {}) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'idena-e2e-'))
-  const people = await makeAccounts(['me_tester', 'alice', 'bob', 'stranger'])
+  const people = await makeAccounts([
+    'me_tester',
+    'alice',
+    'bob',
+    'stranger',
+    ...more,
+  ])
   const me = people.me_tester
   const node = createNode({
     me,
@@ -43,6 +50,7 @@ async function runSteps(title, steps) {
     head: HEAD,
   })
   const seed = socialSeed({me, ...people}, node)
+  prepare({seed, node, people})
   const url = await node.listen()
   let app = null
   let failed = null

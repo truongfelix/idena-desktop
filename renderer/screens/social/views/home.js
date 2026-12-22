@@ -1,7 +1,7 @@
 /* eslint-disable react/prop-types */
 import React from 'react'
 import {useTranslation} from 'react-i18next'
-import {HStack, Stack, Text} from '@chakra-ui/react'
+import {Box, HStack, Stack, Text} from '@chakra-ui/react'
 import {SmallText} from '../../../shared/components/components'
 import {useSocial} from '../provider'
 import {displayName, shortAddress, MIN_SEARCH, searchSocial} from '../people'
@@ -9,21 +9,39 @@ import {PostRow} from '../components/post'
 import {TopicRow} from '../components/topic'
 import {FeedSort} from '../feed'
 import {feedPosts} from '../hiding'
-import {applyFeedFilter, isFollowed} from '../feed-filter'
-import {FeedFilterButton, FeedFilterLine} from '../components/feed-filter'
+import {applyFeedFilter, isFollowed, isRanked} from '../feed-filter'
+import {
+  FeedFilterButton,
+  FeedFilterLine,
+  FeedTabs,
+} from '../components/feed-filter'
+import {NearRow} from '../components/near-row'
+import {NewPostsButton} from '../components/new-posts'
 import {TOPIC_PREFIX, topicList} from '../topics'
-import {ContactRow, PAGE_SIZE, Rows, SearchField, ShowMore} from './common'
+import {
+  ContactRow,
+  MoreOnScroll,
+  PAGE_SIZE,
+  Rows,
+  SearchField,
+  useShownCount,
+} from './common'
 import {PersonAvatar} from '../components/profile-public'
-import {useKeptState} from '../kept-state'
+import {keep, useKeptState} from '../kept-state'
+import {useHeldFeed} from '../held-feed-hooks'
+
+const shownKey = (filter) => `home.shown:${JSON.stringify(filter)}`
 
 /**
- * The Feed, as the phone app's: the search bar with the feed's filter at its end (feed-filter.js; the line under it
- * names a filter that is not the default), then the posts. `openList` opens the people or the topics followed.
+ * The Feed: the search bar with the feed's filter at its end, the tabs (the filters most used, feed-filter.js; a line
+ * under them names a filter that no tab says in full), then the posts, more of them as one scrolls. Once scrolled
+ * down, the new posts of others wait behind a button (held-feed.js). `openList` opens the people or the topics followed.
  */
 export function Home({now, openThread, openProfile, onRename, openList}) {
   const {t} = useTranslation()
   // The feed as shown: without what is blocked or hidden (hiding.js).
   const {
+    cache,
     shownFeed: feed,
     me,
     hidden,
@@ -37,17 +55,14 @@ export function Home({now, openThread, openProfile, onRename, openList}) {
   // Kept while the app runs: the way back from a result finds the search and the feed as they were (B-106).
   const [query, setQuery] = useKeptState('home.query', '')
   const [searched, setSearched] = React.useState(query)
-  // A new filter starts at the first page.
-  const [shown, setShown] = useKeptState(
-    `home.shown:${JSON.stringify(filter)}`,
-    PAGE_SIZE
-  )
+  const feedKey = shownKey(filter)
+  const [shown, setShown] = useShownCount(feedKey)
   React.useEffect(() => {
     const timer = setTimeout(() => setSearched(query), 250)
     return () => clearTimeout(timer)
   }, [query])
 
-  const posts = React.useMemo(
+  const live = React.useMemo(
     () =>
       // Muted accounts and, at Hide, posts with a picture leave the feeds only: the search still finds them.
       applyFeedFilter(feedPosts(feed, hidden, me), filter, {
@@ -70,6 +85,30 @@ export function Home({now, openThread, openProfile, onRename, openList}) {
     () => (topicSearch ? topicList(feed, query) : []),
     [feed, query, topicSearch]
   )
+  const boxRef = React.useRef()
+  const listRef = React.useRef()
+  const isFeed = !topicSearch && !searching
+  const {posts, waiting, isLive, showNew, startAfresh} = useHeldFeed({
+    boxRef,
+    feedKey,
+    live,
+    shown,
+    me,
+    height: cache?.authorsHeight ?? 0,
+    isRanked: isRanked(sort),
+    isShown: isFeed,
+  })
+  // A new filter or search starts at the first page.
+  const changeFilter = (next) => {
+    keep(shownKey(next), PAGE_SIZE)
+    setFeedFilter(next)
+    startAfresh()
+  }
+  const changeQuery = (next) => {
+    setQuery(next)
+    setShown(PAGE_SIZE)
+    startAfresh()
+  }
   const topicQuery = query.trim().slice(TOPIC_PREFIX.length)
 
   let empty = t('No posts found yet.')
@@ -87,14 +126,20 @@ export function Home({now, openThread, openProfile, onRename, openList}) {
   else if (sort === FeedSort.Tips) empty = t('No tipped post in this period.')
 
   return (
-    <Stack spacing={3} w="full">
+    // Near the top the browser must not keep a post in place as new ones come above it: they would come unseen.
+    <Stack
+      ref={boxRef}
+      spacing={3}
+      w="full"
+      sx={{overflowAnchor: isLive ? 'none' : 'auto'}}
+    >
       <SearchField
         value={query}
-        onChange={setQuery}
+        onChange={changeQuery}
         trailing={
           <FeedFilterButton
             filter={filter}
-            onChange={setFeedFilter}
+            onChange={changeFilter}
             peopleCount={
               Object.values(people).filter((one) => one.following).length
             }
@@ -103,8 +148,11 @@ export function Home({now, openThread, openProfile, onRename, openList}) {
           />
         }
       />
-      {!topicSearch && !searching && (
-        <FeedFilterLine filter={filter} onChange={setFeedFilter} />
+      {isFeed && (
+        <>
+          <FeedTabs filter={filter} onChange={changeFilter} />
+          <FeedFilterLine filter={filter} onChange={changeFilter} />
+        </>
       )}
       {topicSearch && (
         <Stack spacing={2}>
@@ -189,26 +237,39 @@ export function Home({now, openThread, openProfile, onRename, openList}) {
           })}
         </Stack>
       )}
-      {!topicSearch && !searching && (
-        <>
-          {posts.length === 0 && <SmallText>{empty}</SmallText>}
-          <Rows>
-            {posts.slice(0, shown).map((node) => (
-              <PostRow
-                key={node.id}
-                node={node}
-                now={now}
-                onOpen={() => openThread(node.id)}
-                onProfile={openProfile}
-              />
-            ))}
-          </Rows>
-          <ShowMore
-            shown={shown}
-            total={posts.length}
-            onMore={() => setShown(shown + PAGE_SIZE)}
+      {isFeed && (
+        <Box ref={listRef} tabIndex={-1} outline="none">
+          <NewPostsButton
+            count={waiting}
+            onClick={() => {
+              showNew()
+              // The button leaves: the keyboard goes on from the first post.
+              listRef.current?.focus({preventScroll: true})
+            }}
           />
-        </>
+          <Stack spacing={3}>
+            {posts.length === 0 && <SmallText>{empty}</SmallText>}
+            <Rows>
+              {posts.slice(0, shown).map((node) => (
+                <NearRow key={node.id} id={node.id}>
+                  {() => (
+                    <PostRow
+                      node={node}
+                      now={now}
+                      onOpen={() => openThread(node.id)}
+                      onProfile={openProfile}
+                    />
+                  )}
+                </NearRow>
+              ))}
+            </Rows>
+            <MoreOnScroll
+              shown={shown}
+              total={posts.length}
+              onMore={() => setShown(shown + PAGE_SIZE)}
+            />
+          </Stack>
+        </Box>
       )}
     </Stack>
   )

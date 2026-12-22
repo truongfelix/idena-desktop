@@ -2,9 +2,13 @@ import {FeedPeriod, FeedSort} from './feed'
 import {person} from './people'
 import {
   DEFAULT_FEED_FILTER,
+  FeedTab,
+  TAB_FILTERS,
   applyFeedFilter,
+  feedTab,
   filterSummary,
   isDefaultFilter,
+  isTabFilter,
 } from './feed-filter'
 import {a, b, c} from './test-helpers'
 
@@ -80,5 +84,48 @@ describe('the feed filter', () => {
     expect(ids({people: true})).toEqual([3])
     expect(ids({topics: true})).toEqual([2])
     expect(ids({people: true, topics: true})).toEqual([3, 2])
+  })
+})
+
+describe('the tabs over the feed', () => {
+  it('open on the latest activity of everyone', () => {
+    expect(feedTab(DEFAULT_FEED_FILTER)).toBe(FeedTab.Latest)
+  })
+
+  it('are each on with the filter they set, which needs no line to name it', () => {
+    for (const tab of Object.values(FeedTab)) {
+      expect(feedTab(TAB_FILTERS[tab])).toBe(tab)
+      expect(isTabFilter(TAB_FILTERS[tab])).toBe(true)
+    }
+  })
+
+  it('stay on for a narrower choice, which the line names', () => {
+    const people = {...DEFAULT_FEED_FILTER, people: true}
+    expect(feedTab(people)).toBe(FeedTab.Following)
+    expect(isTabFilter(people)).toBe(false)
+    const epoch = {
+      ...TAB_FILTERS[FeedTab.Popular],
+      period: FeedPeriod.Epoch,
+    }
+    expect(feedTab(epoch)).toBe(FeedTab.Popular)
+    expect(isTabFilter(epoch)).toBe(false)
+  })
+
+  it('do not mind the period of an order that has none', () => {
+    const latest = {...DEFAULT_FEED_FILTER, period: FeedPeriod.All}
+    expect(isTabFilter(latest)).toBe(true)
+  })
+
+  it('are all off for any other filter', () => {
+    const others = [
+      {...DEFAULT_FEED_FILTER, sort: FeedSort.Tips},
+      {...DEFAULT_FEED_FILTER, sort: FeedSort.Comments},
+      {...DEFAULT_FEED_FILTER, people: true, sort: FeedSort.Newest},
+      {...TAB_FILTERS[FeedTab.Popular], topics: true},
+    ]
+    for (const filter of others) {
+      expect(feedTab(filter)).toBeNull()
+      expect(isTabFilter(filter)).toBe(false)
+    }
   })
 })

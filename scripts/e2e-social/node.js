@@ -71,6 +71,8 @@ function createNode({me, accounts, contract, head}) {
     // The transfers the app asked for, and the hashes of the transactions a block holds.
     transfers: [],
     mined: new Set(),
+    // Who gives their Trust to an address: {address: [givers' addresses]}.
+    trust: {},
     epoch: {
       epoch: 161,
       startBlock: head - 20000,
@@ -154,9 +156,16 @@ function createNode({me, accounts, contract, head}) {
         return person.name
       const holder = Object.values(accounts).find((a) => a.name === asked)
       if (map === 'n:' && holder) return holder.address
+      if (map === 'k:' && state.trust[asked])
+        return String(state.trust[asked].length)
       throw new Error('data is nil')
     },
-    contract_iterateMap: () => ({items: [], continuationToken: null}),
+    contract_iterateMap: ([, prefix]) => ({
+      items: (state.trust[/^t:(0x[0-9a-f]{40}):$/.exec(prefix)?.[1]] ?? []).map(
+        (giver) => ({key: giver, value: String(state.epoch.epoch)})
+      ),
+      continuationToken: null,
+    }),
     bcn_blocksWithAddress: ([{address, from, to}]) =>
       address.toLowerCase() === contract.toLowerCase()
         ? [...state.blocks.keys()].filter((h) => h >= from && h <= to)

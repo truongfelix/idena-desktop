@@ -40,7 +40,7 @@ const stop = (e) => e.stopPropagation()
 const LIST_PICTURES = 4
 
 /** Whether what `ref` holds is on screen or about to be (then for good): what is far below is not fetched yet. */
-function useNear(ref, initial) {
+export function useNear(ref, initial) {
   const [near, setNear] = React.useState(initial)
   React.useEffect(() => {
     if (near) return undefined

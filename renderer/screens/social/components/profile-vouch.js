@@ -41,14 +41,17 @@ export function Action({children, call = null, onClick, isDisabled, ...props}) {
   )
 }
 
+/** An action that leaves the front to Follow, Message and Trust: its text alone, at the left edge. */
+const QUIET = {variant: 'ghost', color: 'blue.500', px: 2, ml: -2}
+
 /**
- * On another person's profile: who vouches for them; Vouch for them (an account without an identity, by a validated
+ * On another person's profile (who vouches for them is in its header): Vouch for them (an account without an identity, by a validated
  * one), the offer waiting, or End when the account vouches for them; and the challenge of a name its holder may no
  * longer hold (3 calls, one an epoch, in a row: the third gives the name to the challenger).
  */
 export function VouchPanel({address, profile}) {
   const {t} = useTranslation()
-  const {me, names, sending} = useSocial()
+  const {me, sending} = useSocial()
   const {data: mine} = useProfile(me)
   const {data: offer} = useOffer(address, me)
   const epoch = useEpochState()?.epoch ?? null
@@ -57,27 +60,21 @@ export function VouchPanel({address, profile}) {
   if (!profilesEnabled || !profile || !me) return null
   const iVouch = profile.voucher === me
   const canOffer =
-    !profile.voucher && isVouchable(profile.state) && isValidated(mine?.state)
+    // A banned account's profile comes before it is read, without its state (moderation-feed.js).
+    profile.state !== undefined &&
+    !profile.voucher &&
+    isVouchable(profile.state) &&
+    isValidated(mine?.state)
   const step =
     hiddenName && epoch !== null
       ? challengeStep(challenge ?? null, epoch, address)
       : null
   const mayClaim = mine?.inStanding
+  const canVouch = canOffer && offer !== undefined
+  if (!iVouch && !canVouch && !step) return null
 
   return (
     <Stack spacing={1}>
-      {showsVoucher(profile) && (
-        <Text>
-          {iVouch
-            ? t('You vouch for them.')
-            : t('Vouched for by {{name}}', {
-                name: displayName(profile.voucher, names),
-              })}
-          {!profile.inStanding &&
-            profile.voucher &&
-            ` ${t('(their voucher is not validated now)')}`}
-        </Text>
-      )}
       <HStack spacing={2} flexWrap="wrap">
         {/* The contract ends the vouch at the member's next call; End frees the slot now. */}
         {iVouch && !showsVoucher(profile) && (
@@ -89,6 +86,7 @@ export function VouchPanel({address, profile}) {
         )}
         {iVouch && (
           <Action
+            {...QUIET}
             call={ProfileCall.endVouch(address)}
             onClick={() =>
               sending.prepareProfile('endVouch', () =>
@@ -101,6 +99,7 @@ export function VouchPanel({address, profile}) {
         )}
         {canOffer && offer === null && (
           <Action
+            {...QUIET}
             call={ProfileCall.vouch(address)}
             onClick={() =>
               sending.prepareProfile(
@@ -124,6 +123,7 @@ export function VouchPanel({address, profile}) {
               {t('Your offer waits for them to accept it.')}
             </SmallText>
             <Action
+              {...QUIET}
               call={ProfileCall.cancelOffer(address)}
               onClick={() =>
                 sending.prepareProfile('cancelOffer', () =>
@@ -207,10 +207,11 @@ export function MyVouching({profile}) {
   const {data: offers} = useOffersTo(me)
   if (!profilesEnabled || !me) return null
   const isMember = isActingMember(profile)
+  if (!profile?.voucher && !isMember && !offers?.length) return null
   return (
     <Stack spacing={1}>
       {profile?.voucher && (
-        <HStack spacing={2}>
+        <HStack spacing={2} flexWrap="wrap">
           <Text>
             {t('Vouched for by {{name}}', {
               name: displayName(profile.voucher, names),

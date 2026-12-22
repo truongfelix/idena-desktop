@@ -100,7 +100,10 @@ export const notifyKindLabels = (t) => ({
   [NotifyKind.Mentions]: t('Mentions'),
 })
 
-/** One entry of a profile list as the phone's card: what it answered, liked or tipped, then the post. */
+/**
+ * One entry of a profile's Replies, Comments, Likes or Tips as the phone's card: what it answered, liked or tipped, then
+ * the post, without its media.
+ */
 export function ProfileItemCard({item, tab, now, onOpen, onProfile}) {
   const {t} = useTranslation()
   const {names} = useSocial()
@@ -148,9 +151,7 @@ export function ProfileItemCard({item, tab, now, onOpen, onProfile}) {
         call={node.call}
         lines={showHeader ? FEED_TEXT_LINES : 4}
         maxH={420}
-        media={tab === 'media'}
-        // The Media tab is where media is looked at: its videos and sounds play there, as in a thread.
-        inThread={tab === 'media'}
+        media={false}
       />
       <Counts node={node} />
     </Stack>

@@ -284,6 +284,8 @@ describe('the feed under moderation', () => {
       banned: expect.objectContaining({reason: 'Spam'}),
     })
     expect(moderatedProfile(profile, a, state, 240)).toBe(profile)
+    // One's own, not read yet, is not taken for an empty one.
+    expect(moderatedProfile(undefined, b, state, 240, b)).toBeUndefined()
   })
 
   it('never hides a like, but a like with media', () => {

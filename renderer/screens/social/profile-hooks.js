@@ -94,13 +94,32 @@ export function useProfile(address) {
   return data === query.data ? query : {...query, data}
 }
 
-/** The Trust of `target` (an address or "r/<topic>"): its givers and the counts (readTrust). */
-export function useTrust(target) {
+/** The query of the Trust of `target` (useTrust), for reading several at once. */
+export function trustQuery(target) {
   const key = target ? String(target).toLowerCase() : null
-  return useQuery(
-    ['trust', key],
-    () => readTrust(socialRpc, socialRpcSettled, key),
-    {enabled: profilesEnabled && Boolean(key), staleTime: PROFILE_STALE_MS}
+  return {
+    queryKey: ['trust', key],
+    queryFn: () => readTrust(socialRpc, socialRpcSettled, key),
+    enabled: profilesEnabled && Boolean(key),
+    staleTime: PROFILE_STALE_MS,
+  }
+}
+
+/** The Trust of `target` (an address or "r/<topic>"): its givers and the counts (readTrust). */
+export const useTrust = (target) => useQuery(trustQuery(target))
+
+/** Asks the node again for what it did not answer of the profile, the Trust and the lists on screen. */
+export function useRetryProfile() {
+  const client = useQueryClient()
+  return React.useCallback(
+    () =>
+      client.refetchQueries({
+        active: true,
+        predicate: ({queryKey, state}) =>
+          state.status === 'error' &&
+          ['profile', 'trust'].includes(queryKey[0]),
+      }),
+    [client]
   )
 }
 

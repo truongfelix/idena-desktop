@@ -5,6 +5,14 @@ import {isSocialAddress} from './people'
 // vouches for, from the profiles contract (vouching.js, readMembers). Each row shows the account's identity state,
 // read for all of them in one dna_identity batch.
 
+/** The lists a profile's counts open (views/profile-list-page.js). */
+export const ProfileList = {
+  TrustedBy: 'trusted-by',
+  TrustsGiven: 'trusts-given',
+  Members: 'members',
+  Invitees: 'invitees',
+}
+
 /** An address as the lists keep it: lowercase; null when it is not one. */
 const addressOf = (value) =>
   isSocialAddress(value) ? String(value).toLowerCase() : null

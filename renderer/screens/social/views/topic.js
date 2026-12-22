@@ -8,12 +8,12 @@ import {useSocial} from '../provider'
 import {PostTarget} from '../contract'
 import {topicChannel, topicFeed} from '../topics'
 import {feedPosts} from '../hiding'
+import {NearRow} from '../components/near-row'
 import {PostRow, TopicShown} from '../components/post'
 import {FollowTopicChip, TopicAvatar} from '../components/topic'
 import {Chip} from '../components/chips'
-import {PAGE_SIZE, Rows, ShowMore} from './common'
+import {MoreOnScroll, PAGE_SIZE, Rows, useShownCount} from './common'
 import {TrustButton, TrustLine} from '../components/profile-public'
-import {useKeptState} from '../kept-state'
 
 /**
  * The page of a topic, as the phone app's: its Trust, Follow (its posts join the Following feed), Trust, Block (its
@@ -30,7 +30,7 @@ export function TopicView({name, now, openThread, openProfile}) {
     setTopicBlocked,
   } = useSocial()
   const isBlocked = blockedTopics.includes(name)
-  const [shown, setShown] = useKeptState(`topic.shown:${name}`, PAGE_SIZE)
+  const [shown, setShown] = useShownCount(`topic.shown:${name}`)
   // Without muted accounts' posts and, at Hide, those with a picture (leavesFeeds).
   const posts = React.useMemo(
     () => topicFeed(feedPosts(feed, hidden, me), name),
@@ -76,17 +76,20 @@ export function TopicView({name, now, openThread, openProfile}) {
       )}
       <Rows>
         {posts.slice(0, shown).map((node) => (
-          <PostRow
-            key={node.id}
-            node={node}
-            now={now}
-            onOpen={() => openThread(node.id)}
-            onProfile={openProfile}
-            topicShown={TopicShown.Not}
-          />
+          <NearRow key={node.id} id={node.id}>
+            {() => (
+              <PostRow
+                node={node}
+                now={now}
+                onOpen={() => openThread(node.id)}
+                onProfile={openProfile}
+                topicShown={TopicShown.Not}
+              />
+            )}
+          </NearRow>
         ))}
       </Rows>
-      <ShowMore
+      <MoreOnScroll
         shown={shown}
         total={posts.length}
         onMore={() => setShown(shown + PAGE_SIZE)}

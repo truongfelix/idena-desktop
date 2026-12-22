@@ -6,6 +6,17 @@ import {lastHistoryMove} from './page-history'
 // (B-105: every view opened at its top, back included).
 const positions = new Map()
 
+// The scroll of a page whose content is about to be replaced before its address changes (notePageScroll).
+let noted = null
+
+/**
+ * Notes `top`, the page's scroll, for the move about to start: what takes the page before then (the Social editor)
+ * is shorter, and the scroll read as the move starts would be its own.
+ */
+export const notePageScroll = (top) => {
+  noted = top
+}
+
 /** How long a position is tried while the page's list loads, in frames (about 3 s). */
 const RESTORE_FRAMES = 180
 
@@ -29,7 +40,9 @@ export function usePageScroll(ref) {
   pathRef.current = asPath
   React.useEffect(() => {
     const save = () => {
-      if (ref.current) positions.set(pathRef.current, ref.current.scrollTop)
+      if (ref.current)
+        positions.set(pathRef.current, noted ?? ref.current.scrollTop)
+      noted = null
     }
     router.events.on('routeChangeStart', save)
     return () => router.events.off('routeChangeStart', save)

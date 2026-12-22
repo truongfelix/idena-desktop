@@ -7,6 +7,7 @@ import Layout from '../shared/components/layout'
 import {ErrorDetails} from '../shared/components/states'
 import {SmallText, Page, PageTitle} from '../shared/components/components'
 import {PrimaryButton} from '../shared/components/button'
+import {notePageScroll} from '../shared/utils/page-scroll'
 import {useSocial} from '../screens/social/provider'
 import {isSocialAddress} from '../screens/social/people'
 import {
@@ -30,6 +31,12 @@ import {Notifications} from '../screens/social/views/inbox'
 import {ProfileView} from '../screens/social/views/profile'
 import {WaitingLine} from '../screens/social/components/waiting-line'
 import {BackToTop} from '../screens/social/components/back-to-top'
+import {
+  DISCOVER_PAGE_PX,
+  DiscoverColumn,
+  SkipToDiscover,
+  useRoomForDiscover,
+} from '../screens/social/components/discover'
 import {TopicView} from '../screens/social/views/topic'
 import {SettingsTab, SocialSettingsView} from '../screens/social/views/settings'
 import {ModerationTab, ModerationView} from '../screens/social/views/moderation'
@@ -177,11 +184,25 @@ export default function SocialPage() {
     topic !== null ||
     view === View.Settings
 
+  // The column beside the Feed itself. Every view has the page padding that makes room for it: the tabs stay where they
+  // are on the way from one to another.
+  const hasRoom = useRoomForDiscover()
+  const showsDiscover =
+    hasRoom && !onPage && view === View.Feed && !sending.draft
+
+  // The pinned tabs row; the ↑ button scrolls the page that holds it (B-175).
+  const headerRef = React.useRef()
+
   // The editor is a step of the history (editor-history.js): the way back closes it as Cancel does, and Cancel or a
   // sent post step back to the thread or page it was opened from. A draft left open on another page closes too.
   const hasDraft = Boolean(sending.draft)
   const hasCompose = query.compose !== undefined
   const editorRef = React.useRef({hadDraft: hasDraft, hadCompose: hasDraft})
+  // As the draft opens, while the page still shows what the editor takes the place of: the way back finds its scroll.
+  if (hasDraft && !editorRef.current.hadDraft && !hasCompose) {
+    const area = scrollingParent(headerRef.current)
+    if (area) notePageScroll(area.scrollTop)
+  }
   React.useEffect(() => {
     const move = editorMove({...editorRef.current, hasDraft, hasCompose})
     editorRef.current = {hadDraft: hasDraft, hadCompose: hasCompose}
@@ -213,8 +234,6 @@ export default function SocialPage() {
     idKey
   )
   const pinnedEditorRef = React.useRef()
-  // The pinned tabs row; the ↑ button scrolls the page that holds it (B-175).
-  const headerRef = React.useRef()
   const scrollArea = React.useCallback(
     () => scrollingParent(headerRef.current),
     []
@@ -271,6 +290,8 @@ export default function SocialPage() {
     )
   // Otherwise the editor takes the page while it is open, as for a new post.
   else if (sending.draft) content = <Editor now={now} status={status} />
+  // The editor just closed and its step is about to leave the history: a list drawn before then would start afresh.
+  else if (hasCompose && postId === null) content = null
   else if (postId !== null)
     content = thread ? (
       <SocialThread
@@ -416,9 +437,10 @@ export default function SocialPage() {
     <Layout>
       <OpenTopicContext.Provider value={openTopic}>
         <MentionContext.Provider value={mentions}>
-          <Page>
-            <Stack spacing={4} w="full" maxW="3xl" sx={SOCIAL_FONT_SIZES}>
-              <Flex align="center" justify="space-between">
+          <Page {...(hasRoom ? {px: DISCOVER_PAGE_PX} : {})}>
+            <Stack spacing={4} w="full" sx={SOCIAL_FONT_SIZES}>
+              {/* Over the feed and its column both: as wide in every view, nothing of it moves between them. */}
+              <Flex align="center" justify="space-between" maxW="3xl">
                 <PageTitle mb={0}>{t('Social')}</PageTitle>
                 <HStack
                   as="button"
@@ -463,65 +485,91 @@ export default function SocialPage() {
                   bg="surface"
                   py={2}
                 >
-                  {onPage ? (
-                    <HStack spacing={4} minH={8}>
-                      <Button
-                        variant="link"
-                        leftIcon={<BackIcon />}
-                        flexShrink={0}
-                        onClick={() => router.back()}
+                  <Box maxW="3xl">
+                    {onPage ? (
+                      <HStack spacing={4} minH={8}>
+                        <Button
+                          variant="link"
+                          leftIcon={<BackIcon />}
+                          flexShrink={0}
+                          onClick={() => router.back()}
+                        >
+                          {t('Back')}
+                        </Button>
+                        {chatKey !== null && query.list === undefined && (
+                          <ChatTitle
+                            chatKey={chatKey}
+                            openProfile={openProfile}
+                          />
+                        )}
+                      </HStack>
+                    ) : (
+                      <HStack
+                        spacing={0}
+                        flexWrap="wrap"
+                        columnGap={1}
+                        rowGap={2}
                       >
-                        {t('Back')}
-                      </Button>
-                      {chatKey !== null && query.list === undefined && (
-                        <ChatTitle
-                          chatKey={chatKey}
-                          openProfile={openProfile}
-                        />
-                      )}
-                    </HStack>
-                  ) : (
-                    <HStack spacing={1} flexWrap="wrap" rowGap={2}>
-                      <TabButton
-                        isActive={view === View.Feed}
-                        onClick={() => go({view: View.Feed})}
-                      >
-                        {t('Feed')}
-                      </TabButton>
-                      <TabButton
-                        isActive={view === View.Messages}
-                        badge={unreadConversations}
-                        onClick={() => go({view: View.Messages})}
-                      >
-                        {t('Messages')}
-                      </TabButton>
-                      <TabButton
-                        isActive={view === View.Notifications}
-                        badge={unread.length + offersTo.length}
-                        onClick={() => go({view: View.Notifications})}
-                      >
-                        {t('Notifications')}
-                      </TabButton>
-                      <TabButton
-                        isActive={view === View.Profile}
-                        onClick={() => go({view: View.Profile})}
-                      >
-                        {t('Profile')}
-                      </TabButton>
-                      <Box flex={1} />
-                      <PrimaryButton
-                        isDisabled={!sending.canAct}
-                        onClick={() => sending.startDraft(PostTarget.newPost())}
-                      >
-                        {t('Post')}
-                      </PrimaryButton>
-                    </HStack>
-                  )}
-                  {/* Pinned too: in a long thread or conversation the answer to an action is not out of view. */}
-                  {status && <Box pt={2}>{status}</Box>}
+                        <TabButton
+                          isActive={view === View.Feed}
+                          onClick={() => {
+                            // On it already: back to its top, whatever its address says.
+                            if (view === View.Feed)
+                              scrollArea()?.scrollTo({top: 0})
+                            else go({view: View.Feed})
+                          }}
+                        >
+                          {t('Feed')}
+                        </TabButton>
+                        <TabButton
+                          isActive={view === View.Messages}
+                          badge={unreadConversations}
+                          onClick={() => go({view: View.Messages})}
+                        >
+                          {t('Messages')}
+                        </TabButton>
+                        <TabButton
+                          isActive={view === View.Notifications}
+                          badge={unread.length + offersTo.length}
+                          onClick={() => go({view: View.Notifications})}
+                        >
+                          {t('Notifications')}
+                        </TabButton>
+                        <TabButton
+                          isActive={view === View.Profile}
+                          onClick={() => go({view: View.Profile})}
+                        >
+                          {t('Profile')}
+                        </TabButton>
+                        <Box flex={1} />
+                        <PrimaryButton
+                          isDisabled={!sending.canAct}
+                          onClick={() =>
+                            sending.startDraft(PostTarget.newPost())
+                          }
+                        >
+                          {t('Post')}
+                        </PrimaryButton>
+                      </HStack>
+                    )}
+                    {/* Pinned too: in a long thread or conversation the answer to an action is not out of view. */}
+                    {status && <Box pt={2}>{status}</Box>}
+                  </Box>
                 </Box>
               )}
-              {content}
+              <Flex align="flex-start">
+                <Box flex={1} minW={0} maxW="3xl">
+                  {showsDiscover && <SkipToDiscover />}
+                  {content}
+                </Box>
+                {showsDiscover && (
+                  <DiscoverColumn
+                    now={now}
+                    openThread={openThread}
+                    openProfile={openProfile}
+                  />
+                )}
+              </Flex>
             </Stack>
             {!sending.draft && postId === null && chatKey === null && (
               <BackToTop areaOf={scrollArea} />
