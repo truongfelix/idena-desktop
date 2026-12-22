@@ -2837,5 +2837,8 @@
   "Other_transactions": "Inne",
   "Burn_amount": "Spalone",
   "None_limit": "Brak",
-  "Next ad": "Następna reklama"
+  "Next ad": "Następna reklama",
+  "Terminate_voting": "Zlikwiduj",
+  "Terminate_invitation": "Zlikwiduj",
+  "Terminated_invitation": "Zlikwidowane"
 }

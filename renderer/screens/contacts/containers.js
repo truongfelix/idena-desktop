@@ -309,7 +309,7 @@ export function ContactCard({
 
   // eslint-disable-next-line no-nested-ternary
   const status = isTerminatedInvite({terminateHash, terminating, state})
-    ? t('Terminated')
+    ? t('Terminated', {context: 'invitation'})
     : // eslint-disable-next-line no-nested-ternary
     isInviteExpired
     ? t('Expired invitation')

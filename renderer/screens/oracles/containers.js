@@ -1661,7 +1661,7 @@ export function TerminateDrawer({
           mt={3}
           ml="auto"
         >
-          {t('Terminate')}
+          {t('Terminate', {context: 'voting'})}
         </PrimaryButton>
       </DrawerFooter>
     </AdDrawer>

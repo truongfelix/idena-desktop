@@ -2759,5 +2759,8 @@
   "Other_transactions": "其他",
   "Burn_amount": "销毁",
   "None_limit": "无",
-  "Next ad": "下一条广告"
+  "Next ad": "下一条广告",
+  "Terminate_voting": "终止",
+  "Terminate_invitation": "终止",
+  "Terminated_invitation": "已终止"
 }

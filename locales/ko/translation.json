@@ -2759,5 +2759,8 @@
   "Other_transactions": "기타",
   "Burn_amount": "소각",
   "None_limit": "없음",
-  "Next ad": "다음 광고"
+  "Next ad": "다음 광고",
+  "Terminate_voting": "종료",
+  "Terminate_invitation": "종료",
+  "Terminated_invitation": "종료됨"
 }

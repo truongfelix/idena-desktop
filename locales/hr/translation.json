@@ -5,7 +5,7 @@
   "Profile": "Profil",
   "Invite": "Pozivnica",
   "New flip": "Novi flip",
-  "Terminate": "Okončaj",
+  "Terminate": "Poništi",
   "Flip has been saved to drafts": "Flip je spremljen u nacrte",
   "Edit flip": "Uredi flip",
   "My Flips": "Moji flipovi",
@@ -2811,5 +2811,8 @@
   "Other_transactions": "Ostale",
   "Burn_amount": "Spaljeno",
   "None_limit": "Nema",
-  "Next ad": "Sljedeći oglas"
+  "Next ad": "Sljedeći oglas",
+  "Terminate_voting": "Okončaj",
+  "Terminate_invitation": "Poništi",
+  "Terminated_invitation": "Poništeno"
 }

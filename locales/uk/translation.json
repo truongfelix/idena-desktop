@@ -2837,5 +2837,8 @@
   "Other_transactions": "Інші",
   "Burn_amount": "Спалено",
   "None_limit": "Немає",
-  "Next ad": "Наступне оголошення"
+  "Next ad": "Наступне оголошення",
+  "Terminate_voting": "Припинити",
+  "Terminate_invitation": "Припинити",
+  "Terminated_invitation": "Припинено"
 }

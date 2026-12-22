@@ -2811,5 +2811,8 @@
   "Other_transactions": "Друге",
   "Burn_amount": "Спаљено",
   "None_limit": "Нема",
-  "Next ad": "Следећа реклама"
+  "Next ad": "Следећа реклама",
+  "Terminate_voting": "Поништи",
+  "Terminate_invitation": "Поништи",
+  "Terminated_invitation": "Поништено"
 }

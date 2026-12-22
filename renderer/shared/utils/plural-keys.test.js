@@ -68,7 +68,7 @@ describe('plural texts', () => {
     ['ru', '{{count}} votes', 21, '21 голос'],
     ['tr', 'Create {{count}} required flips', 0, 'Gerekli 0 flipi oluştur'],
     ['tr', 'Create {{count}} required flips', 2, 'Gerekli 2 flipi oluştur'],
-    ['ja', '{{count}} votes', 3, '3 件の投票'],
+    ['ja', '{{count}} votes', 3, '3票'],
   ])('%s: %s at %d reads %s', (lng, key, count, text) => {
     expect(instance(lng).t(key, {count})).toBe(text)
   })

@@ -2811,5 +2811,8 @@
   "Other_transactions": "Outras",
   "Burn_amount": "Queimado",
   "None_limit": "Nenhum",
-  "Next ad": "Próximo anúncio"
+  "Next ad": "Próximo anúncio",
+  "Terminate_voting": "Encerrar",
+  "Terminate_invitation": "Encerrar",
+  "Terminated_invitation": "Encerrado"
 }

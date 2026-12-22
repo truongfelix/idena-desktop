@@ -2811,5 +2811,8 @@
   "Other_transactions": "Altre",
   "Burn_amount": "Bruciato",
   "None_limit": "Nessuno",
-  "Next ad": "Annuncio successivo"
+  "Next ad": "Annuncio successivo",
+  "Terminate_voting": "Termina",
+  "Terminate_invitation": "Termina",
+  "Terminated_invitation": "Terminato"
 }

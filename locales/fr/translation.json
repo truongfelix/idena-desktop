@@ -2809,5 +2809,8 @@
   "Other_transactions": "Autres",
   "Burn_amount": "Montant brûlé",
   "None_limit": "Aucune",
-  "Next ad": "Annonce suivante"
+  "Next ad": "Annonce suivante",
+  "Terminate_voting": "Résilier",
+  "Terminate_invitation": "Résilier",
+  "Terminated_invitation": "Résilié"
 }

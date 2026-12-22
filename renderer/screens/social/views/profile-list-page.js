@@ -150,7 +150,7 @@ function Invitees({isMe, identity, identityLoading, identityError, onOpen}) {
           })
         }
       >
-        {t('Terminate')}
+        {t('Terminate', {context: 'invitation'})}
       </Action>
     )
   }

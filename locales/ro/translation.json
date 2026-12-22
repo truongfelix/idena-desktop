@@ -2811,5 +2811,8 @@
   "Other_transactions": "Altele",
   "Burn_amount": "Ars",
   "None_limit": "Niciuna",
-  "Next ad": "Reclama următoare"
+  "Next ad": "Reclama următoare",
+  "Terminate_voting": "Reziliază",
+  "Terminate_invitation": "Reziliază",
+  "Terminated_invitation": "Reziliat"
 }

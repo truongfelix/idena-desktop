@@ -641,7 +641,7 @@ export default function ViewVotingPage() {
                               colorScheme="red"
                               onClick={() => send('TERMINATE')}
                             >
-                              {t('Terminate')}
+                              {t('Terminate', {context: 'voting'})}
                             </PrimaryButton>
                           )}
                       </Stack>

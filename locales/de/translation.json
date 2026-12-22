@@ -2785,5 +2785,8 @@
   "Other_transactions": "Andere",
   "Burn_amount": "Verbrannt",
   "None_limit": "Keins",
-  "Next ad": "Nächste Anzeige"
+  "Next ad": "Nächste Anzeige",
+  "Terminate_voting": "Auflösen",
+  "Terminate_invitation": "Auflösen",
+  "Terminated_invitation": "Aufgelöst"
 }

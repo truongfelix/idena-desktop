@@ -2761,5 +2761,8 @@
   "Other_transactions": "Lainnya",
   "Burn_amount": "Dibakar",
   "None_limit": "Tidak ada",
-  "Next ad": "Iklan berikutnya"
+  "Next ad": "Iklan berikutnya",
+  "Terminate_voting": "Hentikan",
+  "Terminate_invitation": "Hentikan",
+  "Terminated_invitation": "Dihentikan"
 }

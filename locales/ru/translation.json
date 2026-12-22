@@ -2837,5 +2837,8 @@
   "Other_transactions": "Другие",
   "Burn_amount": "Сожжено",
   "None_limit": "Нет",
-  "Next ad": "Следующее объявление"
+  "Next ad": "Следующее объявление",
+  "Terminate_voting": "Уничтожить",
+  "Terminate_invitation": "Уничтожить",
+  "Terminated_invitation": "Уничтожено"
 }

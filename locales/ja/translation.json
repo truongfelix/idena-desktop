@@ -2760,5 +2760,8 @@
   "Other_transactions": "その他",
   "Burn_amount": "バーン",
   "None_limit": "なし",
-  "Next ad": "次の広告"
+  "Next ad": "次の広告",
+  "Terminate_voting": "終結",
+  "Terminate_invitation": "取り消す",
+  "Terminated_invitation": "取り消し済"
 }

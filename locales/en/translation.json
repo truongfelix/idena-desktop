@@ -2783,5 +2783,8 @@
   "Other_transactions": "Other",
   "Burn_amount": "Burn",
   "None_limit": "None",
-  "Next ad": "Next ad"
+  "Next ad": "Next ad",
+  "Terminate_voting": "Terminate",
+  "Terminate_invitation": "Terminate",
+  "Terminated_invitation": "Terminated"
 }

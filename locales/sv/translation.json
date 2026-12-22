@@ -2785,5 +2785,8 @@
   "Other_transactions": "Övriga",
   "Burn_amount": "Bränt",
   "None_limit": "Ingen",
-  "Next ad": "Nästa annons"
+  "Next ad": "Nästa annons",
+  "Terminate_voting": "Avsluta",
+  "Terminate_invitation": "Avsluta",
+  "Terminated_invitation": "Avslutad"
 }

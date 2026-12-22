@@ -2785,5 +2785,8 @@
   "Other_transactions": "Други",
   "Burn_amount": "Изгорени",
   "None_limit": "Няма",
-  "Next ad": "Следваща реклама"
+  "Next ad": "Следваща реклама",
+  "Terminate_voting": "Прекрати",
+  "Terminate_invitation": "Прекрати",
+  "Terminated_invitation": "Прекратено"
 }

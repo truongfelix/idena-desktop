@@ -2785,5 +2785,8 @@
   "Other_transactions": "Άλλες",
   "Burn_amount": "Καύση",
   "None_limit": "Κανένα",
-  "Next ad": "Επόμενη διαφήμιση"
+  "Next ad": "Επόμενη διαφήμιση",
+  "Terminate_voting": "Τερματισμός",
+  "Terminate_invitation": "Τερματισμός",
+  "Terminated_invitation": "Τερματίστηκε"
 }

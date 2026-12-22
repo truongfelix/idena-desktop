@@ -2788,5 +2788,8 @@
   "Other_transactions": "Diğer",
   "Burn_amount": "Yakılan",
   "None_limit": "Yok",
-  "Next ad": "Sonraki reklam"
+  "Next ad": "Sonraki reklam",
+  "Terminate_voting": "Sona Erdir",
+  "Terminate_invitation": "Sona Erdir",
+  "Terminated_invitation": "Sonlandırıldı"
 }
