@@ -66,6 +66,31 @@ describe('database bridge with LevelDB', () => {
     })
   })
 
+  it('finishes what was asked before closing, and does what is asked meanwhile', async () => {
+    const descriptor = {
+      name: 'integration',
+      prefixes: [{name: 'records', options: {valueEncoding: 'json'}}],
+    }
+    await bridge.put(descriptor, 'first', 1)
+    const done = {ok: true, value: null}
+
+    const before = bridge.put(descriptor, 'before', 2)
+    const closed = bridge.close(descriptor)
+    const during = bridge.put(descriptor, 'during', 3)
+    await expect(Promise.all([before, closed, during])).resolves.toEqual([
+      done,
+      done,
+      done,
+    ])
+
+    await expect(bridge.get(descriptor, 'before')).resolves.toMatchObject({
+      value: 2,
+    })
+    await expect(bridge.get(descriptor, 'during')).resolves.toMatchObject({
+      value: 3,
+    })
+  })
+
   it('waits for a page being left to let go of the files', async () => {
     const descriptor = {name: 'integration'}
     await bridge.put(descriptor, 'first', 'one')
