@@ -155,6 +155,26 @@ const steps = {
     )
   },
 
+  'the editor, cancelled, gives back the place in the feed': async ({
+    page,
+    open,
+  }) => {
+    await open('')
+    await page.getByText('Three pictures').waitFor()
+    await until(async () => {
+      await inPage(page, 'end')
+      return page.getByText('Crowd post 69', {exact: true}).isVisible()
+    }, 'the oldest posts come while scrolling')
+    const before = await inPage(page, 4000)
+    await page.getByRole('button', {name: 'Post', exact: true}).click()
+    await page.waitForURL(/compose=/)
+    await page.getByRole('button', {name: 'Cancel'}).click()
+    await until(
+      async () => Math.abs((await inPage(page, null)) - before) < 200,
+      'the feed is where it was left'
+    )
+  },
+
   'new posts wait behind a button while one reads': async ({
     page,
     node,

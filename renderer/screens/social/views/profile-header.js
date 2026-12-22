@@ -385,7 +385,7 @@ function IdentityLine({
  * The header of the profile of `address`: `name` (shown name, or null), `nameNote` (the private name given here when
  * the title is the claimed one, B-72, or null), `isReading` (its public `profile` is not known yet), `identityQuery`
  * (useSocialIdentity), `activity` (its likes and tips received and given, or null); `onEdit` opens one's own profile
- * editor, `openSettings(tab)` Social settings (at the people or the topics followed). `rowRef` takes the row of the
+ * editor (null until the profile is read; `onRetry`, when that failed, reads it again), `openSettings(tab)` Social settings (at the people or the topics followed). `rowRef` takes the row of the
  * picture and the name: ProfileBar takes over once it is out of view.
  */
 export function ProfileHeader({
@@ -404,6 +404,8 @@ export function ProfileHeader({
   openChat,
   openSettings,
   onEdit,
+  onRetry = null,
+  isRetrying = false,
   rowRef,
 }) {
   const {t} = useTranslation()
@@ -465,8 +467,20 @@ export function ProfileHeader({
               )}
               {isMe && (
                 <>
-                  {profilesEnabled && (
-                    <Chip onClick={onEdit}>{t('Edit profile')}</Chip>
+                  {profilesEnabled && onRetry && (
+                    <>
+                      <SmallText role="status" color="red.500">
+                        {t('The node does not answer')}
+                      </SmallText>
+                      <Chip isLoading={isRetrying} onClick={() => onRetry()}>
+                        {t('Retry')}
+                      </Chip>
+                    </>
+                  )}
+                  {profilesEnabled && !onRetry && (
+                    <Chip isDisabled={!onEdit} onClick={onEdit}>
+                      {t('Edit profile')}
+                    </Chip>
                   )}
                   <OwnProfileMenu
                     onEdit={onEdit}

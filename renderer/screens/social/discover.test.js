@@ -4,6 +4,7 @@ import {
   activeTopics,
   discoverInput,
   nextLists,
+  peopleShown,
   peopleToFollow,
   popularPosts,
   shownLists,
@@ -312,5 +313,37 @@ describe('shownLists', () => {
   it('gives the posts as they are now', () => {
     const now = [node(1, bob, {topic: 'one', likers: [me, dave]}), feed[1]]
     expect(shownLists(lists, input(now)).popular[0].likeCalls).toHaveLength(2)
+  })
+})
+
+describe('peopleShown', () => {
+  const trust = (count) => ({data: {counted: Array(count).fill({})}})
+  const one = (address, likedBy) => ({address, likedBy})
+
+  it('orders by the numbers shown, without those with nothing to say', () => {
+    const suggested = [one('a', 0), one('b', 0), one('c', 2), one('d', 3)]
+    const trusts = [trust(1), trust(0), {isError: true}, trust(4)]
+    expect(peopleShown(suggested, trusts)).toEqual([
+      {address: 'd', likedBy: 3, trustedBy: 4},
+      {address: 'a', likedBy: 0, trustedBy: 1},
+      {address: 'c', likedBy: 2, trustedBy: 0},
+    ])
+  })
+
+  it('fills the places of those whose Trusts count no longer', () => {
+    const suggested = [one('a', 0), one('b', 0), one('c', 2)]
+    const trusts = suggested.map(() => trust(0))
+    expect(peopleShown(suggested, trusts, 2)).toEqual([
+      {address: 'c', likedBy: 2, trustedBy: 0},
+    ])
+  })
+
+  it('waits for them all before anyone moves', () => {
+    const suggested = [one('a', 0), one('b', 5), one('c', 2)]
+    const trusts = [trust(1), {isLoading: true}, trust(9)]
+    expect(peopleShown(suggested, trusts, 2)).toEqual([
+      {address: 'a', likedBy: 0, trustedBy: null},
+      {address: 'b', likedBy: 5, trustedBy: null},
+    ])
   })
 })

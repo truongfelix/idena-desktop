@@ -16,6 +16,8 @@ export const REBUILD_AFTER = 5 * 60
 
 export const MAX_TOPICS = 5
 export const MAX_PEOPLE = 5
+/** People worked out for the MAX_PEOPLE shown: the Trusts stored may count no longer (peopleShown). */
+export const PEOPLE_READ = 2 * MAX_PEOPLE
 export const MAX_POPULAR = 3
 
 function visitThread(node, visit) {
@@ -73,7 +75,7 @@ const storedTrust = (profile) =>
  * people liked: {address, likedBy}. Someone's likes count once per author; one's own on oneself and a banned
  * account's do not. An author nobody trusts or likes is left out. On a tie, the one liked last, then by address.
  */
-export function peopleToFollow(input, max = MAX_PEOPLE) {
+export function peopleToFollow(input, max = PEOPLE_READ) {
   const {posts, people, profiles = {}, now, isBanned} = input
   const since = now - PEOPLE_WINDOW
   const authors = new Map()
@@ -111,6 +113,24 @@ export function peopleToFollow(input, max = MAX_PEOPLE) {
     )
     .slice(0, max)
     .map(({address, likedBy}) => ({address, likedBy}))
+}
+
+/**
+ * The people to show of `people` (peopleToFollow), each with `trustedBy`, the Trusts that count now, from `trusts`
+ * (the query of each one's Trust, readTrust): in the order of the numbers shown, without those with nothing to say.
+ * While any is read, the first ones as they are, `trustedBy` null: they take their places in one change.
+ */
+export function peopleShown(people, trusts, max = MAX_PEOPLE) {
+  if (trusts.some((trust) => trust?.isLoading))
+    return people.slice(0, max).map((one) => ({...one, trustedBy: null}))
+  return people
+    .map((one, index) => ({
+      ...one,
+      trustedBy: trusts[index]?.data?.counted.length ?? 0,
+    }))
+    .filter(({trustedBy, likedBy}) => trustedBy > 0 || likedBy > 0)
+    .sort((a, b) => b.trustedBy - a.trustedBy || b.likedBy - a.likedBy)
+    .slice(0, max)
 }
 
 /** The ids (idKey) of the most liked posts of the week, as the feed's filter ranks them. */

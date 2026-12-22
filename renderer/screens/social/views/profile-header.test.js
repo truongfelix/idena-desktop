@@ -92,4 +92,19 @@ describe("a profile's header", () => {
     expect(failed).toContain('Identity: the node did not answer.')
     expect(failed).toContain('Retry')
   })
+
+  it('offers the editor once the profile is read, and Retry when that failed', () => {
+    const button = (html, label) =>
+      html.match(new RegExp(`<button[^>]*>${label}<`))?.[0]
+    const mine = {address: a, isMe: true}
+    expect(
+      button(render({...mine, onEdit: () => {}}), 'Edit profile')
+    ).not.toContain('disabled=""')
+    expect(button(render({...mine, onEdit: null}), 'Edit profile')).toContain(
+      'disabled=""'
+    )
+    const failed = render({...mine, onEdit: null, onRetry: () => {}})
+    expect(button(failed, 'Edit profile')).toBeUndefined()
+    expect(button(failed, 'Retry')).toBeDefined()
+  })
 })

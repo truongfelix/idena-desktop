@@ -44,15 +44,13 @@ const markup = (feed, client = newClient()) => {
 
 describe('personReason', () => {
   const t = (text, {count}) => text.replace('{{count}}', count)
-  const trust = (count) => ({data: {counted: Array(count).fill({})}})
 
   it('says who trusts, else who liked, and nothing before it is read', () => {
-    expect(personReason(t, trust(12), 3)).toBe('Trusted by 12')
-    expect(personReason(t, trust(0), 3)).toBe('Liked by 3 people')
-    expect(personReason(t, {isError: true}, 3)).toBe('Liked by 3 people')
-    expect(personReason(t, {isLoading: true}, 3)).toBe('')
-    // The Trusts stored are no longer those of validated people.
-    expect(personReason(t, trust(0), 0)).toBeNull()
+    expect(personReason(t, {trustedBy: 12, likedBy: 3})).toBe('Trusted by 12')
+    expect(personReason(t, {trustedBy: 0, likedBy: 3})).toBe(
+      'Liked by 3 people'
+    )
+    expect(personReason(t, {trustedBy: null, likedBy: 3})).toBe('')
   })
 })
 

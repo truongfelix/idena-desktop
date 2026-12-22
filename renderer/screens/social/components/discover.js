@@ -6,7 +6,7 @@ import {Box, Flex, HStack, Stack, Text} from '@chakra-ui/react'
 import {SmallText} from '../../../shared/components/components'
 import {useSocial} from '../provider'
 import {ipfsCid} from '../calls'
-import {discoverInput, nextLists, shownLists} from '../discover'
+import {discoverInput, nextLists, peopleShown, shownLists} from '../discover'
 import {likeCount} from '../feed'
 import {timeAgo} from '../format'
 import {ipfsContentQuery} from '../hooks'
@@ -63,14 +63,14 @@ function useReadIpfs(cids) {
 }
 
 /**
- * Why a person is suggested: the Trusts that count now, as their profile says (`trust`, a query of trustQuery: read
- * from one's own node), else who liked their posts; '' while it is read, null when there is nothing to say.
+ * Why a person is suggested (peopleShown): the Trusts that count now, as their profile says, else who liked their
+ * posts; '' while the Trusts are read.
  */
-export function personReason(t, trust, likedBy) {
-  if (trust?.isLoading) return ''
-  const trustedBy = trust?.data?.counted.length ?? 0
-  if (trustedBy > 0) return t('Trusted by {{count}}', {count: trustedBy})
-  return likedBy > 0 ? t('Liked by {{count}} people', {count: likedBy}) : null
+export function personReason(t, {trustedBy, likedBy}) {
+  if (trustedBy === null) return ''
+  return trustedBy > 0
+    ? t('Trusted by {{count}}', {count: trustedBy})
+    : t('Liked by {{count}} people', {count: likedBy})
 }
 
 function Section({title, children}) {
@@ -226,12 +226,7 @@ export function DiscoverColumn({now, openThread, openProfile}) {
   ])
 
   const trusts = useQueries(suggested.map(({address}) => trustQuery(address)))
-  const persons = suggested
-    .map(({address, likedBy}, index) => ({
-      address,
-      reason: personReason(t, trusts[index], likedBy),
-    }))
-    .filter(({reason}) => reason !== null)
+  const persons = peopleShown(suggested, trusts)
 
   const quotes = popular
     .map((node) => {
@@ -293,7 +288,7 @@ export function DiscoverColumn({now, openThread, openProfile}) {
         )}
         {persons.length > 0 && (
           <Section title={t('People to follow')}>
-            {persons.map(({address, reason}) => (
+            {persons.map(({address, ...person}) => (
               <FollowRow
                 key={address}
                 picture={
@@ -311,7 +306,7 @@ export function DiscoverColumn({now, openThread, openProfile}) {
                 }
                 name={<PersonName address={address} />}
                 // The line keeps its height while the Trust is read.
-                reason={reason || '\u00a0'}
+                reason={personReason(t, person) || '\u00a0'}
                 onOpen={() => openProfile(address)}
                 follow={<FollowChip address={address} />}
               />

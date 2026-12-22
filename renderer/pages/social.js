@@ -7,6 +7,7 @@ import Layout from '../shared/components/layout'
 import {ErrorDetails} from '../shared/components/states'
 import {SmallText, Page, PageTitle} from '../shared/components/components'
 import {PrimaryButton} from '../shared/components/button'
+import {notePageScroll} from '../shared/utils/page-scroll'
 import {useSocial} from '../screens/social/provider'
 import {isSocialAddress} from '../screens/social/people'
 import {
@@ -188,11 +189,19 @@ export default function SocialPage() {
   const showsDiscover =
     hasRoom && !onPage && view === View.Feed && !sending.draft
 
+  // The pinned tabs row; the ↑ button scrolls the page that holds it (B-175).
+  const headerRef = React.useRef()
+
   // The editor is a step of the history (editor-history.js): the way back closes it as Cancel does, and Cancel or a
   // sent post step back to the thread or page it was opened from. A draft left open on another page closes too.
   const hasDraft = Boolean(sending.draft)
   const hasCompose = query.compose !== undefined
   const editorRef = React.useRef({hadDraft: hasDraft, hadCompose: hasDraft})
+  // As the draft opens, while the page still shows what the editor takes the place of: the way back finds its scroll.
+  if (hasDraft && !editorRef.current.hadDraft && !hasCompose) {
+    const area = scrollingParent(headerRef.current)
+    if (area) notePageScroll(area.scrollTop)
+  }
   React.useEffect(() => {
     const move = editorMove({...editorRef.current, hasDraft, hasCompose})
     editorRef.current = {hadDraft: hasDraft, hadCompose: hasCompose}
@@ -224,8 +233,6 @@ export default function SocialPage() {
     idKey
   )
   const pinnedEditorRef = React.useRef()
-  // The pinned tabs row; the ↑ button scrolls the page that holds it (B-175).
-  const headerRef = React.useRef()
   const scrollArea = React.useCallback(
     () => scrollingParent(headerRef.current),
     []
@@ -282,6 +289,8 @@ export default function SocialPage() {
     )
   // Otherwise the editor takes the page while it is open, as for a new post.
   else if (sending.draft) content = <Editor now={now} status={status} />
+  // The editor just closed and its step is about to leave the history: a list drawn before then would start afresh.
+  else if (hasCompose && postId === null) content = null
   else if (postId !== null)
     content = thread ? (
       <SocialThread

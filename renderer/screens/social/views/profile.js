@@ -123,7 +123,13 @@ function ProfilePage({
     `profile.shown:${address}:${tab}`,
     PAGE_SIZE
   )
-  const {data: readProfile, isLoading: isProfileLoading} = useProfile(address)
+  const {
+    data: readProfile,
+    isLoading: isProfileLoading,
+    isError: isProfileError,
+    isFetching: isProfileFetching,
+    refetch: refetchProfile,
+  } = useProfile(address)
   // What the feed read of it meanwhile: the name and the picture are there at once.
   const profile = readProfile ?? profiles?.[address]
   const isReading = !profile && isProfileLoading
@@ -228,7 +234,10 @@ function ProfilePage({
           onRename={onRename}
           openChat={openChat}
           openSettings={openSettings}
-          onEdit={() => setEditing(true)}
+          // Once it is read: a dialog opened before would save an empty bio over the one there is.
+          onEdit={readProfile ? () => setEditing(true) : null}
+          onRetry={isProfileError && !readProfile ? refetchProfile : null}
+          isRetrying={isProfileFetching}
           rowRef={rowRef}
         />
         {isMe ? (
@@ -241,7 +250,6 @@ function ProfilePage({
         )}
         {!isMe && <ModeratePanel address={address} />}
       </Stack>
-      {/* Once it is read: a dialog opened before would save an empty bio over the one there is. */}
       {editing && readProfile && (
         <ProfileEditDialog
           profile={readProfile}

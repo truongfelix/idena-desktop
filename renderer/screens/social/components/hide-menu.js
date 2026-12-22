@@ -240,7 +240,7 @@ export function OwnProfileMenu({onEdit, openSettings}) {
         />
         <MenuList zIndex="popover">
           {profilesEnabled && (
-            <MenuItem onClick={onEdit}>
+            <MenuItem isDisabled={!onEdit} onClick={onEdit}>
               {t('Edit your public profile')}
             </MenuItem>
           )}
