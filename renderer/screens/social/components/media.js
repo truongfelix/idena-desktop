@@ -389,7 +389,7 @@ function VideoPlayer({item, src, maxH}) {
           type="button"
           aria-label={t('Play the video')}
           {...playMark}
-          _hover={{bg: 'blue.500'}}
+          _hover={{bg: 'blue.solid'}}
           onClick={() => {
             // A codec the browser cannot decode refuses here.
             ref.current?.play()?.catch((error) => {

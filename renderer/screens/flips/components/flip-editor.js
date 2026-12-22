@@ -752,9 +752,10 @@ export default function FlipEditor({
                 rotatingPointOffset: 20,
                 lineWidth: '1',
                 cornerColor: colors.white,
-                cornerStrokeColor: colors.blue[500],
+                // Drawn on a canvas, which reads no CSS variable.
+                cornerStrokeColor: '#578fff',
                 transparentCorners: false,
-                borderColor: colors.blue[500],
+                borderColor: '#578fff',
               }}
               usageStatistics={false}
               keepProportions={keepProportions}

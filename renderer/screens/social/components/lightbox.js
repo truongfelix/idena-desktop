@@ -29,7 +29,7 @@ function OverButton({label, icon, ...props}) {
       minW={10}
       color="white"
       bg="rgba(40, 40, 40, 0.85)"
-      _hover={{bg: 'blue.500'}}
+      _hover={{bg: 'blue.solid'}}
       _focus={{boxShadow: 'outline'}}
       aria-label={label}
       title={label}

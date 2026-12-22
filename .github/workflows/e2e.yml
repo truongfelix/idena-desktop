@@ -42,3 +42,5 @@ jobs:
           npm run build
           xvfb-run -a npm run e2e
           xvfb-run -a npm run e2e:social
+          xvfb-run -a npm run e2e:money
+          xvfb-run -a npm run e2e:validation

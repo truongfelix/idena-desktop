@@ -560,7 +560,7 @@ export function Thumbnail({
             isQualified
             ? hasIrrelevantWords
               ? 'red.500'
-              : 'rgb(87 143 255 / 0.9)'
+              : 'blue.500'
             : 'blue.500'
           : 'transparent'
       }

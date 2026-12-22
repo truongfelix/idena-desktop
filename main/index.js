@@ -55,7 +55,7 @@ const isWin = process.platform === 'win32'
 const isMac = process.platform === 'darwin'
 const isLinux = process.platform === 'linux'
 const isE2ESmoke = process.env.IDENA_E2E_SMOKE === '1'
-// The Social end-to-end tests (scripts/e2e-social.js) drive the built interface themselves.
+// The end-to-end tests (scripts/e2e-social.js, -money, -validation) drive the built interface themselves.
 const isE2E = isE2ESmoke || process.env.IDENA_E2E === '1'
 const isDev = !app.isPackaged && !isE2E
 

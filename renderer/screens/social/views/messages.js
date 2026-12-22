@@ -246,7 +246,7 @@ export function MessagesList({now, openChat, newGroup}) {
                   <Text
                     fontSize="xs"
                     color="white"
-                    bg="blue.500"
+                    bg="blue.solid"
                     rounded="full"
                     minW={5}
                     textAlign="center"

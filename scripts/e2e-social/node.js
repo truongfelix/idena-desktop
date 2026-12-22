@@ -1,5 +1,5 @@
 /* global BigInt */
-// A stand-in for the node of the Social end-to-end tests: an HTTP server that answers the RPC methods the app calls,
+// A stand-in for the node of the end-to-end tests: an HTTP server that answers the RPC methods the app calls,
 // keeps what the app sends, and brings new blocks on demand. No key or address here is real.
 
 const http = require('http')
@@ -68,6 +68,15 @@ function createNode({me, accounts, contract, head}) {
     stored: [],
     blocks: new Map(),
     unknown: new Set(),
+    // The transfers the app asked for, and the hashes of the transactions a block holds.
+    transfers: [],
+    mined: new Set(),
+    epoch: {
+      epoch: 161,
+      startBlock: head - 20000,
+      currentPeriod: 'None',
+      nextValidation: new Date(Date.now() + 4 * 864e5).toISOString(),
+    },
   }
 
   const methods = {
@@ -79,15 +88,11 @@ function createNode({me, accounts, contract, head}) {
       highestBlock: state.head,
     }),
     bcn_lastBlock: () => ({
+      hash: `0x${String(state.head).padStart(64, 'c')}`,
       height: state.head,
       timestamp: Math.floor(Date.now() / 1000),
     }),
-    dna_epoch: () => ({
-      epoch: 161,
-      startBlock: head - 20000,
-      currentPeriod: 'None',
-      nextValidation: new Date(Date.now() + 4 * 864e5).toISOString(),
-    }),
+    dna_epoch: () => state.epoch,
     dna_ceremonyIntervals: () => ({
       FlipLotteryDuration: 300,
       ShortSessionDuration: 120,
@@ -132,14 +137,23 @@ function createNode({me, accounts, contract, head}) {
       state.sent.push(call)
       return `0x${String(state.sent.length).padStart(64, 'e')}`
     },
-    // Known, not in a block yet.
-    bcn_transaction: ([hash]) => ({hash, blockHash: `0x${'0'.repeat(64)}`}),
-    // Only the claimed names of the profiles contract.
+    dna_sendTransaction: ([transfer]) => {
+      state.transfers.push(transfer)
+      return `0x${String(state.transfers.length).padStart(64, 'd')}`
+    },
+    // Known; in a block only once mineTx has put it there.
+    bcn_transaction: ([hash]) => ({
+      hash,
+      blockHash: `0x${(state.mined.has(hash) ? 'c' : '0').repeat(64)}`,
+    }),
+    // Only the names of the profiles contract: the claimed ones by address, and the holder of each.
     contract_readMap: ([, map, key]) => {
-      const address = Buffer.from(key.slice(2), 'hex').toString('utf8')
-      const person = people.get(address)
+      const asked = Buffer.from(key.slice(2), 'hex').toString('utf8')
+      const person = people.get(asked)
       if (map === 'a:' && person && person.name !== 'stranger')
         return person.name
+      const holder = Object.values(accounts).find((a) => a.name === asked)
+      if (map === 'n:' && holder) return holder.address
       throw new Error('data is nil')
     },
     contract_iterateMap: () => ({items: [], continuationToken: null}),
@@ -210,6 +224,13 @@ function createNode({me, accounts, contract, head}) {
 
   return {
     state,
+    // A test adds its own answers here, or replaces one.
+    methods,
+    /** Puts a transaction in a new block. */
+    mineTx(hash) {
+      state.mined.add(hash)
+      state.head += 1
+    },
     /** Keeps a file on the stand-in's IPFS: its ipfs:// address. */
     addFile(bytes) {
       const cid = cidOf(bytes)

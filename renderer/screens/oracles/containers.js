@@ -1143,7 +1143,7 @@ function VotingResultBar({
           <Flex
             align="center"
             justify="center"
-            bg={isMine ? 'brandBlue.500' : 'transparent'}
+            bg={isMine ? 'blue.solid' : 'transparent'}
             borderRadius="full"
             borderWidth={isMine ? 0 : '4px'}
             borderColor="gray.100"

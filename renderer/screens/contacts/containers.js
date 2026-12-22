@@ -247,7 +247,7 @@ function ContactListItem({
       cursor="pointer"
       _hover={{bg: 'gray.50'}}
       _focus={{outline: 0}}
-      _focusVisible={{boxShadow: 'inset 0 0 0 2px #578fff'}}
+      _focusVisible={{boxShadow: 'inset 0 0 0 2px rgb(var(--idena-blue))'}}
       {...props}
     >
       <ContactAvatar address={receiver} w="8" h="8" borderRadius="lg" />
