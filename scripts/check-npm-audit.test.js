@@ -133,7 +133,6 @@ describe('npm audit with dated exceptions', () => {
       path.join(__dirname, 'npm-audit-exceptions.json')
     )
     expect(exceptions.map(({package: name, id}) => `${name} ${id}`)).toEqual([
-      'glob GHSA-c6wh-w8c3-cv3g',
       'tar GHSA-25mm-r35j-6hgm',
       'tar GHSA-mhqm-9wj8-w7r4',
       'tar GHSA-jmj2-9c5q-vw73',
@@ -158,7 +157,7 @@ describe('npm audit with dated exceptions', () => {
       'tar GHSA-343g-5v7x-x325',
       'plist GHSA-rwwr-mcmf-whxp',
     ])
-    const majors = {glob: 7, tar: 7, plist: 3}
+    const majors = {tar: 7, plist: 3}
     expect(
       exceptions.every(
         ({package: name, major, expires}) =>
