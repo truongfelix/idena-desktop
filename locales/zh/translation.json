@@ -2750,7 +2750,7 @@
   "Targeting coefficient increases total score if targeting parameters are set": "如果设置了定向参数，定向系数会提高总分",
   "Total score = Burn * Coefficient": "总分 = 销毁 * 系数",
   "Link": "链接",
-  "Main": "主钱包",
+  "Main": "主要",
   "Reports_moderation": "举报",
   "Comment_transaction": "备注",
   "Invite_action": "邀请",
