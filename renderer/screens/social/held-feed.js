@@ -29,7 +29,8 @@ export function extendHold(hold, posts, shown) {
  * The feed as shown under `hold` (null: as it is), from `live`, the feed now, in its order: {posts, waiting}.
  * The posts drawn stay in their order, each as it is now (its likes, its answers), without those that left; below
  * them, where nothing on screen moves, the others in the feed's order, older posts just read included. The new posts
- * of others are left out and counted (`waiting`); `me`'s come first, or among the others in a ranked order.
+ * of others are left out and counted (`waiting`), and `me`'s come first; in a ranked order both are among the others:
+ * the top is not where they would be.
  */
 export function heldFeed({hold, live, me, isRanked = false}) {
   if (!hold) return {posts: live, waiting: 0}
@@ -42,9 +43,10 @@ export function heldFeed({hold, live, me, isRanked = false}) {
     const {id, call} = node
     const isNew = call.height > hold.height
     if (held.has(id)) now.set(id, node)
-    else if (isNew && call.author !== me) waiting += 1
-    else if (isNew && !isRanked) own.push(node)
-    else others.push(node)
+    else if (isNew && !isRanked) {
+      if (call.author === me) own.push(node)
+      else waiting += 1
+    } else others.push(node)
   }
   const drawn = hold.ids.filter((id) => now.has(id)).map((id) => now.get(id))
   return {posts: own.concat(drawn, others), waiting}

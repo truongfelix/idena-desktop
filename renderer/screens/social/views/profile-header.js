@@ -444,6 +444,8 @@ export function ProfileHeader({
                 <HStack spacing={1}>
                   <Text
                     as="h2"
+                    tabIndex={-1}
+                    outline="none"
                     dir="auto"
                     fontSize="lg"
                     fontWeight={600}

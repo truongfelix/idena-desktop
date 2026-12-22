@@ -8,6 +8,7 @@ import {useSocial} from '../provider'
 import {PostTarget} from '../contract'
 import {topicChannel, topicFeed} from '../topics'
 import {feedPosts} from '../hiding'
+import {NearRow} from '../components/near-row'
 import {PostRow, TopicShown} from '../components/post'
 import {FollowTopicChip, TopicAvatar} from '../components/topic'
 import {Chip} from '../components/chips'
@@ -75,14 +76,17 @@ export function TopicView({name, now, openThread, openProfile}) {
       )}
       <Rows>
         {posts.slice(0, shown).map((node) => (
-          <PostRow
-            key={node.id}
-            node={node}
-            now={now}
-            onOpen={() => openThread(node.id)}
-            onProfile={openProfile}
-            topicShown={TopicShown.Not}
-          />
+          <NearRow key={node.id} id={node.id}>
+            {() => (
+              <PostRow
+                node={node}
+                now={now}
+                onOpen={() => openThread(node.id)}
+                onProfile={openProfile}
+                topicShown={TopicShown.Not}
+              />
+            )}
+          </NearRow>
         ))}
       </Rows>
       <MoreOnScroll

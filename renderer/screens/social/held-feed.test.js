@@ -61,11 +61,12 @@ describe('the feed held while one reads down it', () => {
     expect(shown.waiting).toBe(1)
   })
 
-  it("ranks one's own new post as the others in a ranked order", () => {
-    const live = [post(5), post(4), post(3), post(6, {author: me}), post(2)]
-    expect(ids(heldFeed({hold, live, me, isRanked: true}))).toEqual([
-      5, 4, 3, 6, 2,
-    ])
+  it('ranks new posts as the others in a ranked order: none waits', () => {
+    const own = post(6, {author: me})
+    const live = [post(5), post(4), post(3), own, post(7), post(2)]
+    const shown = heldFeed({hold, live, me, isRanked: true})
+    expect(ids(shown)).toEqual([5, 4, 3, 6, 7, 2])
+    expect(shown.waiting).toBe(0)
   })
 
   it('counts every new post while the own address is not known', () => {

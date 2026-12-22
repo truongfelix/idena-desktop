@@ -13,6 +13,7 @@ import {PostRow} from '../components/post'
 import {MediaGrid} from '../components/profile-media'
 import {
   ProfileTabs,
+  clearOf,
   tabPanelProps,
   useIsBehind,
   useStickyTop,
@@ -201,12 +202,14 @@ function ProfilePage({
         canFollow={!isMe && !isBlocked}
         isShown={isHeaderGone}
         top={stickyTop}
-        onTop={() =>
+        onTop={() => {
+          // The bar leaves on the way: the keyboard goes on from the name above.
+          rowRef.current?.querySelector('h2')?.focus({preventScroll: true})
           scrollingParent(rootRef.current)?.scrollTo({
             top: 0,
             behavior: 'smooth',
           })
-        }
+        }}
         barRef={barRef}
       />
       <Stack spacing={3} pb={2}>
@@ -276,6 +279,7 @@ function ProfilePage({
             spacing={3}
             pt={3}
             minH={minH}
+            sx={clearOf(stickyTop + BAR_HEIGHT + 40)}
             {...tabPanelProps(tab)}
           >
             {cache && !historyDone(cache) && (

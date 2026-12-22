@@ -34,6 +34,7 @@ import {BackToTop} from '../screens/social/components/back-to-top'
 import {
   DISCOVER_PAGE_PX,
   DiscoverColumn,
+  SkipToDiscover,
   useRoomForDiscover,
 } from '../screens/social/components/discover'
 import {TopicView} from '../screens/social/views/topic'
@@ -503,10 +504,20 @@ export default function SocialPage() {
                         )}
                       </HStack>
                     ) : (
-                      <HStack spacing={1} flexWrap="wrap" rowGap={2}>
+                      <HStack
+                        spacing={0}
+                        flexWrap="wrap"
+                        columnGap={1}
+                        rowGap={2}
+                      >
                         <TabButton
                           isActive={view === View.Feed}
-                          onClick={() => go({view: View.Feed})}
+                          onClick={() => {
+                            // On it already: back to its top, whatever its address says.
+                            if (view === View.Feed)
+                              scrollArea()?.scrollTo({top: 0})
+                            else go({view: View.Feed})
+                          }}
                         >
                           {t('Feed')}
                         </TabButton>
@@ -548,6 +559,7 @@ export default function SocialPage() {
               )}
               <Flex align="flex-start">
                 <Box flex={1} minW={0} maxW="3xl">
+                  {showsDiscover && <SkipToDiscover />}
                   {content}
                 </Box>
                 {showsDiscover && (

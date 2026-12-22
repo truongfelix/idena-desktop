@@ -15,6 +15,7 @@ import {
   FeedFilterLine,
   FeedTabs,
 } from '../components/feed-filter'
+import {NearRow} from '../components/near-row'
 import {NewPostsButton} from '../components/new-posts'
 import {TOPIC_PREFIX, topicList} from '../topics'
 import {
@@ -250,13 +251,16 @@ export function Home({now, openThread, openProfile, onRename, openList}) {
             {posts.length === 0 && <SmallText>{empty}</SmallText>}
             <Rows>
               {posts.slice(0, shown).map((node) => (
-                <PostRow
-                  key={node.id}
-                  node={node}
-                  now={now}
-                  onOpen={() => openThread(node.id)}
-                  onProfile={openProfile}
-                />
+                <NearRow key={node.id} id={node.id}>
+                  {() => (
+                    <PostRow
+                      node={node}
+                      now={now}
+                      onOpen={() => openThread(node.id)}
+                      onProfile={openProfile}
+                    />
+                  )}
+                </NearRow>
               ))}
             </Rows>
             <MoreOnScroll

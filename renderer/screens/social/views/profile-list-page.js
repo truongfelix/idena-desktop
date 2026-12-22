@@ -23,6 +23,7 @@ import {Action} from '../components/profile-vouch'
 import {PersonAvatar, useTrustSplit} from '../components/profile-public'
 import {
   ProfileTabs,
+  clearOf,
   tabPanelProps,
   useStickyTop,
   useTabStart,
@@ -283,6 +284,8 @@ export function ProfileListPage({address, list, openProfile}) {
         spacing={3}
         pt={3}
         minH={minH}
+        // The title and the tabs.
+        sx={clearOf(stickyTop + 80)}
         {...tabPanelProps(list)}
       >
         {list === ProfileList.TrustedBy && (

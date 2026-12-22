@@ -84,6 +84,11 @@ export const tabPanelProps = (value) => ({
   'aria-labelledby': tabId(value),
 })
 
+/** What the keyboard reaches in the panel stops under the `height` pixels pinned over it, not behind them. */
+export const clearOf = (height) => ({
+  '& button, & a, & [tabindex]': {scrollMarginTop: `${height + 8}px`},
+})
+
 /** The `top` (pixels) that sets a sticky box right under what is pinned above `ref` (pinnedAbove), as it is now. */
 export function useStickyTop(ref) {
   const [top, setTop] = React.useState(0)

@@ -1668,6 +1668,8 @@
   "{{count}} members": "{{count}} members",
   "{{count}} trusted by": "{{count}} trusted by",
   "{{count}} trusts given": "{{count}} trusts given",
+  "{{count}} trusts given_one": "{{count}} trust given",
+  "{{count}} trusts given_other": "{{count}} trusts given",
   "{{count}} vouched members": "{{count}} vouched members",
   "Identities": "Identities",
   "Nobody's Trust counts yet.": "Nobody's Trust counts yet.",

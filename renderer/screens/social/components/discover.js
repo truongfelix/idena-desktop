@@ -3,6 +3,7 @@ import React from 'react'
 import {useTranslation} from 'react-i18next'
 import {useQueries} from 'react-query'
 import {Box, Flex, HStack, Stack, Text} from '@chakra-ui/react'
+import {PrimaryButton} from '../../../shared/components/button'
 import {SmallText} from '../../../shared/components/components'
 import {useSocial} from '../provider'
 import {ipfsCid} from '../calls'
@@ -18,16 +19,16 @@ import {timeAgo} from '../format'
 import {ipfsContentQuery} from '../hooks'
 import {activeBan} from '../moderation'
 import {ModerationContext} from '../moderation-hooks'
-import {oneLine, takeWhole} from '../people'
+import {oneLine, person as personMark, takeWhole} from '../people'
 import {trustQuery} from '../profile-hooks'
 import {historyDone} from '../scan'
 import {topicChannel} from '../topics'
-import {FollowChip} from './chips'
+import {SmallFollowChip} from './chips'
 import {HeartIcon} from './icons'
 import {PersonName} from './identity'
 import {ProfilePicture} from './profile-public'
 import {useStickyTop} from './profile-tabs'
-import {FollowTopicChip, OpenTopicContext, TopicAvatar} from './topic'
+import {OpenTopicContext, TopicAvatar} from './topic'
 import {STRONG} from './theme'
 
 /** The window from which the column has its place: the app opens at 1080, on Windows with its frame in it. */
@@ -54,6 +55,26 @@ export const useRoomForDiscover = () =>
  * other pages once the feed (768), the column (280) and the gap (24) fit beside the sidebar (200).
  */
 export const DISCOVER_PAGE_PX = 'clamp(24px, calc((100vw - 1275px) / 2), 80px)'
+
+const COLUMN_ID = 'social-discover'
+
+/**
+ * For the keyboard, seen once focused: from before the feed, which goes on as one goes down it, straight to the column
+ * after it.
+ */
+export function SkipToDiscover() {
+  const {t} = useTranslation()
+  return (
+    <PrimaryButton
+      position="absolute"
+      zIndex={3}
+      sx={{'&:not(:focus)': {opacity: 0, pointerEvents: 'none'}}}
+      onClick={() => document.getElementById(COLUMN_ID)?.focus()}
+    >
+      {`${t('Discover')} →`}
+    </PrimaryButton>
+  )
+}
 
 /** What a text longer than two lines of the column is cut at, before the browser clamps it. */
 const QUOTE_LENGTH = 200
@@ -199,7 +220,17 @@ function PopularRow({node, text, onOpen}) {
  */
 export function DiscoverColumn({now, openThread, openProfile}) {
   const {t} = useTranslation()
-  const {shownFeed, hidden, me, people, profiles, cache} = useSocial()
+  const {
+    shownFeed,
+    hidden,
+    me,
+    people,
+    setPerson,
+    followedTopics,
+    setTopicFollowed,
+    profiles,
+    cache,
+  } = useSocial()
   const {state: moderation, epoch} = React.useContext(ModerationContext)
   const openTopic = React.useContext(OpenTopicContext)
   const columnRef = React.useRef()
@@ -275,6 +306,9 @@ export function DiscoverColumn({now, openThread, openProfile}) {
   return (
     <Box
       ref={columnRef}
+      id={COLUMN_ID}
+      tabIndex={-1}
+      outline="none"
       as="aside"
       aria-label={t('Discover')}
       position="sticky"
@@ -305,7 +339,14 @@ export function DiscoverColumn({now, openThread, openProfile}) {
                       })
                 }
                 onOpen={() => openTopic(name)}
-                follow={<FollowTopicChip name={name} />}
+                follow={
+                  <SmallFollowChip
+                    isFollowing={followedTopics.includes(name)}
+                    onClick={() =>
+                      setTopicFollowed(name, !followedTopics.includes(name))
+                    }
+                  />
+                }
               />
             ))}
           </Section>
@@ -332,7 +373,15 @@ export function DiscoverColumn({now, openThread, openProfile}) {
                 // The line keeps its height while the Trust is read.
                 reason={personReason(t, person) || '\u00a0'}
                 onOpen={() => openProfile(address)}
-                follow={<FollowChip address={address} />}
+                follow={
+                  <SmallFollowChip
+                    isFollowing={Boolean(people[address]?.following)}
+                    onClick={() => {
+                      const current = people[address] || personMark(address)
+                      setPerson({...current, following: !current.following})
+                    }}
+                  />
+                }
               />
             ))}
           </Section>

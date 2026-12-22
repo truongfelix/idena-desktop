@@ -1695,6 +1695,8 @@
   "{{count}} members": "{{count}} membres",
   "{{count}} trusted by": "A la confiance de {{count}}",
   "{{count}} trusts given": "Confiances données : {{count}}",
+  "{{count}} trusts given_one": "Confiances données : {{count}}",
+  "{{count}} trusts given_other": "Confiances données : {{count}}",
   "{{count}} vouched members": "{{count}} membres garantis",
   "Identities": "Identités",
   "Nobody's Trust counts yet.": "La Confiance de personne ne compte encore.",

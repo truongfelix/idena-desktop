@@ -46,8 +46,6 @@ export const SOCIAL_FONT_SIZES = {
   '--chakra-fontSizes-mdx': '17px',
   '--chakra-fontSizes-base': '18px',
   '--chakra-fontSizes-lg': '20px',
-  // The app's grey (2.8:1 on white) is hard to read at these many small texts: the text's own color, lighter.
-  '--chakra-colors-muted': 'rgb(var(--idena-text) / 0.78)',
 }
 
 export const useNow = () => {
