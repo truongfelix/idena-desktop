@@ -36,6 +36,7 @@
     "e2e:social": "node scripts/e2e-social.js",
     "e2e:feed": "node scripts/e2e-feed.js",
     "e2e:money": "node scripts/e2e-money.js",
+    "e2e:safety": "node scripts/e2e-safety.js",
     "e2e:validation": "node scripts/e2e-validation.js",
     "setup:sources": "node scripts/setup-sources.js",
     "update:sources": "node scripts/setup-sources.js --update",

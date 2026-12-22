@@ -34,6 +34,9 @@ import {
   ImportPrivateKeyDialog,
   LocaleSwitcher,
 } from '../../screens/settings/containers'
+import {KeyBackupCheckDialog} from '../../screens/settings/key-backup-check'
+import {ReminderSettings} from '../../screens/settings/reminder-settings'
+import {useIdentityState} from '../../shared/providers/identity-context'
 import {PrivateKeyIcon} from '../../shared/components/icons'
 import {useReleaseCheckText} from '../../shared/components/release-check'
 
@@ -41,7 +44,7 @@ const {clear: clearFlips} = global.flipStore || {}
 const inviteDb = global.invitesDb || {}
 
 function Settings() {
-  const {t} = useTranslation()
+  const {t, i18n} = useTranslation()
 
   const toast = useToast()
 
@@ -51,8 +54,14 @@ function Settings() {
       render: () => <Toast title={title} />,
     })
 
-  const {runInternalNode, useExternalNode, imageSearch, releaseCheck, theme} =
-    useSettingsState()
+  const {
+    runInternalNode,
+    useExternalNode,
+    imageSearch,
+    releaseCheck,
+    theme,
+    keyBackups,
+  } = useSettingsState()
   const {setImageSearch, setReleaseCheck, setTheme} = useSettingsDispatch()
   const releaseCheckText = useReleaseCheckText()
 
@@ -67,6 +76,15 @@ function Settings() {
     onOpen: onOpenImportPk,
     onClose: onCloseImportPk,
   } = useDisclosure()
+
+  const {
+    isOpen: isOpenCheck,
+    onOpen: onOpenCheck,
+    onClose: onCloseCheck,
+  } = useDisclosure()
+
+  const {address} = useIdentityState()
+  const backupAt = keyBackups?.[address?.toLowerCase()]
 
   return (
     <SettingsLayout>
@@ -122,6 +140,10 @@ function Settings() {
           </Stack>
         </SettingsSection>
 
+        <SettingsSection title={t('Notifications')}>
+          <ReminderSettings />
+        </SettingsSection>
+
         <SettingsSection title={t('Updates')}>
           <Stack isInline spacing={3} align="center">
             <Box>
@@ -148,9 +170,20 @@ function Settings() {
           <Flex justify="space-between" align="center" py={6}>
             <Stack isInline spacing={3} align="center">
               <PrivateKeyIcon boxSize="5" />
-              <Text fontSize="mdx" fontWeight={500}>
-                {t('My private key')}
-              </Text>
+              <Box>
+                <Text fontSize="mdx" fontWeight={500}>
+                  {t('My private key')}
+                </Text>
+                <Text color="muted">
+                  {backupAt
+                    ? t('Backup checked on {{date}}', {
+                        date: new Date(backupAt).toLocaleDateString(
+                          i18n.language
+                        ),
+                      })
+                    : t('No backup checked yet')}
+                </Text>
+              </Box>
             </Stack>
             <Stack isInline align="center">
               <Flex align="center">
@@ -179,6 +212,10 @@ function Settings() {
               <VDivider h={3} />
               <SettingsLinkButton onClick={onOpenExportPk}>
                 {t('Export')}
+              </SettingsLinkButton>
+              <VDivider h={3} />
+              <SettingsLinkButton onClick={onOpenCheck}>
+                {t('Check my backup')}
               </SettingsLinkButton>
             </Stack>
           </Flex>
@@ -228,6 +265,8 @@ function Settings() {
         isOpen={isOpenExportPk}
         onClose={onCloseExportPk}
       />
+
+      <KeyBackupCheckDialog isOpen={isOpenCheck} onClose={onCloseCheck} />
 
       <ImportPrivateKeyDialog
         isOpen={isOpenImportPk}

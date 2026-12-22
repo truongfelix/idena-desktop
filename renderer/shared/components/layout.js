@@ -22,7 +22,6 @@ import semver from 'semver'
 import NextLink from 'next/link'
 import Sidebar from './sidebar'
 import {useDebounce} from '../hooks/use-debounce'
-import {useEpochState} from '../providers/epoch-context'
 import {loadPersistentStateValue, persistItem} from '../utils/persist'
 import {
   DnaSignInDialog,
@@ -50,12 +49,7 @@ import {
 } from './components'
 import {ActivateMiningDrawer} from '../../screens/home/components'
 import {activateMiningMachine} from '../../screens/home/machines'
-import {
-  callRpc,
-  eitherState,
-  shouldShowUpcomingValidationNotification,
-  showWindowNotification,
-} from '../utils/utils'
+import {callRpc, eitherState} from '../utils/utils'
 import {useChainState, useSyncStep} from '../providers/chain-context'
 import {
   SyncPhase,
@@ -251,40 +245,10 @@ export function LayoutContainer(props) {
 }
 
 function NormalApp({skipBanner, children}) {
-  const {t} = useTranslation()
-
-  const epoch = useEpochState()
-
   useAutoStartLottery()
   useAutoStartValidation()
 
   useValidationToast()
-
-  const [validationNotificationEpoch, setValidationNotificationEpoch] =
-    React.useState(
-      () => loadPersistentStateValue('validationNotification', 'epoch') || 0
-    )
-
-  React.useEffect(() => {
-    if (
-      !shouldShowUpcomingValidationNotification(
-        epoch,
-        validationNotificationEpoch
-      )
-    ) {
-      return
-    }
-    showWindowNotification(
-      t('Idena validation will start soon'),
-      t('Keep your app opened'),
-      () => {
-        global.ipcRenderer.send('showMainWindow')
-      }
-    )
-    const newEpoch = epoch.epoch + 1
-    setValidationNotificationEpoch(newEpoch)
-    persistItem('validationNotification', 'epoch', newEpoch)
-  }, [epoch, validationNotificationEpoch, setValidationNotificationEpoch, t])
 
   const failToast = useFailToast()
 

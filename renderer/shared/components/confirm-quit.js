@@ -13,6 +13,7 @@ import {
 } from '@chakra-ui/react'
 import {PrimaryButton, SecondaryButton} from './button'
 import {callRpc} from '../utils/utils'
+import {stopMining} from '../api/dna'
 import {useChainState} from '../providers/chain-context'
 import {useSettingsState} from '../providers/settings-context'
 import {useFailToast} from '../hooks/use-toast'
@@ -156,7 +157,7 @@ function ConfirmQuitDialog({onClose, onError, ...props}) {
               onClick={async () => {
                 try {
                   await withTimeout(
-                    callRpc('dna_becomeOffline', {}),
+                    stopMining(),
                     MINING_CHECK_TIMEOUT_MS,
                     t('The node does not answer')
                   )

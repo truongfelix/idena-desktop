@@ -2,6 +2,7 @@
 import api from './api-client'
 import {strip} from '../utils/obj'
 import {callRpc} from '../utils/utils'
+import {persistItem} from '../utils/persist'
 
 export async function sendInvite({to, amount}) {
   const {data} = await api().post('/', {
@@ -237,4 +238,11 @@ export async function importKey(key, password, config) {
 export async function fetchNetworkSize() {
   const {networkSize} = await callRpc('dna_globalState')
   return networkSize
+}
+
+/** Stops mining because the person asked: no reminder tells them of it later (components/reminders.js). */
+export async function stopMining() {
+  const hash = await callRpc('dna_becomeOffline', {})
+  persistItem('validationNotification', 'miningStoppedAt', Date.now())
+  return hash
 }

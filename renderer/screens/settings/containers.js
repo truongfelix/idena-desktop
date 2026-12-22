@@ -34,6 +34,7 @@ import {
   Toast,
   Tooltip,
 } from '../../shared/components/components'
+import {ErrorDetails} from '../../shared/components/states'
 import {FillCenter} from '../oracles/components'
 import {callRpc, eitherState} from '../../shared/utils/utils'
 import {
@@ -69,8 +70,29 @@ import {RouterPortSettings} from './router-port'
 import {NodeReportsSettings} from './node-reports'
 import {AVAILABLE_LANGS, isoLangs} from '../../i18n'
 import {EyeIcon, EyeOffIcon} from '../../shared/components/icons'
+import {KeyBackupCheckDialog} from './key-backup-check'
 
-export function ExportPrivateKeyDialog({onClose, ...props}) {
+/** The export of the private key, then the check of what was saved. */
+export function ExportPrivateKeyDialog({isOpen, onClose, ...props}) {
+  const [isChecking, setIsChecking] = React.useState(false)
+  const close = () => {
+    setIsChecking(false)
+    onClose()
+  }
+  return (
+    <>
+      <ExportDialog
+        isOpen={isOpen && !isChecking}
+        onClose={close}
+        onCheck={() => setIsChecking(true)}
+        {...props}
+      />
+      <KeyBackupCheckDialog isOpen={isOpen && isChecking} onClose={close} />
+    </>
+  )
+}
+
+function ExportDialog({isOpen, onClose, onCheck, ...props}) {
   const {t} = useTranslation()
 
   const [current, send] = useMachine(
@@ -109,23 +131,37 @@ export function ExportPrivateKeyDialog({onClose, ...props}) {
             RESET: 'password',
           },
         },
-        fail: {},
+        fail: {
+          entry: [assign({error: (_, {data}) => data})],
+          on: {
+            RESET: 'password',
+          },
+        },
       },
     })
   )
 
-  const {password, encodedPrivateKey} = current.context
+  const {password, encodedPrivateKey, error} = current.context
 
   const is = (state) => eitherState(current, state)
 
   const [revealPassword, setRevealPassword] = React.useState()
 
-  const {onCopy} = useClipboard(encodedPrivateKey)
+  const {onCopy, hasCopied} = useClipboard(encodedPrivateKey)
+
+  // Closed in any way, the dialog forgets the password and the key.
+  React.useEffect(() => {
+    if (!isOpen) {
+      send('RESET')
+      setRevealPassword(false)
+    }
+  }, [isOpen, send])
 
   return (
     <Dialog
       size="mdx"
       title={t('Export private key')}
+      isOpen={isOpen}
       onClose={onClose}
       {...props}
     >
@@ -188,24 +224,28 @@ export function ExportPrivateKeyDialog({onClose, ...props}) {
                     _active={null}
                     onClick={onCopy}
                   >
-                    {t('Copy')}
+                    {hasCopied ? t('Copied') : t('Copy')}
                   </Button>
                 </Flex>
                 <Input type="password" value={encodedPrivateKey} isDisabled />
               </Stack>
             </FormControl>
+            <Text color="muted">
+              {t(
+                'Save the code and its password outside this computer, then check what you saved.'
+              )}
+            </Text>
+          </Stack>
+        )}
+        {is('fail') && (
+          <Stack spacing={2} role="alert">
+            <Text>{t('The node did not export the key.')}</Text>
+            <ErrorDetails error={error} />
           </Stack>
         )}
       </DialogBody>
       <DialogFooter>
-        <SecondaryButton
-          onClick={() => {
-            send('RESET')
-            onClose()
-          }}
-        >
-          {t('Close')}
-        </SecondaryButton>
+        <SecondaryButton onClick={onClose}>{t('Close')}</SecondaryButton>
         {is('password') && (
           <PrimaryButton
             isDisabled={!password}
@@ -214,6 +254,16 @@ export function ExportPrivateKeyDialog({onClose, ...props}) {
             }}
           >
             {t('Export')}
+          </PrimaryButton>
+        )}
+        {is('encoded') && (
+          <PrimaryButton onClick={onCheck}>
+            {t('Check my backup')}
+          </PrimaryButton>
+        )}
+        {is('fail') && (
+          <PrimaryButton onClick={() => send('RESET')}>
+            {t('Try again')}
           </PrimaryButton>
         )}
       </DialogFooter>

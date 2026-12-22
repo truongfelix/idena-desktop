@@ -14,7 +14,7 @@ import {
 } from '@chakra-ui/react'
 import {useTranslation} from 'react-i18next'
 import {QRCodeSVG as QrCode} from 'qrcode.react'
-import {PrimaryButton} from '../../shared/components/button'
+import {PrimaryButton, SecondaryButton} from '../../shared/components/button'
 import {ErrorDetails, LoadingRows} from '../../shared/components/states'
 import {
   Avatar,
@@ -36,6 +36,7 @@ import {
   WalletDrawerHeaderIconBox,
 } from './components'
 import {callRpc, isAddress, toLocaleDna} from '../../shared/utils/utils'
+import {TransferReview, useTransferReview} from './review'
 import {useRecipient} from '../social/profile-hooks'
 import {useShownName} from '../social/components/profile-public'
 import {profilesEnabled} from '../social/profiles'
@@ -162,114 +163,137 @@ export function SendDnaDrawer({address, onSend, onFail, ...props}) {
   const recipient = useRecipient(toText)
 
   const [state, dispatch] = React.useReducer(
-    (prevState, action) => {
-      const {type = typeof action === 'string' && action, ...actionParams} =
-        action
-
+    (prevState, {type, ...params}) => {
       switch (type) {
+        case 'review':
+          return {status: 'review', transfer: params.transfer}
         case 'submit':
-        case 'mine': {
-          return {
-            ...prevState,
-            ...actionParams,
-            status: 'pending',
-          }
-        }
+        case 'mine':
+          return {...prevState, ...params, status: 'pending'}
+        // Not sent: the review stays, to try again or go back.
+        case 'fail':
+          return {...prevState, status: 'review'}
+        case 'edit':
         case 'done':
-          return {
-            ...prevState,
-            hash: null,
-            amount: null,
-            to: null,
-            status: 'done',
-          }
-        case 'error':
-          return {...prevState, error: action.error, status: 'error'}
-
+          return {status: 'idle'}
         default:
           return prevState
       }
     },
-    {
-      status: 'idle',
-    }
+    {status: 'idle'}
   )
+  const {status, transfer, hash} = state
 
   const {onClose} = props
 
-  useTrackTx(state.hash, {
+  const reset = React.useCallback(() => {
+    dispatch({type: 'done'})
+    setToText('')
+  }, [])
+
+  useTrackTx(hash, {
     onMined: React.useCallback(() => {
-      dispatch('done')
+      reset()
       onClose()
-    }, [onClose]),
+    }, [onClose, reset]),
   })
 
-  const isPending = state.status === 'pending'
+  const isPending = status === 'pending'
+  const isReviewing = status !== 'idle'
+
+  const review = useTransferReview(transfer)
+
+  const fail = (error) => {
+    // eslint-disable-next-line no-unused-expressions
+    onFail?.(error.message)
+  }
+
+  const reviewTransfer = (e) => {
+    e.preventDefault()
+    const {from, amount, comment} = Object.fromEntries(new FormData(e.target))
+    // "@name" sends to its holder, as shown under the field; an address as typed.
+    const to = recipient.address
+
+    try {
+      if (!to || !isAddress(to)) {
+        throw new Error(`Incorrect 'To' address: ${toText}`)
+      }
+
+      if (!(amount > 0)) {
+        throw new Error(`Incorrect Amount: ${amount}`)
+      }
+
+      const bytes = commentBytes(comment)
+      if (bytes?.length > MAX_COMMENT_BYTES) {
+        throw new Error(
+          t('The comment is too long: {{count}} bytes at most.', {
+            count: MAX_COMMENT_BYTES,
+            nsSeparator: '|',
+          })
+        )
+      }
+
+      dispatch({
+        type: 'review',
+        transfer: {
+          to,
+          from,
+          amount,
+          payload: commentPayload(bytes),
+          comment: comment.trim(),
+          name:
+            recipient.recipient.kind === 'name'
+              ? `@${recipient.recipient.name}`
+              : null,
+        },
+      })
+    } catch (error) {
+      fail(error)
+    }
+  }
+
+  // Sends what the review shows, not what the fields hold now.
+  const sendTransfer = async () => {
+    if (isPending) return
+    dispatch({type: 'submit'})
+    const {to, from, amount, payload} = transfer
+    try {
+      const result = await callRpc('dna_sendTransaction', {
+        to,
+        from,
+        amount,
+        payload,
+      })
+      // eslint-disable-next-line no-unused-expressions
+      onSend?.(result)
+      dispatch({type: 'mine', hash: result})
+    } catch (error) {
+      dispatch({type: 'fail'})
+      fail(error)
+    }
+  }
 
   return (
     <WalletDrawer
       isMining={isPending}
-      onClose={() => {
-        dispatch('done')
-        props.onClose()
-      }}
       {...props}
+      onClose={() => {
+        // A transfer on its way stays: opened again, the drawer still says so.
+        if (!isPending) reset()
+        onClose()
+      }}
     >
-      <WalletDrawerHeader title={t('Send iDNA')}>
+      <WalletDrawerHeader
+        title={isReviewing ? t('Check your transfer') : t('Send iDNA')}
+      >
         <WalletDrawerHeaderIconBox colorScheme="red">
           <SendOutIcon color="red.500" />
         </WalletDrawerHeaderIconBox>
       </WalletDrawerHeader>
       <DrawerBody>
-        <Box mt="6">
-          <form
-            id="sendDna"
-            onSubmit={async (e) => {
-              e.preventDefault()
-
-              dispatch('submit')
-
-              const {from, amount, comment} = Object.fromEntries(
-                new FormData(e.target)
-              )
-              // "@name" sends to its holder, as shown under the field; an address as typed.
-              const to = recipient.address
-
-              try {
-                if (!to || !isAddress(to)) {
-                  throw new Error(`Incorrect 'To' address: ${toText}`)
-                }
-
-                if (amount <= 0) {
-                  throw new Error(`Incorrect Amount: ${amount}`)
-                }
-
-                const bytes = commentBytes(comment)
-                if (bytes?.length > MAX_COMMENT_BYTES) {
-                  throw new Error(
-                    t('The comment is too long: {{count}} bytes at most.', {
-                      count: MAX_COMMENT_BYTES,
-                      nsSeparator: '|',
-                    })
-                  )
-                }
-
-                const result = await callRpc('dna_sendTransaction', {
-                  to,
-                  from,
-                  amount,
-                  payload: commentPayload(bytes),
-                })
-                // eslint-disable-next-line no-unused-expressions
-                onSend?.(result)
-                dispatch({type: 'mine', hash: result})
-              } catch (error) {
-                dispatch({type: 'error', error: error.message})
-                // eslint-disable-next-line no-unused-expressions
-                onFail?.(error.message)
-              }
-            }}
-          >
+        {/* Kept while the review shows, for the way back. */}
+        <Box mt="6" display={isReviewing ? 'none' : 'block'}>
+          <form id="sendDna" onSubmit={reviewTransfer}>
             <Stack spacing="6">
               <WalletDrawerFormControl label={t('From')}>
                 <Input name="from" defaultValue={address} isReadOnly />
@@ -310,16 +334,31 @@ export function SendDnaDrawer({address, onSend, onFail, ...props}) {
             </Stack>
           </form>
         </Box>
+        {isReviewing && <TransferReview transfer={transfer} review={review} />}
       </DrawerBody>
       <DrawerFooter>
-        <PrimaryButton
-          type="submit"
-          form="sendDna"
-          isLoading={isPending}
-          loadingText={t('Sending')}
-        >
-          {t('Send')}
-        </PrimaryButton>
+        {isReviewing ? (
+          <HStack spacing={2}>
+            <SecondaryButton
+              isDisabled={isPending}
+              onClick={() => dispatch({type: 'edit'})}
+            >
+              {t('Back')}
+            </SecondaryButton>
+            <PrimaryButton
+              isDisabled={review.isLoading || review.isTooMuch}
+              isLoading={isPending}
+              loadingText={t('Sending')}
+              onClick={sendTransfer}
+            >
+              {t('Send')}
+            </PrimaryButton>
+          </HStack>
+        ) : (
+          <PrimaryButton type="submit" form="sendDna">
+            {t('Continue')}
+          </PrimaryButton>
+        )}
       </DrawerFooter>
     </WalletDrawer>
   )

@@ -5,7 +5,6 @@ import relativeTime from 'dayjs/plugin/relativeTime'
 import {QueryClient} from 'react-query'
 import i18n from '../../i18n'
 import {getRpcParams} from '../api/api-client'
-import {EpochPeriod} from '../types'
 
 dayjs.extend(duration)
 dayjs.extend(relativeTime)
@@ -133,19 +132,6 @@ export function showWindowNotification(title, notificationBody, onclick) {
   })
   notification.onclick = onclick
   return true
-}
-
-export function shouldShowUpcomingValidationNotification(
-  epoch,
-  upcomingValidationEpoch
-) {
-  if (!epoch) {
-    return false
-  }
-  const isFlipLottery = epoch.currentPeriod === EpochPeriod.FlipLottery
-  const currentEpoch = epoch.epoch
-  const notificationShown = currentEpoch + 1 === upcomingValidationEpoch
-  return isFlipLottery && !notificationShown
 }
 
 export function calculateInvitationRewardRatio(

@@ -29,6 +29,13 @@ regexes = [
 ]
 
 [[allowlists]]
+description = "Encrypted export of the throwaway key 0x1111…11 in the backup test (renderer/screens/settings/key-backup.test.js)"
+regexTarget = "match"
+regexes = [
+  '''^KEY =\s+'b42a8339f97e705e4167c78b5a899f01e410fa5145383e780579b328afae83cf03373e224bb32a014835b2bdca46fe8b2229fddf892799434a35ee97'$''',
+]
+
+[[allowlists]]
 description = "The image search key of 2019, in history only (removed from the tree in 2019)"
 commits = [
   "5b296268b524e1afda45a5f0f87a1d124e303f11",
