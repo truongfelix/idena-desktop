@@ -2832,5 +2832,10 @@
   "Reports_moderation": "Zgłoszenia",
   "Comment_transaction": "Komentarz",
   "Invite_action": "Zaproś",
-  "View_menu": "Widok"
+  "View_menu": "Widok",
+  "Report_flip": "Zgłoś",
+  "Other_transactions": "Inne",
+  "Burn_amount": "Spalone",
+  "None_limit": "Brak",
+  "Next ad": "Następna reklama"
 }

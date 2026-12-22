@@ -2780,5 +2780,10 @@
   "Reports_moderation": "Докладвания",
   "Comment_transaction": "Коментар",
   "Invite_action": "Покани",
-  "View_menu": "Изглед"
+  "View_menu": "Изглед",
+  "Report_flip": "Докладвай",
+  "Other_transactions": "Други",
+  "Burn_amount": "Изгорени",
+  "None_limit": "Няма",
+  "Next ad": "Следваща реклама"
 }

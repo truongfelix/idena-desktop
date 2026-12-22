@@ -2780,5 +2780,10 @@
   "Reports_moderation": "Meldungen",
   "Comment_transaction": "Kommentar",
   "Invite_action": "Einladen",
-  "View_menu": "Ansicht"
+  "View_menu": "Ansicht",
+  "Report_flip": "Melden",
+  "Other_transactions": "Andere",
+  "Burn_amount": "Verbrannt",
+  "None_limit": "Keins",
+  "Next ad": "Nächste Anzeige"
 }

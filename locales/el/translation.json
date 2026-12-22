@@ -2780,5 +2780,10 @@
   "Reports_moderation": "Καταγγελίες",
   "Comment_transaction": "Σχόλιο",
   "Invite_action": "Προσκαλέστε",
-  "View_menu": "Προβολή"
+  "View_menu": "Προβολή",
+  "Report_flip": "Καταγγελία",
+  "Other_transactions": "Άλλες",
+  "Burn_amount": "Καύση",
+  "None_limit": "Κανένα",
+  "Next ad": "Επόμενη διαφήμιση"
 }

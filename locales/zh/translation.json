@@ -2754,5 +2754,10 @@
   "Reports_moderation": "举报",
   "Comment_transaction": "备注",
   "Invite_action": "邀请",
-  "View_menu": "视图"
+  "View_menu": "视图",
+  "Report_flip": "举报",
+  "Other_transactions": "其他",
+  "Burn_amount": "销毁",
+  "None_limit": "无",
+  "Next ad": "下一条广告"
 }

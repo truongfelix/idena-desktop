@@ -2756,5 +2756,10 @@
   "Reports_moderation": "Laporan",
   "Comment_transaction": "Komentar",
   "Invite_action": "Undang",
-  "View_menu": "Tampilan"
+  "View_menu": "Tampilan",
+  "Report_flip": "Laporkan",
+  "Other_transactions": "Lainnya",
+  "Burn_amount": "Dibakar",
+  "None_limit": "Tidak ada",
+  "Next ad": "Iklan berikutnya"
 }

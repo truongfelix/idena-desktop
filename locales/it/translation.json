@@ -2806,5 +2806,10 @@
   "Reports_moderation": "Segnalazioni",
   "Comment_transaction": "Commento",
   "Invite_action": "Invita",
-  "View_menu": "Visualizza"
+  "View_menu": "Visualizza",
+  "Report_flip": "Segnala",
+  "Other_transactions": "Altre",
+  "Burn_amount": "Bruciato",
+  "None_limit": "Nessuno",
+  "Next ad": "Annuncio successivo"
 }

@@ -2780,5 +2780,10 @@
   "Reports_moderation": "Rapporteringar",
   "Comment_transaction": "Kommentar",
   "Invite_action": "Bjud in",
-  "View_menu": "Visa"
+  "View_menu": "Visa",
+  "Report_flip": "Rapportera",
+  "Other_transactions": "Övriga",
+  "Burn_amount": "Bränt",
+  "None_limit": "Ingen",
+  "Next ad": "Nästa annons"
 }

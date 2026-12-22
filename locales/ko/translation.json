@@ -2754,5 +2754,10 @@
   "Reports_moderation": "신고",
   "Comment_transaction": "코멘트",
   "Invite_action": "초대하기",
-  "View_menu": "보기"
+  "View_menu": "보기",
+  "Report_flip": "신고",
+  "Other_transactions": "기타",
+  "Burn_amount": "소각",
+  "None_limit": "없음",
+  "Next ad": "다음 광고"
 }

@@ -2832,5 +2832,10 @@
   "Reports_moderation": "Жалобы",
   "Comment_transaction": "Комментарий",
   "Invite_action": "Пригласить",
-  "View_menu": "Вид"
+  "View_menu": "Вид",
+  "Report_flip": "Репорт",
+  "Other_transactions": "Другие",
+  "Burn_amount": "Сожжено",
+  "None_limit": "Нет",
+  "Next ad": "Следующее объявление"
 }

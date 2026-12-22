@@ -2832,5 +2832,10 @@
   "Reports_moderation": "Скарги",
   "Comment_transaction": "Коментар",
   "Invite_action": "Запросити",
-  "View_menu": "Вигляд"
+  "View_menu": "Вигляд",
+  "Report_flip": "Поскаржитися",
+  "Other_transactions": "Інші",
+  "Burn_amount": "Спалено",
+  "None_limit": "Немає",
+  "Next ad": "Наступне оголошення"
 }

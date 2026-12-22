@@ -2806,5 +2806,10 @@
   "Reports_moderation": "Raportări",
   "Comment_transaction": "Comentariu",
   "Invite_action": "Invită",
-  "View_menu": "Vizualizare"
+  "View_menu": "Vizualizare",
+  "Report_flip": "Raportează",
+  "Other_transactions": "Altele",
+  "Burn_amount": "Ars",
+  "None_limit": "Niciuna",
+  "Next ad": "Reclama următoare"
 }

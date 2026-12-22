@@ -2783,5 +2783,10 @@
   "Reports_moderation": "Şikayetler",
   "Comment_transaction": "Yorum",
   "Invite_action": "Davet et",
-  "View_menu": "Görünüm"
+  "View_menu": "Görünüm",
+  "Report_flip": "Şikayet et",
+  "Other_transactions": "Diğer",
+  "Burn_amount": "Yakılan",
+  "None_limit": "Yok",
+  "Next ad": "Sonraki reklam"
 }

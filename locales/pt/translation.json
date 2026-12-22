@@ -2806,5 +2806,10 @@
   "Reports_moderation": "Denúncias",
   "Comment_transaction": "Comentário",
   "Invite_action": "Convidar",
-  "View_menu": "Exibir"
+  "View_menu": "Exibir",
+  "Report_flip": "Denunciar",
+  "Other_transactions": "Outras",
+  "Burn_amount": "Queimado",
+  "None_limit": "Nenhum",
+  "Next ad": "Próximo anúncio"
 }

@@ -2807,9 +2807,9 @@
   "Comment_transaction": "Komentar",
   "Invite_action": "Pozovi",
   "View_menu": "Prikaz",
-  "Report_flip": "Report",
-  "Other_transactions": "Other",
-  "Burn_amount": "Burn",
-  "None_limit": "None",
-  "Next ad": "Next ad"
+  "Report_flip": "Prijavi",
+  "Other_transactions": "Ostale",
+  "Burn_amount": "Spaljeno",
+  "None_limit": "Nema",
+  "Next ad": "Sljedeći oglas"
 }

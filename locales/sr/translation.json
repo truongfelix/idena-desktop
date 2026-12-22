@@ -2806,5 +2806,10 @@
   "Reports_moderation": "Пријаве",
   "Comment_transaction": "Коментар",
   "Invite_action": "Позови",
-  "View_menu": "Приказ"
+  "View_menu": "Приказ",
+  "Report_flip": "Пријави",
+  "Other_transactions": "Друге",
+  "Burn_amount": "Спаљено",
+  "None_limit": "Нема",
+  "Next ad": "Следећа реклама"
 }

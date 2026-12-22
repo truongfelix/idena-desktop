@@ -2755,5 +2755,10 @@
   "Reports_moderation": "報告",
   "Comment_transaction": "コメント",
   "Invite_action": "招待する",
-  "View_menu": "表示"
+  "View_menu": "表示",
+  "Report_flip": "報告",
+  "Other_transactions": "その他",
+  "Burn_amount": "バーン",
+  "None_limit": "なし",
+  "Next ad": "次の広告"
 }
