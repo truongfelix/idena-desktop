@@ -159,5 +159,12 @@
     "major": 7,
     "reason": "Fixed only in 8.0+ (8.0.0 is a new API: promises only, no Node streams). The build tools that use tar need 7.x: electron-builder 26's app-builder-lib (tar ^7.5.7, latest 26.18; 27, still a preview, takes ^8) and node-gyp 12 under @electron/rebuild (^12.2.0), which extracts through Node streams. Development only, never in the app; they extract only Electron and Node header archives they download. Holds while no fixed 7.x exists.",
     "expires": "2027-03-15"
+  },
+  {
+    "id": "GHSA-rwwr-mcmf-whxp",
+    "package": "plist",
+    "major": 3,
+    "reason": "Fixed only in 5.0.1; electron-builder 26 (app-builder-lib, @electron/osx-sign, @electron/universal) brings plist 3. The advisory is in the binary property-list parser, which 3.1.0 does not have: it reads and writes XML only. Packaging only, never in the app. Holds while no fixed 3.x exists.",
+    "expires": "2027-03-15"
   }
 ]

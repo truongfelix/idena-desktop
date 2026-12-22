@@ -156,6 +156,7 @@ describe('npm audit with dated exceptions', () => {
       'tar GHSA-9239-v992-p74f',
       'tar GHSA-5qxq-cgm8-6j7r',
       'tar GHSA-343g-5v7x-x325',
+      'plist GHSA-rwwr-mcmf-whxp',
     ])
     expect(
       exceptions.every(
