@@ -10,7 +10,6 @@ import {
   IconButton,
   Stack,
   Text,
-  Textarea,
 } from '@chakra-ui/react'
 import {SmallText} from '../../../shared/components/components'
 import {PrimaryButton, SecondaryButton} from '../../../shared/components/button'
@@ -36,6 +35,10 @@ import {
 } from '../components/icons'
 import {RichText, TimeAgo} from '../components/rich-text'
 import {rowProps} from '../components/post'
+import {MediaItems, MediaToShow} from '../components/media'
+import {MentionTextarea} from '../components/mention-textarea'
+import {PicturesMode} from '../hiding'
+import {MediaKind, kindOfType} from '../media-type'
 import {useAutoGrow} from '../components/auto-grow'
 import {Rows} from './common'
 import {PersonAvatar} from '../components/profile-public'
@@ -65,7 +68,13 @@ const titleOf = (conversation, me, names) =>
 function preview(message, t) {
   if (message.text.startsWith('ipfs://')) return t('Text on IPFS')
   if (message.text) return message.text.replace(/\s+/g, ' ')
-  if (message.hasMedia) return t('🖼 Picture')
+  if (message.hasMedia)
+    return (
+      {
+        [MediaKind.Video]: t('🎞 Video'),
+        [MediaKind.Audio]: t('🎵 Sound'),
+      }[kindOfType(message.mediaType)] ?? t('🖼 Picture')
+    )
   return '…'
 }
 
@@ -322,6 +331,24 @@ function QuotedMessage({message, names, me, onClick = undefined, ...props}) {
 }
 
 /**
+ * A message's picture, video or sound. `asks`: nothing is fetched before a click (a stranger's message, or "Pictures in
+ * posts" not at Show). The messages of the older contracts kept no media.
+ */
+function MessageMedia({message, mine, asks}) {
+  const {t} = useTranslation()
+  const [shown, setShown] = React.useState(false)
+  if (!message.media)
+    return (
+      <SmallText>{t('A picture of an older message, not kept here')}</SmallText>
+    )
+  return asks && !mine && !shown ? (
+    <MediaToShow items={[message]} onShow={() => setShown(true)} />
+  ) : (
+    <MediaItems items={[message]} maxH={320} />
+  )
+}
+
+/**
  * A message, the account's on the right. Those one person sent in a row are one group: the name above the first
  * (`showSender`: more than two people), the time under the last. `answered`: the message it answers, when it was read;
  * `onReply` answers it by name (none for a message without an id).
@@ -334,6 +361,7 @@ function Bubble({
   showSender,
   answered,
   isMarked,
+  asksMedia,
   onShowAnswered,
   onReply,
 }) {
@@ -398,7 +426,7 @@ function Bubble({
             />
           )}
           {message.hasMedia && (
-            <SmallText>{t('🖼 A picture, not shown here yet')}</SmallText>
+            <MessageMedia message={message} mine={mine} asks={asksMedia} />
           )}
         </Stack>
         {isLast && (
@@ -584,7 +612,15 @@ function useStickToEnd(boxRef, ready) {
  * The box to write a message, pinned at the bottom: it grows with the text, Enter sends (the fee's dialog still asks)
  * and Shift+Enter starts a new line. `replyTo`: the message answered, quoted above it.
  */
-function Composer({value, onChange, canSend, onSend, replyTo, onCancelReply}) {
+function Composer({
+  value,
+  onChange,
+  people,
+  canSend,
+  onSend,
+  replyTo,
+  onCancelReply,
+}) {
   const {t} = useTranslation()
   const {names, me} = useSocial()
   const ref = React.useRef()
@@ -609,16 +645,18 @@ function Composer({value, onChange, canSend, onSend, replyTo, onCancelReply}) {
         </HStack>
       )}
       <HStack spacing={2} align="flex-end">
-        <Textarea
+        <MentionTextarea
           ref={ref}
           value={value}
+          onValue={onChange}
+          first={people}
+          above
           rows={1}
           minH={10}
           resize="none"
           rounded="xl"
           maxLength={MAX_MESSAGE}
           placeholder={t('Message')}
-          onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => {
             // An Enter that ends a composed character (IME) is not one to send.
             if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing)
@@ -655,6 +693,7 @@ export function ChatView({chatKey, now, openChat}) {
     sendMessage,
     acceptChat,
     sending,
+    hidden,
   } = useSocial()
   const {conversation, group, isGroupChat, kind, peopleKey, others} =
     useChat(chatKey)
@@ -783,6 +822,10 @@ export function ChatView({chatKey, now, openChat}) {
                 showSender={others.length > 1 || Boolean(group)}
                 answered={answered}
                 isMarked={marked === message.hash}
+                asksMedia={
+                  conversation.isRequest ||
+                  hidden.pictures !== PicturesMode.Show
+                }
                 onShowAnswered={() => show(answered)}
                 onReply={
                   canWrite && canAnswer(message)
@@ -861,6 +904,7 @@ export function ChatView({chatKey, now, openChat}) {
             <Composer
               value={draft}
               onChange={setDraft}
+              people={others}
               canSend={canSend}
               onSend={send}
               replyTo={replyTo}

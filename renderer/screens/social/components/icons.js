@@ -125,3 +125,26 @@ export const MicIcon = lineIcon('MicIcon', [
   'M12 18v3',
 ])
 export const StopIcon = lineIcon('StopIcon', ['M7 7h10v10H7z'], {filled: true})
+export const PlayIcon = lineIcon('PlayIcon', ['M8 5.5v13l10.5-6.5z'], {
+  filled: true,
+})
+export const PauseIcon = lineIcon(
+  'PauseIcon',
+  ['M8 6h2v12H8z', 'M14 6h2v12h-2z'],
+  {
+    filled: true,
+  }
+)
+export const ForwardIcon = lineIcon('ForwardIcon', [
+  'M5 12h14',
+  'm13 6 6 6-6 6',
+])
+export const SaveIcon = lineIcon('SaveIcon', [
+  'M12 4v11',
+  'm7 10.5 5 5 5-5',
+  'M5 19.5h14',
+])
+export const VideoIcon = lineIcon('VideoIcon', [
+  'M4 6.5h11a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z',
+  'm16 10.5 5-3v9l-5-3',
+])

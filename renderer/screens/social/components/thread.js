@@ -214,7 +214,7 @@ function ThreadItem({
                     })}
                   </SmallText>
                 )}
-                <PostBody call={node.call} maxH="360px" inThread />
+                <PostBody call={node.call} maxH={400} inThread />
                 <ActionBar
                   node={node}
                   onProfile={onProfile}
@@ -296,7 +296,7 @@ export function SocialThread({node, now, focusId, onProfile}) {
               avatarSize={12}
               call={node.call}
             />
-            <PostBody call={node.call} maxH="480px" inThread fontSize="base" />
+            <PostBody call={node.call} maxH={560} inThread fontSize="base" />
             <SmallText>{fullTime(node.call.time, i18n?.language)}</SmallText>
             <Box
               borderTopWidth={1}

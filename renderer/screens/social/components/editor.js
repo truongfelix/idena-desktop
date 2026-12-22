@@ -12,7 +12,6 @@ import {
   InputLeftAddon,
   Stack,
   Text,
-  Textarea,
 } from '@chakra-ui/react'
 import {SmallText} from '../../../shared/components/components'
 import {activeBan} from '../moderation'
@@ -34,6 +33,8 @@ import {
 import {DraftKind} from '../sending'
 import {TOPIC_PREFIX, topicChannel, topicList, typedTopic} from '../topics'
 import {useAutoGrow} from './auto-grow'
+import {AudioPlayer} from './audio-player'
+import {MentionTextarea} from './mention-textarea'
 import {Chip} from './chips'
 import {MicIcon, PictureIcon, SoundIcon, StopIcon} from './icons'
 import {MediaHint, PostText} from './post'
@@ -75,9 +76,7 @@ function DraftFile({image, url, feePerGas, onRemove, onEarlier, selfHosted}) {
           rounded="lg"
         />
       )}
-      {kind === MediaKind.Audio && (
-        <Box as="audio" src={url} controls w="full" />
-      )}
+      {kind === MediaKind.Audio && <AudioPlayer src={url} />}
       {kind !== MediaKind.Video && kind !== MediaKind.Audio && (
         <Image
           src={url}
@@ -400,6 +399,15 @@ export function Editor({now, status, underThread = false}) {
     setImageNote(notes.length > 0 ? notes.join('; ') : null)
     setPreparing(false)
   }
+  // Files pasted or dropped: as picked, sounds as sounds.
+  const addFiles = (files) => {
+    if (preparing || voice.recording) return
+    const list = Array.from(files)
+    pickFiles(
+      list,
+      list.every(({type}) => type.startsWith('audio/'))
+    )
+  }
   const replaceAt = (index, item) =>
     setDraftMedia((current) =>
       current.map((other, i) => (i === index ? item : other))
@@ -441,13 +449,28 @@ export function Editor({now, status, underThread = false}) {
         </Box>
       )}
       {isPost && <TopicField value={draftTopic} onChange={setDraftTopic} />}
-      <Textarea
+      <MentionTextarea
         ref={textRef}
         autoFocus
         value={draftText}
+        onValue={setDraftText}
+        first={answered ? [answered.author] : undefined}
         resize="none"
         placeholder={isPost ? t("What's new?") : t('Your answer')}
-        onChange={(e) => setDraftText(e.target.value)}
+        // A picture copied elsewhere, or files dropped on the box, join the post.
+        onPaste={(e) => {
+          if (e.clipboardData.files.length === 0) return
+          e.preventDefault()
+          addFiles(e.clipboardData.files)
+        }}
+        onDragOver={(e) => {
+          if (e.dataTransfer.types.includes('Files')) e.preventDefault()
+        }}
+        onDrop={(e) => {
+          if (e.dataTransfer.files.length === 0) return
+          e.preventDefault()
+          addFiles(e.dataTransfer.files)
+        }}
         // Ctrl or Cmd with Enter posts: the fee's dialog still asks first.
         onKeyDown={(e) => {
           if (
