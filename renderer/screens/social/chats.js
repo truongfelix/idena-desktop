@@ -95,7 +95,6 @@ export function useChats({
         if (cacheHighRef.current > cacheHigh) setAgain((n) => n + 1)
       })
     // `again` asks for one more read.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [account, calls, cacheHigh, me, ready, save, again])
 
   // An address without a key may have signed a call since: looked up again when asked.
@@ -185,7 +184,6 @@ export function useChats({
       todo.forEach((address) => asking.add(address))
       for (const address of todo) {
         try {
-          // eslint-disable-next-line no-await-in-loop
           const key = await findPublicKey(address, {
             identityKey: node.identityKey,
             scannedKeys: cache?.keys || {},

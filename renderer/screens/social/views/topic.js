@@ -52,7 +52,7 @@ export function TopicView({name, now, openThread, openProfile}) {
       </SmallText>
       <TrustLine target={topicChannel(name)} onProfile={openProfile} />
       {isBlocked && (
-        <Text color="red.500">
+        <Text color="red.text">
           {t('Blocked: its posts are hidden on this computer.', {
             nsSeparator: '|',
           })}

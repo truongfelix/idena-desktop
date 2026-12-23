@@ -1,8 +1,7 @@
 import * as React from 'react'
 import {useDisclosure} from '@chakra-ui/react'
 import {useQuery} from 'react-query'
-import {callRpc} from '../../shared/utils/utils'
-import {BLOCK_TIME} from '../oracles/utils'
+import {callRpc, BLOCK_TIME} from '../../shared/utils/utils'
 import {hasReceipt, isInMempool, transactionStatus} from './utils'
 
 // A transaction from the own node: re-read every half block while it waits in the mempool, then its block and,

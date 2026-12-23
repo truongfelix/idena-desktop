@@ -19,7 +19,6 @@ function Mentions({text, linkProps}) {
   return mentionParts(text, addressOf).map(({text: part, address}, index) =>
     address ? (
       <Link
-        // eslint-disable-next-line react/no-array-index-key
         key={index}
         as="button"
         type="button"
@@ -49,7 +48,6 @@ export function RichText({text, linkProps, ...props}) {
       {parts.map(({text: part, url}, index) =>
         url ? (
           <Link
-            // eslint-disable-next-line react/no-array-index-key
             key={index}
             href={url}
             title={url}
@@ -65,7 +63,6 @@ export function RichText({text, linkProps, ...props}) {
             {part}
           </Link>
         ) : (
-          // eslint-disable-next-line react/no-array-index-key
           <Mentions key={index} text={part} linkProps={linkProps} />
         )
       )}

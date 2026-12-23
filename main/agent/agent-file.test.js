@@ -257,7 +257,7 @@ describe('an agent as a file', () => {
 
   test('a file that is no agent file is refused', async () => {
     const one = desktop([])
-    // eslint-disable-next-line no-await-in-loop
+
     for (const text of [
       '',
       'not json',

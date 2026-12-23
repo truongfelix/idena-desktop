@@ -231,7 +231,6 @@ export function Counts({node}) {
         [CommentIcon, replyCount(node)],
         [CoinIcon, tipText(tipTotal(node))],
       ].map(([CountIcon, count], index) => (
-        // eslint-disable-next-line react/no-array-index-key
         <HStack key={index} spacing={1.5}>
           <CountIcon boxSize={4} />
           <Text>{count}</Text>

@@ -59,8 +59,8 @@ import {
   InfoIcon,
   PlusSolidIcon,
 } from '../../shared/components/icons'
-import {AdDrawer} from '../ads/containers'
 import {ShownName} from '../social/components/profile-public'
+import {AdDrawer} from '../oracles/ads/drawer'
 
 export function ContactListSidebar({
   selectedContactId,
@@ -336,12 +336,12 @@ export function ContactCard({
                 {`${firstName} ${lastName}`.trim() || t('...')}
               </Text>
               {mining && (
-                <ContactCardBadge bg="orange.010" color="orange.500">
+                <ContactCardBadge bg="orange.010" color="orange.text">
                   {t('Mining...')}
                 </ContactCardBadge>
               )}
               {terminating && (
-                <ContactCardBadge bg="red.010" color="red.500">
+                <ContactCardBadge bg="red.010" color="red.text">
                   {t('Terminating...')}
                 </ContactCardBadge>
               )}

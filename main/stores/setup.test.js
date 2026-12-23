@@ -320,12 +320,12 @@ testOnPosixOnly(
           cwd: path.join(__dirname, '..', '..'),
           stdio: 'ignore',
         })
-        // eslint-disable-next-line no-await-in-loop
+
         await new Promise((resolve) => {
           setTimeout(resolve, 150 + round * 37)
         })
         child.kill('SIGKILL')
-        // eslint-disable-next-line no-await-in-loop
+
         await new Promise((resolve) => {
           child.on('exit', resolve)
         })

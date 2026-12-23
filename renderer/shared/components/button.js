@@ -78,3 +78,28 @@ export const InfoButton = React.forwardRef((props, ref) => (
   />
 ))
 InfoButton.displayName = 'InfoButton'
+
+export const OutlineButton = React.forwardRef((props, ref) => (
+  <Button
+    ref={ref}
+    bg="unset"
+    borderColor="gray.100"
+    borderWidth="1px"
+    borderRadius="lg"
+    fontWeight={500}
+    px={4}
+    h={8}
+    _hover={{
+      bg: 'gray.50',
+    }}
+    _active={{
+      bg: 'gray.50',
+    }}
+    _disabled={{
+      bg: 'gray.50',
+    }}
+    {...props}
+  />
+))
+
+OutlineButton.displayName = 'OutlineButton'

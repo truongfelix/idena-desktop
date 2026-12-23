@@ -232,7 +232,6 @@ describe('the agent channel', () => {
       reply
     )
     for (const reportsUsed of [null, 'x', NaN, -1]) {
-      // eslint-disable-next-line no-await-in-loop
       await expect(
         agent.handle('solveFlip', {flip, reportsUsed})
       ).resolves.toMatchObject({

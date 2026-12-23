@@ -202,7 +202,7 @@ export function ModeratorDialog({
             )}
           </SmallText>
           {refusal && (
-            <SmallText color="red.500">{refusalText(refusal)}</SmallText>
+            <SmallText color="red.text">{refusalText(refusal)}</SmallText>
           )}
           {inFlight && <SmallText>{t('It waits for its block.')}</SmallText>}
         </Stack>

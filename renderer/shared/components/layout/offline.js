@@ -7,7 +7,7 @@ export function OfflineBanner() {
 
   return (
     <Center
-      bg="red.500"
+      bg="red.solid"
       fontWeight={500}
       lineHeight="5"
       py="3"

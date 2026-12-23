@@ -136,7 +136,6 @@ export async function readAuthors(
     const asked = missing('trust').slice(0, MAX_TRUST_READS)
     for (const a of asked) {
       try {
-        // eslint-disable-next-line no-await-in-loop
         const trust = await readTrust(call, settled, a)
         facts[a].trust = trust.identities + trust.vouched
       } catch {

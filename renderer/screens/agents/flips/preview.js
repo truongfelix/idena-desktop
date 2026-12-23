@@ -17,7 +17,6 @@ function Row({label, images}) {
         {images.map((src, i) =>
           src ? (
             <Box
-              // eslint-disable-next-line react/no-array-index-key
               key={i}
               as="img"
               src={src}
@@ -29,7 +28,6 @@ function Row({label, images}) {
             />
           ) : (
             <Box
-              // eslint-disable-next-line react/no-array-index-key
               key={i}
               w="120px"
               h="90px"

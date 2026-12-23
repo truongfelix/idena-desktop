@@ -72,7 +72,6 @@ export const imageSearchMachine = createMachine(
       searching: {
         entry: assign({images: []}),
         invoke: {
-          // eslint-disable-next-line no-shadow
           src: ({query}, {query: queryParam}) =>
             searchEverySource(searchImage, query || queryParam),
         },
@@ -101,7 +100,6 @@ export const imageSearchMachine = createMachine(
       TYPE: {
         actions: [
           assign({
-            // eslint-disable-next-line no-shadow
             query: (_, {query}) => query,
           }),
         ],

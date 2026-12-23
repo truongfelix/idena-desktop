@@ -1,4 +1,3 @@
-/* eslint-disable react/prop-types */
 import React from 'react'
 import {renderToStaticMarkup} from 'react-dom/server'
 import {QueryClient, QueryClientProvider} from 'react-query'

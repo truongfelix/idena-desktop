@@ -1,4 +1,3 @@
-/* eslint-disable react/prop-types */
 import React from 'react'
 import {useTranslation} from 'react-i18next'
 import {
@@ -15,7 +14,6 @@ import {
   useSettingsDispatch,
   useSettingsState,
 } from '../../shared/providers/settings-context'
-import {archiveFlips} from '../../screens/flips/utils'
 import {
   SettingsSection,
   DevSettingsSection,
@@ -39,6 +37,7 @@ import {ReminderSettings} from '../../screens/settings/reminder-settings'
 import {useIdentityState} from '../../shared/providers/identity-context'
 import {PrivateKeyIcon} from '../../shared/components/icons'
 import {useReleaseCheckText} from '../../shared/components/release-check'
+import {archiveFlips} from '../../screens/flips/archive'
 
 const {clear: clearFlips} = global.flipStore || {}
 const inviteDb = global.invitesDb || {}
@@ -50,7 +49,6 @@ function Settings() {
 
   const showSuccessToast = (title) =>
     toast({
-      // eslint-disable-next-line react/display-name
       render: () => <Toast title={title} />,
     })
 

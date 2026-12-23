@@ -133,7 +133,6 @@ function NodeSettings() {
 
   const notify = () =>
     toast({
-      // eslint-disable-next-line react/display-name
       render: () => (
         <Toast
           title={t('Settings updated')}
@@ -148,7 +147,7 @@ function NodeSettings() {
     <SettingsLayout>
       <Stack spacing={8} mt={8}>
         <Stack spacing={4} maxW="xl">
-          <Stack isInline spacing={4} align="center">
+          <Stack isInline spacing={3} align="center">
             <Box>
               <Switch
                 id="run-internal-node"
@@ -169,7 +168,7 @@ function NodeSettings() {
             </Box>
             {settings.runInternalNode && nodeFailed && (
               <Box>
-                <Text color="red.500">{t('Node failed to start')}</Text>
+                <Text color="red.text">{t('Node failed to start')}</Text>
                 <SecondaryButton onClick={() => tryRestartNode()}>
                   {t('Try restart')}
                 </SecondaryButton>

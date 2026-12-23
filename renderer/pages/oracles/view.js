@@ -7,9 +7,6 @@ import {
   Heading,
   RadioGroup,
   Flex,
-  Stat,
-  StatNumber,
-  StatLabel,
   useToast,
   CloseButton,
   useDisclosure,
@@ -34,89 +31,70 @@ import {
   DialogHeader,
   DialogFooter,
   DialogBody,
-  SmallText,
   Page,
 } from '../../shared/components/components'
+import {PrimaryButton, SecondaryButton} from '../../shared/components/button'
 import {
-  PrimaryButton,
-  IconButton2,
-  SecondaryButton,
-} from '../../shared/components/button'
-import {eitherState, toLocaleDna, toPercent} from '../../shared/utils/utils'
+  eitherState,
+  toPercent,
+  areSameCaseInsensitive,
+} from '../../shared/utils/utils'
 import {
-  FillCenter,
   VotingBadge,
   VotingOption,
   VotingSkeleton,
-} from '../../screens/oracles/components'
-import {
-  AddFundDrawer,
   VotingStatusBadge,
-  VoteDrawer,
-  AsideStat,
-  VotingAuthor,
-  VotingInspector,
-  VotingResult,
-  LaunchDrawer,
-  ProlongDrawer,
-  VotingPhase,
-  TerminateDrawer,
-  FinishDrawer,
-  Linkify,
-  MaliciousAdOverlay,
-  OracleAdDescription,
-} from '../../screens/oracles/containers'
-import {createViewVotingMachine} from '../../screens/oracles/machines'
+} from '../../screens/oracles/votings/components'
 import {useEpochState} from '../../shared/providers/epoch-context'
 import {VotingStatus} from '../../shared/types'
 import {useIdentityState} from '../../shared/providers/identity-context'
 import {
-  areSameCaseInsensitive,
   hasQuorum,
   hasWinner,
   humanError,
   mapVotingStatus,
-  quorumVotesCount,
   sumAccountableVotes,
-  isKnownAmount,
-} from '../../screens/oracles/utils'
-import {
-  Table,
-  TableCol,
-  TableHeaderCol,
-  TableRow,
-} from '../../shared/components/table'
-import {
-  ContractTransactionType,
-  ContractCallMethod,
-} from '../../screens/oracles/types'
+} from '../../screens/oracles/votings/utils'
 import Layout from '../../shared/components/layout'
 import {useChainState} from '../../shared/providers/chain-context'
-import {useOracleActions} from '../../screens/oracles/hooks'
+import {useOracleActions} from '../../screens/oracles/votings/hooks'
 import {
-  AddFundIcon,
   AdsIcon,
-  ArrowDownIcon,
-  ArrowUpIcon,
-  CoinsLgIcon,
   EyeIcon,
   OkIcon,
-  RefreshIcon,
-  StarIcon,
   UserIcon,
   UserTickIcon,
 } from '../../shared/components/icons'
-import {useIpfsAd} from '../../screens/ads/hooks'
-import {AdPreview, CreateCampaignDrawer} from '../../screens/ads/containers'
+import {useSuccessToast} from '../../shared/hooks/use-toast'
+import {AdStatus} from '../../screens/oracles/ads/types'
+import {RecentTransactions} from '../../screens/oracles/votings/recent-transactions'
+import {VotingFacts} from '../../screens/oracles/votings/voting-facts'
+import {useClosePage} from '../../shared/utils/page-history'
 import {
   getAdVoting,
   isApprovedVoting,
   validateAdVoting,
-} from '../../screens/ads/utils'
-import {useSuccessToast} from '../../shared/hooks/use-toast'
-import {AdStatus} from '../../screens/ads/types'
-import {useFormatDna} from '../../shared/hooks/hooks'
-import {useClosePage} from '../../shared/utils/page-history'
+} from '../../screens/oracles/ads/review-voting'
+import {useIpfsAd} from '../../screens/oracles/ads/use-saved-ads'
+import {AdPreview} from '../../screens/oracles/ads/preview'
+import {CreateCampaignDrawer} from '../../screens/oracles/ads/campaign-drawer'
+
+import {createViewVotingMachine} from '../../screens/oracles/votings/view-voting-machine'
+import {VotingResult} from '../../screens/oracles/votings/voting-result'
+import {VotingPhase} from '../../screens/oracles/votings/voting-phase'
+import {
+  Linkify,
+  MaliciousAdOverlay,
+  OracleAdDescription,
+} from '../../screens/oracles/votings/voting-description'
+import {LaunchDrawer} from '../../screens/oracles/votings/launch-drawers'
+import {
+  AddFundDrawer,
+  VoteDrawer,
+  ProlongDrawer,
+  TerminateDrawer,
+  FinishDrawer,
+} from '../../screens/oracles/votings/voting-drawers'
 
 dayjs.extend(relativeTime)
 dayjs.extend(duration)
@@ -147,7 +125,7 @@ export default function ViewVotingPage() {
       onError: (context, {data: {message}}) => {
         toast({
           status: 'error',
-          // eslint-disable-next-line react/display-name
+
           render: () => (
             <Toast title={humanError(message, context)} status="error" />
           ),
@@ -164,12 +142,6 @@ export default function ViewVotingPage() {
     {canProlong, canFinish, canTerminate, isFetching: actionsIsFetching},
     refetchActions,
   ] = useOracleActions(id)
-
-  const formatDna = useFormatDna()
-
-  const formatPrizePool = useFormatDna({
-    maximumFractionDigits: 4,
-  })
 
   const {
     title,
@@ -270,7 +242,7 @@ export default function ViewVotingPage() {
       title: t('Ad campaign is successfully created'),
       actionContent: t(`View 'Campaigns'`),
       onAction: () => {
-        redirect(`/adn/list?filter=${AdStatus.Published}`)
+        redirect(`/oracles/ads/list?filter=${AdStatus.Published}`)
       },
     })
   }, [onCloseCampaignDisclosure, redirect, successToast, t])
@@ -450,6 +422,7 @@ export default function ViewVotingPage() {
                               const isMine = id === selectedOption
                               return (
                                 <Stack
+                                  key={id}
                                   isInline
                                   spacing={2}
                                   align="center"
@@ -651,20 +624,20 @@ export default function ViewVotingPage() {
                           VotingStatus.Terminated
                         ) &&
                           !didDetermineWinner && (
-                            <Text color="red.500">
+                            <Text color="red.text">
                               {t('No winner selected')}
                             </Text>
                           )}
 
                         {eitherIdleState(VotingStatus.CanBeProlonged) &&
                           !didReachQuorum && (
-                            <Text color="red.500">
+                            <Text color="red.text">
                               {t('Quorum is not reached')}
                             </Text>
                           )}
                         {eitherIdleState(VotingStatus.Counting) &&
                           isVotingFailed && (
-                            <Text color="red.500">
+                            <Text color="red.text">
                               {t(
                                 'No winner selected as the quorum is not reached'
                               )}
@@ -715,293 +688,34 @@ export default function ViewVotingPage() {
                   </VotingSkeleton>
 
                   <VotingSkeleton isLoaded={isLoaded}>
-                    <Stack spacing={5}>
-                      <Box>
-                        <Text fontWeight={500}>{t('Recent transactions')}</Text>
-                      </Box>
-                      <Table style={{tableLayout: 'fixed', fontWeight: 500}}>
-                        <thead>
-                          <TableRow>
-                            <TableHeaderCol>{t('Transaction')}</TableHeaderCol>
-                            <TableHeaderCol>
-                              {t('Date and time')}
-                            </TableHeaderCol>
-                            <TableHeaderCol className="text-right">
-                              {t('Amount')}
-                            </TableHeaderCol>
-                          </TableRow>
-                        </thead>
-                        <tbody>
-                          {balanceUpdates.map(
-                            ({
-                              hash,
-                              type,
-                              timestamp,
-                              from,
-                              amount,
-                              fee,
-                              tips,
-                              balanceChange = 0,
-                              contractCallMethod,
-                            }) => {
-                              const isSender = areSameCaseInsensitive(
-                                from,
-                                identity.address
-                              )
-
-                              // Amounts are decimal strings: add them as numbers. The sender pays the fee and
-                              // the tips; the others only get what the voting paid them.
-                              const txCost =
-                                (isSender ? -Number(amount) : 0) +
-                                Number(balanceChange)
-                              const totalTxCost =
-                                txCost -
-                                (isSender ? Number(fee) + Number(tips) : 0)
-
-                              const isCredit = totalTxCost > 0
-
-                              const color =
-                                // eslint-disable-next-line no-nested-ternary
-                                totalTxCost === 0
-                                  ? 'brandGray.500'
-                                  : isCredit
-                                  ? 'blue.500'
-                                  : 'red.500'
-
-                              return (
-                                <TableRow key={hash}>
-                                  <TableCol>
-                                    <Stack isInline>
-                                      <Flex
-                                        align="center"
-                                        justify="center"
-                                        bg={isCredit ? 'blue.012' : 'red.012'}
-                                        color={color}
-                                        borderRadius="lg"
-                                        minH={8}
-                                        minW={8}
-                                      >
-                                        {isSender ? (
-                                          <ArrowUpIcon boxSize={5} />
-                                        ) : (
-                                          <ArrowDownIcon boxSize="5" />
-                                        )}
-                                      </Flex>
-                                      <Box isTruncated>
-                                        {contractCallMethod ? (
-                                          <Text>
-                                            {
-                                              ContractCallMethod[
-                                                contractCallMethod
-                                              ]
-                                            }
-                                          </Text>
-                                        ) : (
-                                          <Text>
-                                            {ContractTransactionType[type]}
-                                          </Text>
-                                        )}
-                                        <SmallText isTruncated title={from}>
-                                          {hash}
-                                        </SmallText>
-                                      </Box>
-                                    </Stack>
-                                  </TableCol>
-                                  <TableCol>
-                                    <Text>
-                                      {new Date(timestamp).toLocaleString()}
-                                    </Text>
-                                  </TableCol>
-                                  <TableCol className="text-right">
-                                    <Text
-                                      color={color}
-                                      overflowWrap="break-word"
-                                    >
-                                      {toLocaleDna(i18n.language, {
-                                        signDisplay: 'exceptZero',
-                                      })(txCost)}
-                                    </Text>
-                                    {isSender && (
-                                      <SmallText>
-                                        {t('Fee')} {formatDna(fee + tips)}
-                                      </SmallText>
-                                    )}
-                                  </TableCol>
-                                </TableRow>
-                              )
-                            }
-                          )}
-                          {balanceUpdates.length === 0 && (
-                            <tr>
-                              <td colSpan={3}>
-                                <FillCenter py={12}>
-                                  <Stack spacing={4} align="center">
-                                    <CoinsLgIcon
-                                      boxSize="20"
-                                      color="gray.300"
-                                    />
-                                    <Text color="muted">
-                                      {t('No transactions')}
-                                    </Text>
-                                  </Stack>
-                                </FillCenter>
-                              </td>
-                            </tr>
-                          )}
-                        </tbody>
-                      </Table>
-                    </Stack>
+                    <RecentTransactions
+                      balanceUpdates={balanceUpdates}
+                      address={identity.address}
+                    />
                   </VotingSkeleton>
                 </Stack>
               </Box>
               <VotingSkeleton isLoaded={isLoaded} h={isLoaded ? 'auto' : 'lg'}>
-                <Box mt={3}>
-                  <Box mt={-2} mb={4}>
-                    <IconButton2
-                      icon={<RefreshIcon />}
-                      px={1}
-                      pr={3}
-                      _focus={null}
-                      onClick={() => {
-                        send('REFRESH')
-                        refetchActions()
-                      }}
-                    >
-                      {t('Refresh')}
-                    </IconButton2>
-                  </Box>
-                  {!isClosed && (
-                    <Stat mb={8}>
-                      <StatLabel as="div" color="muted" fontSize="md">
-                        <Stack isInline spacing={2} align="center">
-                          <StarIcon boxSize="4" color="white" />
-                          <Text fontWeight={500}>{t('Prize pool')}</Text>
-                        </Stack>
-                      </StatLabel>
-                      <StatNumber fontSize="base" fontWeight={500}>
-                        {formatPrizePool(estimatedTotalReward)}
-                      </StatNumber>
-                      <Box mt={1}>
-                        <IconButton2
-                          icon={<AddFundIcon />}
-                          onClick={() => {
-                            send({type: 'ADD_FUND'})
-                          }}
-                        >
-                          {t('Add funds')}
-                        </IconButton2>
-                      </Box>
-                    </Stat>
-                  )}
-                  <Stack spacing={6}>
-                    {!isClosed && (
-                      <Stat>
-                        <StatLabel color="muted" fontSize="md">
-                          <Tooltip
-                            label={
-                              // eslint-disable-next-line no-nested-ternary
-                              Number(votingMinPayment) > 0
-                                ? isMaxWinnerThreshold
-                                  ? t('Deposit will be refunded')
-                                  : t(
-                                      'Deposit will be refunded if your vote matches the majority'
-                                    )
-                                : t('Free voting')
-                            }
-                            placement="top"
-                          >
-                            <Text
-                              as="span"
-                              borderBottom="dotted 1px"
-                              borderBottomColor="muted"
-                              cursor="help"
-                            >
-                              {t('Voting deposit')}
-                            </Text>
-                          </Tooltip>
-                        </StatLabel>
-                        <StatNumber fontSize="base" fontWeight={500}>
-                          {formatDna(votingMinPayment)}
-                        </StatNumber>
-                      </Stat>
-                    )}
-                    {!isClosed && (
-                      <Stat>
-                        <StatLabel color="muted" fontSize="md">
-                          <Tooltip
-                            label={t('Including your Voting deposit')}
-                            placement="top"
-                          >
-                            <Text
-                              as="span"
-                              borderBottom="dotted 1px"
-                              borderBottomColor="muted"
-                              cursor="help"
-                            >
-                              {t('Min reward')}
-                            </Text>
-                          </Tooltip>
-                        </StatLabel>
-                        <StatNumber fontSize="base" fontWeight={500}>
-                          {formatDna(estimatedOracleReward)}
-                        </StatNumber>
-                      </Stat>
-                    )}
-                    {!isClosed && (
-                      <Stat>
-                        <StatLabel color="muted" fontSize="md">
-                          {isMaxWinnerThreshold ? (
-                            <Text as="span">{t('Your max reward')}</Text>
-                          ) : (
-                            <Tooltip
-                              label={t(
-                                `Including a share of minority voters' deposit`
-                              )}
-                              placement="top"
-                            >
-                              <Text
-                                as="span"
-                                borderBottom="dotted 1px"
-                                borderBottomColor="muted"
-                                cursor="help"
-                              >
-                                {t('Max reward')}
-                              </Text>
-                            </Tooltip>
-                          )}
-                        </StatLabel>
-                        <StatNumber fontSize="base" fontWeight={500}>
-                          {formatDna(estimatedMaxOracleReward)}
-                        </StatNumber>
-                      </Stat>
-                    )}
-                    <VotingAuthor address={issuer} />
-                    <AsideStat
-                      label={t('Committee size')}
-                      value={t('{{committeeSize}} oracles', {committeeSize})}
-                    />
-                    <AsideStat
-                      label={t('Quorum required')}
-                      value={t('{{count}} votes', {
-                        count: quorumVotesCount({quorum, committeeSize}),
-                      })}
-                    />
-                    <AsideStat
-                      label={t('Majority threshold')}
-                      value={
-                        isMaxWinnerThreshold
-                          ? t('N/A')
-                          : toPercent(winnerThreshold / 100)
-                      }
-                    />
-                    {isClosed && isKnownAmount(totalReward) && (
-                      <AsideStat
-                        label={t('Prize paid')}
-                        value={formatDna(totalReward)}
-                      />
-                    )}
-                  </Stack>
-                </Box>
+                <VotingFacts
+                  isClosed={isClosed}
+                  isMaxWinnerThreshold={isMaxWinnerThreshold}
+                  estimatedTotalReward={estimatedTotalReward}
+                  votingMinPayment={votingMinPayment}
+                  estimatedOracleReward={estimatedOracleReward}
+                  estimatedMaxOracleReward={estimatedMaxOracleReward}
+                  issuer={issuer}
+                  committeeSize={committeeSize}
+                  quorum={quorum}
+                  winnerThreshold={winnerThreshold}
+                  totalReward={totalReward}
+                  onRefresh={() => {
+                    send('REFRESH')
+                    refetchActions()
+                  }}
+                  onAddFund={() => {
+                    send({type: 'ADD_FUND'})
+                  }}
+                />
               </VotingSkeleton>
             </Stack>
           </Stack>
@@ -1158,20 +872,7 @@ export default function ViewVotingPage() {
         {...createCampaignDisclosure}
       />
 
-      {global.isDev && (
-        <>
-          <FloatDebug>{current.value}</FloatDebug>
-
-          <Box position="absolute" bottom={6} right={6}>
-            <VotingInspector
-              onTerminate={() => {
-                send('TERMINATE')
-              }}
-              {...current.context}
-            />
-          </Box>
-        </>
-      )}
+      {global.isDev && <FloatDebug>{current.value}</FloatDebug>}
     </>
   )
 }

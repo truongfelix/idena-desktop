@@ -6,7 +6,7 @@ import {useChainState} from '../../shared/providers/chain-context'
 import {HistoryTab} from '../history/utils'
 
 // The identity card and its machines are not rendered here.
-jest.mock('./components', () => ({UserInlineCard: () => null}))
+jest.mock('./components/user-card', () => ({UserInlineCard: () => null}))
 jest.mock('next/router', () => ({
   useRouter: () => ({query: {}, pathname: '/home', replace: () => {}}),
 }))

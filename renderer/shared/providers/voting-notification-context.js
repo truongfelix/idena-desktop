@@ -4,9 +4,9 @@ import {Machine} from 'xstate'
 import {assign, log} from 'xstate/lib/actions'
 import {useIdentityState} from './identity-context'
 import {useEpochState} from './epoch-context'
-import {fetchLastOpenVotings} from '../../screens/oracles/utils'
 import {requestDb, subDb} from '../utils/db'
 import {IdentityStatus} from '../types'
+import {fetchLastOpenVotings} from '../../screens/oracles/votings/contract-calls'
 
 const VotingNotificationStateContext = React.createContext()
 const VotingNotificationDispatchContext = React.createContext()
@@ -74,7 +74,6 @@ export function createVotingNotificationMachine({fetchUnreadCount}) {
     {
       services: {fetchUnreadCount},
       actions: {
-        // eslint-disable-next-line no-shadow
         setStartParams: assign((context, {epoch, address}) => ({
           ...context,
           epoch,
@@ -88,7 +87,6 @@ export function createVotingNotificationMachine({fetchUnreadCount}) {
   )
 }
 
-// eslint-disable-next-line no-shadow
 async function readUnreadVotings({address}) {
   const lastVotings = (await fetchLastOpenVotings({oracle: address})) ?? []
 

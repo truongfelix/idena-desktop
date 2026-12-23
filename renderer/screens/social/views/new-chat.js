@@ -179,7 +179,7 @@ export function MyMessageCode({isOpen, onClose}) {
             <SmallText>{t('Looking up your key…')}</SmallText>
           )}
           {(key === '' || (key && !whole)) && (
-            <Text color="red.500">
+            <Text color="red.text">
               {t(
                 'The node did not give your public key. Check that it is running, then open this again.'
               )}
@@ -228,7 +228,7 @@ export function AddMessageCode({address, isOpen, onClose}) {
             onChange={(e) => setText(e.target.value)}
           />
           {notCode && (
-            <Text color="red.500">
+            <Text color="red.text">
               {t(
                 'This is not a message code: it starts with idena-key: and holds 130 characters.',
                 {nsSeparator: '|'}
@@ -236,7 +236,7 @@ export function AddMessageCode({address, isOpen, onClose}) {
             </Text>
           )}
           {wrong && (
-            <Text color="red.500">{t("This code is another account's.")}</Text>
+            <Text color="red.text">{t("This code is another account's.")}</Text>
           )}
         </Stack>
       </DialogBody>

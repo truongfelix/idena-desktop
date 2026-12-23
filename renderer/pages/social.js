@@ -1,4 +1,3 @@
-/* eslint-disable react/prop-types */
 import React from 'react'
 import {useRouter} from 'next/router'
 import {useTranslation} from 'react-i18next'
@@ -221,7 +220,7 @@ export default function SocialPage() {
     : scanState(node, head, cache)
 
   const status = sending.status && (
-    <Text fontSize="sm" color={sending.status.error ? 'red.500' : 'muted'}>
+    <Text fontSize="sm" color={sending.status.error ? 'red.text' : 'muted'}>
       {sending.status.text}
     </Text>
   )
@@ -459,7 +458,7 @@ export default function SocialPage() {
               </Flex>
               <WaitingLine />
               {missingMethod && (
-                <Text fontSize="sm" color="red.500">
+                <Text fontSize="sm" color="red.text">
                   {t(
                     'This node cannot read Idena Social. It needs a node version with the bcn_contractCalls method, as the one built into this app.'
                   )}

@@ -1,6 +1,6 @@
 import {State} from 'xstate'
-import {draftOf, flipMasterMachine} from './machines'
 import {FlipType} from '../../shared/types'
+import {draftOf, flipMasterMachine} from './flip-master-machine'
 
 // B-236 (owner 2026-11-15): the story an agent wrote for a flip is kept in its draft, which it creates when there is
 // none yet (the keywords step comes before any picture).

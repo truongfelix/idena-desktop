@@ -81,7 +81,7 @@ describe('the Router port row', () => {
       )
     ).toEqual({
       line: 'Router: the router did not answer in time',
-      color: 'red.500',
+      color: 'red.text',
       action: 'try-again',
     })
   })

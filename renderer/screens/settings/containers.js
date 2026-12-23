@@ -35,7 +35,6 @@ import {
   Tooltip,
 } from '../../shared/components/components'
 import {ErrorDetails} from '../../shared/components/states'
-import {FillCenter} from '../oracles/components'
 import {callRpc, eitherState} from '../../shared/utils/utils'
 import {
   useNodeDispatch,
@@ -71,6 +70,7 @@ import {NodeReportsSettings} from './node-reports'
 import {AVAILABLE_LANGS, isoLangs} from '../../i18n'
 import {EyeIcon, EyeOffIcon} from '../../shared/components/icons'
 import {KeyBackupCheckDialog} from './key-backup-check'
+import {FillCenter} from '../../shared/components/fill'
 
 /** The export of the private key, then the check of what was saved. */
 export function ExportPrivateKeyDialog({isOpen, onClose, ...props}) {
@@ -294,7 +294,7 @@ export function ImportPrivateKeyDialog(props) {
 
   // Closing the dialog or leaving the page ends the import under way: its answer is dropped.
   const [attempts] = React.useState(createImportAttempts)
-  // eslint-disable-next-line react/destructuring-assignment
+
   const {isOpen} = props
   React.useEffect(() => {
     if (!isOpen) {
@@ -320,7 +320,6 @@ export function ImportPrivateKeyDialog(props) {
     if (result.ok) {
       importNodeKey(shouldResetNode)
       toast({
-        // eslint-disable-next-line react/display-name
         render: () => (
           <Toast
             title={t('Success')}
@@ -335,7 +334,7 @@ export function ImportPrivateKeyDialog(props) {
     } else if (result.reason !== 'cancelled') {
       toast({
         status: 'error',
-        // eslint-disable-next-line react/display-name
+
         render: () => (
           <Toast
             title={t('Error while importing key')}
@@ -710,7 +709,7 @@ export function AdvancedNodeSettings() {
             )}
           </Text>
           {risk && (
-            <Text color="red.500" mt={2}>
+            <Text color="red.text" mt={2}>
               {t(risk.message, {nsSeparator: '!!'})}
             </Text>
           )}

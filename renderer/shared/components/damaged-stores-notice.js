@@ -30,7 +30,7 @@ export function DamagedStoresNotice() {
         toast({
           status: 'warning',
           duration: null,
-          // eslint-disable-next-line react/display-name
+
           render: ({onClose}) => (
             <Toast
               status="warning"

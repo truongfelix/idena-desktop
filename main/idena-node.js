@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 const path = require('path')
 const fs = require('fs-extra')
 const {spawn} = require('child_process')
@@ -6,7 +5,7 @@ const axios = require('axios')
 const progress = require('progress-stream')
 const semver = require('semver')
 const lineReader = require('reverse-line-reader')
-// eslint-disable-next-line import/no-extraneous-dependencies
+
 const appDataPath = require('./app-data-path')
 const logger = require('./logger')
 const {

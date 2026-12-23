@@ -1,25 +1,3 @@
-export function imageResize(
-  img,
-  maxWidth = 400,
-  maxHeight = 300,
-  softResize = true
-) {
-  if (!img || img.isEmpty()) return
-  const {width, height} = img.getSize()
-  const {newWidth, newHeight} = resizing(
-    width,
-    height,
-    maxWidth,
-    maxHeight,
-    softResize
-  )
-  const nextImage =
-    width > maxWidth || height > maxHeight || !softResize
-      ? img.resize({width: newWidth, height: newHeight})
-      : img
-  return nextImage.toDataURL()
-}
-
 export function resizing(
   width,
   height,

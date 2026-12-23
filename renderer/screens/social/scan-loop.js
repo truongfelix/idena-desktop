@@ -40,13 +40,11 @@ export async function runSocialScan({
     const onPage = isPageOpen()
     // Away from the page, nothing is read before the history has been read once.
     if (!onPage && !(current && historyDone(current))) {
-      // eslint-disable-next-line no-await-in-loop
       await pause(NEW_BLOCK_MS)
       // eslint-disable-next-line no-continue
       continue
     }
     try {
-      // eslint-disable-next-line no-await-in-loop
       const [nodeHead, nodePeers] = await Promise.all([
         source.head(),
         rpc('net_peers').then((list) => (list || []).length),
@@ -59,32 +57,29 @@ export async function runSocialScan({
         current.high < nodeHead ||
         current.authorsHeight < current.high
       ) {
-        // eslint-disable-next-line no-await-in-loop
         await checkNewBlocks(current, source, {
           keepGoing: () => !stopped(),
           save,
         })
       } else if (v12TailPending(current)) {
         // Once: v12's calls since the switch and its author map, which number its posts (scan-v12.js).
-        // eslint-disable-next-line no-await-in-loop
+
         await scanV12Tail(current, source, {save})
       } else if (onPage && messagesPending(current)) {
         // Once, for a scan made before the app read messages: those of the blocks already read.
-        // eslint-disable-next-line no-await-in-loop
+
         await scanOlderMessages(current, source, {save})
       } else if (onPage && groupsPending(current)) {
         // Once, for a scan of the build before groups: the one-part calls of the blocks it read.
-        // eslint-disable-next-line no-await-in-loop
+
         await scanOlderGroups(current, source, {save})
       } else if (onPage && !historyDone(current)) {
-        // eslint-disable-next-line no-await-in-loop
         await scanOlderBlocks(current, source, {save})
       } else if (onPage && mediaPending(current)) {
         // Once, after the history (never holding it back), for posts a build before B-311 read: all their media.
-        // eslint-disable-next-line no-await-in-loop
+
         await scanMediaPosts(current, source, {save})
       } else {
-        // eslint-disable-next-line no-await-in-loop
         await pause(NEW_BLOCK_MS)
       }
       if (!stopped()) {
@@ -94,11 +89,11 @@ export async function runSocialScan({
     } catch (scanError) {
       if (stopped()) return
       report.error(scanError)
-      // eslint-disable-next-line no-await-in-loop
+
       const lacks = await lacksMethod(scanError, rpc)
       if (stopped()) return
       report.missingMethod(lacks)
-      // eslint-disable-next-line no-await-in-loop
+
       await pause(lacks ? MISSING_RETRY_MS : RETRY_MS)
     }
   }

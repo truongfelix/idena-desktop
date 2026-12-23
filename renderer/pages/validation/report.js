@@ -10,7 +10,6 @@ import {
 } from '@chakra-ui/react'
 import {useRouter} from 'next/router'
 import {useTranslation} from 'react-i18next'
-import {UserInlineCard} from '../../screens/home/components'
 import {
   TableValidationDesc,
   ValidationReportBlockOverview,
@@ -52,6 +51,7 @@ import {useEpochState} from '../../shared/providers/epoch-context'
 import {useIdentity} from '../../shared/providers/identity-context'
 import {IdentityStatus} from '../../shared/types'
 import {toLocaleDna, toPercent} from '../../shared/utils/utils'
+import {UserInlineCard} from '../../screens/home/components/user-card'
 
 export default function ValidationReport() {
   const {t, i18n} = useTranslation()
@@ -209,7 +209,7 @@ export default function ValidationReport() {
                                 {toPercent(totalScore) ?? '–'}
                               </ValidationReportGaugeStatValue>
                             ) : (
-                              <ValidationReportGaugeStatValue color="red.500">
+                              <ValidationReportGaugeStatValue color="red.text">
                                 {t('Failed')}
                               </ValidationReportGaugeStatValue>
                             )}
@@ -327,7 +327,7 @@ export default function ValidationReport() {
                                 {maybeLocaleDna(earnings)}
                               </ValidationReportGaugeStatValue>
                             ) : (
-                              <ValidationReportGaugeStatValue color="red.500">
+                              <ValidationReportGaugeStatValue color="red.text">
                                 {maybeLocaleDna(totalMissedReward)}
                               </ValidationReportGaugeStatValue>
                             )}
@@ -403,7 +403,7 @@ export default function ValidationReport() {
                         </ValidationReportColumn>
                         <ValidationReportColumn>
                           <Text
-                            color={missedInviteeReward > 0 ? 'red.500' : ''}
+                            color={missedInviteeReward > 0 ? 'red.text' : ''}
                           >
                             {maybeDna(missedInviteeReward)}
                           </Text>
@@ -411,13 +411,13 @@ export default function ValidationReport() {
                         <ValidationReportColumn>
                           {/* eslint-disable-next-line no-nested-ternary */}
                           {missedInviteeReward > 0 ? (
-                            <Text color="red.500">
+                            <Text color="red.text">
                               {t(
                                 'Your inviter was reported or failed validation'
                               )}
                             </Text>
                           ) : inviteeReward ? (
-                            <Text color="green.500">
+                            <Text color="green.text">
                               {t('Great job! You have passed validation')}
                             </Text>
                           ) : (
@@ -444,7 +444,7 @@ export default function ValidationReport() {
                         <ValidationReportCategoryLabel
                           label={
                             <Text
-                              color={missedStakingReward > 0 ? 'red.500' : ''}
+                              color={missedStakingReward > 0 ? 'red.text' : ''}
                             >
                               {maybeDna(missedStakingReward)}
                             </Text>
@@ -483,7 +483,7 @@ export default function ValidationReport() {
                               label={
                                 <Text
                                   color={
-                                    missedCandidateReward > 0 ? 'red.500' : ''
+                                    missedCandidateReward > 0 ? 'red.text' : ''
                                   }
                                 >
                                   {maybeDna(missedCandidateReward)}
@@ -515,23 +515,23 @@ export default function ValidationReport() {
                         {maybeDna(flipReward)}
                       </ValidationReportColumn>
                       <ValidationReportColumn>
-                        <Text color={missedFlipReward > 0 ? 'red.500' : ''}>
+                        <Text color={missedFlipReward > 0 ? 'red.text' : ''}>
                           {maybeDna(missedFlipReward)}
                         </Text>
                       </ValidationReportColumn>
                       <ValidationReportColumn>
                         {/* eslint-disable-next-line no-nested-ternary */}
                         {validationResult === ValidationResult.Penalty ? (
-                          <Text color="red.500">
+                          <Text color="red.text">
                             {t('Your flips were reported.')}
                           </Text>
                         ) : // eslint-disable-next-line no-nested-ternary
                         missedFlipReward > 0 ? (
-                          <Text color="red.500">
+                          <Text color="red.text">
                             {t('Make all flips carefully')}
                           </Text>
                         ) : flipReward ? (
-                          <Text color="green.500">
+                          <Text color="green.text">
                             {t('Great job! You have earned maximum reward')}
                           </Text>
                         ) : (
@@ -551,7 +551,7 @@ export default function ValidationReport() {
                       </ValidationReportColumn>
                       <ValidationReportColumn>
                         <Text
-                          color={missedExtraFlipReward > 0 ? 'red.500' : ''}
+                          color={missedExtraFlipReward > 0 ? 'red.text' : ''}
                         >
                           {maybeDna(missedExtraFlipReward)}
                         </Text>
@@ -559,17 +559,17 @@ export default function ValidationReport() {
                       <ValidationReportColumn>
                         {/* eslint-disable-next-line no-nested-ternary */}
                         {validationResult === ValidationResult.Penalty ? (
-                          <Text color="red.500">
+                          <Text color="red.text">
                             {t('Your flips were reported.')}
                           </Text>
                         ) : // eslint-disable-next-line no-nested-ternary
                         missedExtraFlipReward > 0 ? (
-                          <Text color="red.500">
+                          <Text color="red.text">
                             {t('Make all flips carefully')}
                           </Text>
                         ) : extraFlipReward ? (
                           <>
-                            <Text color="green.500">
+                            <Text color="green.text">
                               {t('Great job! To increase your rewards ')}
                             </Text>
                             <TextLink href="/home">
@@ -594,7 +594,7 @@ export default function ValidationReport() {
                       </ValidationReportColumn>
                       <ValidationReportColumn>
                         <Text
-                          color={missedInvitationReward > 0 ? 'red.500' : ''}
+                          color={missedInvitationReward > 0 ? 'red.text' : ''}
                         >
                           {maybeDna(missedInvitationReward)}
                         </Text>
@@ -602,18 +602,18 @@ export default function ValidationReport() {
                       <ValidationReportColumn>
                         {/* eslint-disable-next-line no-nested-ternary */}
                         {validationResult === ValidationResult.Penalty ? (
-                          <Text color="red.500">
+                          <Text color="red.text">
                             {t('Your flips were reported.')}
                           </Text>
                         ) : // eslint-disable-next-line no-nested-ternary
                         missedInvitationReward > 0 ? (
-                          <Text color="red.500">
+                          <Text color="red.text">
                             {t(
                               'Invite your friends and help them to pass the first 3 validations'
                             )}
                           </Text>
                         ) : invitationReward ? (
-                          <Text color="green.500">
+                          <Text color="green.text">
                             {t('Great job! You have earned maximum reward')}
                           </Text>
                         ) : (
@@ -633,7 +633,7 @@ export default function ValidationReport() {
                       </ValidationReportColumn>
                       <ValidationReportColumn>
                         <Text
-                          color={missedFlipReportReward > 0 ? 'red.500' : ''}
+                          color={missedFlipReportReward > 0 ? 'red.text' : ''}
                         >
                           {maybeDna(missedFlipReportReward)}
                         </Text>
@@ -641,16 +641,16 @@ export default function ValidationReport() {
                       <ValidationReportColumn>
                         {/* eslint-disable-next-line no-nested-ternary */}
                         {validationResult === ValidationResult.Penalty ? (
-                          <Text color="red.500">
+                          <Text color="red.text">
                             {t('Your flips were reported.')}
                           </Text>
                         ) : // eslint-disable-next-line no-nested-ternary
                         missedFlipReportReward > 0 ? (
-                          <Text color="red.500">
+                          <Text color="red.text">
                             {t('Report all flips that break the rules')}
                           </Text>
                         ) : flipReportReward ? (
-                          <Text color="green.500">
+                          <Text color="green.text">
                             {t('Great job! You have earned maximum reward')}
                           </Text>
                         ) : (

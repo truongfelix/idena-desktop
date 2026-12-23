@@ -4,26 +4,13 @@ import {useMachine} from '@xstate/react'
 import {useRouter} from 'next/router'
 import {useTranslation} from 'react-i18next'
 import {useDisclosure} from '@chakra-ui/react'
-import {
-  createValidationMachine,
-  resumeValidation,
-} from '../screens/validation/machine'
+import {createValidationMachine} from '../screens/validation/machine'
 import {
   loadValidationState,
   availableReportsNumber,
   hasBestFlip,
 } from '../screens/validation/utils'
-import {
-  ValidationFailedDialog,
-  SynchronizingValidationAlert,
-  OfflineValidationAlert,
-} from '../screens/validation/components'
-import {
-  ValidationScreen,
-  agentPhase,
-  autopilotStep,
-  sessionFlips,
-} from '../screens/validation/screen'
+import {ValidationScreen} from '../screens/validation/screen'
 import {useAgentValidation} from '../screens/validation/agent/use-agent-validation'
 import {useEpochState} from '../shared/providers/epoch-context'
 import {useTimingState} from '../shared/providers/timing-context'
@@ -36,6 +23,17 @@ import {
   useNodeConnection,
   validationAlert,
 } from '../screens/validation/connection'
+import {resumeValidation} from '../screens/validation/resume'
+import {
+  agentPhase,
+  autopilotStep,
+  sessionFlips,
+} from '../screens/validation/session-state'
+import {
+  SynchronizingValidationAlert,
+  OfflineValidationAlert,
+} from '../screens/validation/components/alerts'
+import {ValidationFailedDialog} from '../screens/validation/components/dialogs'
 
 export default function ValidationPage() {
   const epoch = useEpochState()

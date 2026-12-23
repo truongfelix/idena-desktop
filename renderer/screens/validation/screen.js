@@ -12,38 +12,7 @@ import {
   SlideFade,
   useDisclosure,
 } from '@chakra-ui/react'
-import {
-  filterRegularFlips,
-  rearrangeFlips,
-  readyFlip,
-  decodedWithKeywords,
-  availableReportsNumber,
-  solvableFlips,
-} from './utils'
-import {
-  ValidationScene,
-  ActionBar,
-  ThumbnailList,
-  Header,
-  Title,
-  FlipChallenge,
-  CurrentStep,
-  Flip,
-  ActionBarItem,
-  Thumbnail,
-  FlipWords,
-  NavButton,
-  QualificationActions,
-  QualificationButton,
-  WelcomeQualificationDialog,
-  ValidationTimer,
-  SubmitFailedDialog,
-  FailedFlipAnnotation,
-  ReviewValidationDialog,
-  EncourageReportDialog,
-  BadFlipDialog,
-  ReviewShortSessionDialog,
-} from './components'
+import {availableReportsNumber, solvableFlips} from './utils'
 import {rem} from '../../shared/theme'
 import {AGENT_COLORS, pickedSide} from './agent/picks'
 import {SubmitCountdown} from './agent/submit-countdown'
@@ -56,6 +25,50 @@ import {
   HollowStarIcon,
   NewStarIcon,
 } from '../../shared/components/icons'
+import {
+  warningColor,
+  isShortSession,
+  isLongSessionFlips,
+  isLongSessionKeywords,
+  isSolving,
+  isSubmitting,
+  showsSubmitFailed,
+  isFirstFlip,
+  isLastFlip,
+  hasManyFlips,
+  canSubmit,
+  sessionFlips,
+  hasAllRelevanceMarks,
+} from './session-state'
+import {ValidationTimer} from './components/timer'
+import {
+  ValidationScene,
+  ActionBar,
+  Header,
+  Title,
+  FlipChallenge,
+  CurrentStep,
+  ActionBarItem,
+  NavButton,
+} from './components/scene'
+import {FailedFlipAnnotation} from './components/flip-parts'
+import {Flip} from './components/flip'
+import {ThumbnailList, Thumbnail} from './components/thumbnails'
+import {
+  FlipWords,
+  QualificationActions,
+  QualificationButton,
+} from './components/qualification'
+import {
+  WelcomeQualificationDialog,
+  SubmitFailedDialog,
+  EncourageReportDialog,
+} from './components/dialogs'
+import {
+  ReviewValidationDialog,
+  ReviewShortSessionDialog,
+} from './components/review-dialogs'
+import {BadFlipDialog} from './components/bad-flip-dialog'
 
 /**
  * The screens of a validation session, driven by a validation machine's `state` and `send`: the validation and its
@@ -367,18 +380,18 @@ export function ValidationScreen({
                         }
                         bg={
                           currentFlip.relevance === RelevanceType.Irrelevant
-                            ? 'red.500'
+                            ? 'red.solid'
                             : 'red.012'
                         }
                         color={
                           currentFlip.relevance === RelevanceType.Irrelevant
                             ? 'white'
-                            : 'red.500'
+                            : 'red.text'
                         }
                         _hover={{
                           bg:
                             currentFlip.relevance === RelevanceType.Irrelevant
-                              ? 'red.500'
+                              ? 'red.solid'
                               : 'red.024',
                         }}
                         _active={null}
@@ -495,7 +508,13 @@ export function ValidationScreen({
             </Text>
           )}
           {agent?.noAnswer && isSolving(state) && !isSubmitting(state) && (
-            <Stack spacing={0} mr={4} maxW="sm" fontSize="sm" color="red.500">
+            <Stack
+              spacing={0}
+              mr={4}
+              maxW="sm"
+              fontSize="sm"
+              color={warningColor(state)}
+            >
               {agent.noAnswer.reason && (
                 <Text noOfLines={2}>
                   {t('No answer from the agent: {{reason}}', {
@@ -551,6 +570,7 @@ export function ValidationScreen({
               10 +
               (isShortSession(state) ? 0 : longSessionDuration)
             }
+            color={warningColor(state)}
           />
         </ActionBarItem>
         <ActionBarItem justify="flex-end">
@@ -695,18 +715,6 @@ export function ValidationScreen({
   )
 }
 
-const AUTOPILOT_STEPS = [
-  ['shortSession.solve.answer.normal', 'short'],
-  ['shortSession.solve.answer.submitShortSession.confirm', 'shortConfirm'],
-  ['shortSession.solve.answer.submitShortSession.fail', 'shortFail'],
-  ['longSession.solve.answer.welcomeQualification', 'welcome'],
-  ['longSession.solve.answer.flips', 'long'],
-  ['longSession.solve.answer.finishFlips', 'finish'],
-  ['longSession.solve.answer.keywords', 'keywords'],
-  ['longSession.solve.answer.review', 'review'],
-  ['longSession.solve.answer.submitLongSession.fail', 'longFail'],
-]
-
 /** The agent's badge on the validation screen: paused, giving no answer, or its mode. */
 function agentBadgeText(agent, t) {
   if (agent.paused) return t('Agent: paused', {nsSeparator: '!!'})
@@ -723,19 +731,6 @@ function agentHelpText(agent, t) {
   return agent.mode === 'autopilot'
     ? t('A flip without an answer gets a random one.')
     : t('Answer the flips yourself.')
-}
-
-/** The validation's step for Autopilot (agent/autopilot.js autopilotPlan), or null where it does nothing. */
-export function autopilotStep(state) {
-  const found = AUTOPILOT_STEPS.find(([path]) => state.matches(path))
-  return found ? found[1] : null
-}
-
-/** Where the agent is in a validation: 'short', 'long' (the stories), 'keywords', or null (not answering). */
-export function agentPhase(state) {
-  if (isSubmitting(state) || !isSolving(state)) return null
-  if (isShortSession(state)) return 'short'
-  return isLongSessionKeywords(state) ? 'keywords' : 'long'
 }
 
 /**
@@ -763,95 +758,4 @@ export function keyAction({
       PageDown: {move: 'NEXT'},
     }[key] ?? null
   )
-}
-
-function isShortSession(state) {
-  return state.matches('shortSession')
-}
-
-function isLongSessionFlips(state) {
-  return ['flips', 'finishFlips']
-    .map((substate) => `longSession.solve.answer.${substate}`)
-    .some(state.matches)
-}
-
-function isLongSessionKeywords(state) {
-  return ['keywords', 'submitLongSession']
-    .map((substate) => `longSession.solve.answer.${substate}`)
-    .some(state.matches)
-}
-
-function isSolving(state) {
-  return ['shortSession', 'longSession'].some(state.matches)
-}
-
-function isSubmitting(state) {
-  return [
-    'shortSession.solve.answer.submitShortSession.submitting',
-    'longSession.solve.answer.finishFlips',
-    'longSession.solve.answer.submitLongSession',
-  ].some(state.matches)
-}
-
-export function showsSubmitFailed(state, isQuitQuestionOpen) {
-  return isSubmitFailed(state) && !isQuitQuestionOpen
-}
-
-function isSubmitFailed(state) {
-  return [
-    ['shortSession', 'submitShortSession'],
-    ['longSession', 'submitLongSession'],
-  ]
-    .map(([state1, state2]) => `${state1}.solve.answer.${state2}.fail`)
-    .some(state.matches)
-}
-
-function isFirstFlip(state) {
-  return ['shortSession', 'longSession']
-    .map((substate) => `${substate}.solve.nav.firstFlip`)
-    .some(state.matches)
-}
-
-function isLastFlip(state) {
-  return ['shortSession', 'longSession']
-    .map((type) => `${type}.solve.nav.lastFlip`)
-    .some(state.matches)
-}
-
-function hasManyFlips(state) {
-  return sessionFlips(state).length > 1
-}
-
-function canSubmit(state) {
-  if (isShortSession(state) || isLongSessionFlips(state))
-    return (hasAllAnswers(state) || isLastFlip(state)) && !isSubmitting(state)
-
-  if (isLongSessionKeywords(state))
-    return (
-      (hasAllRelevanceMarks(state) || isLastFlip(state)) && !isSubmitting(state)
-    )
-}
-
-export function sessionFlips(state) {
-  const {
-    context: {shortFlips, longFlips},
-  } = state
-  return isShortSession(state)
-    ? rearrangeFlips(filterRegularFlips(shortFlips))
-    : rearrangeFlips(longFlips.filter(readyFlip))
-}
-
-function hasAllAnswers(state) {
-  const {
-    context: {shortFlips, longFlips},
-  } = state
-  const flips = isShortSession(state)
-    ? shortFlips.filter(({decoded, extra}) => decoded && !extra)
-    : longFlips.filter(({decoded}) => decoded)
-  return flips.length && flips.every(({option}) => option)
-}
-
-function hasAllRelevanceMarks({context: {longFlips}}) {
-  const flips = longFlips.filter(decodedWithKeywords)
-  return flips.every(({relevance}) => relevance)
 }

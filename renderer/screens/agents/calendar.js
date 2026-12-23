@@ -125,7 +125,6 @@ function* runsFrom(c, p) {
   let period = p
   let index = period === 0 ? 0 : first + (period - 1) * perPeriod
   while (c.unit !== 'once' || period === 0) {
-    // eslint-disable-next-line no-restricted-syntax
     for (const at of periodRuns(c, period)) {
       if (index >= c.count || at >= c.endAt) return
       yield {at, index}
@@ -140,7 +139,7 @@ export function nextRuns(schedule, now, n = 3) {
   const c = plan(schedule)
   if (!c) return []
   const list = []
-  // eslint-disable-next-line no-restricted-syntax
+
   for (const {at} of runsFrom(c, periodBefore(c, now))) {
     if (at > now) list.push(at)
     if (list.length >= n) break
@@ -165,7 +164,7 @@ export function latestRun(schedule, now) {
   let latest = null
   // From no later than its last run's period: past its end, the last run is still the latest one (its catch-up).
   const from = Math.min(periodBefore(c, Math.min(now, c.endAt)), countPeriod(c))
-  // eslint-disable-next-line no-restricted-syntax
+
   for (const {at} of runsFrom(c, from)) {
     if (at > now) break
     latest = at

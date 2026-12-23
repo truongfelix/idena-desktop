@@ -291,13 +291,12 @@ export async function checkNewBlocks(
 ) {
   let current = cache
   for (let attempt = 0; attempt < 3; attempt += 1) {
-    // eslint-disable-next-line no-await-in-loop
     const head = await source.head()
     let next = current || emptyCache(head)
     while (next.high < head) {
       if (!keepGoing()) return next
       const to = Math.min(next.high + source.batchSize(), head)
-      // eslint-disable-next-line no-await-in-loop
+
       const found = await source.calls(next.high + 1, to)
       next = {
         ...next,
@@ -311,15 +310,15 @@ export async function checkNewBlocks(
         onePartTo: to,
         mediaTo: to,
       }
-      // eslint-disable-next-line no-await-in-loop
+
       await save(next)
     }
-    // eslint-disable-next-line no-await-in-loop
+
     const authors = await source.authors()
-    // eslint-disable-next-line no-await-in-loop
+
     if ((await source.head()) === head) {
       next = {...next, authors, authorsHeight: head}
-      // eslint-disable-next-line no-await-in-loop
+
       await save(next)
       return next
     }

@@ -96,7 +96,7 @@ function PendingItem({item}) {
           </Text>
         )}
         {item.error && (
-          <Text fontSize="sm" color="red.500">
+          <Text fontSize="sm" color="red.text">
             {t('Last try failed: {{error}}', {
               error: item.error,
               nsSeparator: '!!',

@@ -255,7 +255,6 @@ export async function prepareDraft(
   for (const [index, item] of media.entries()) {
     let address
     try {
-      // eslint-disable-next-line no-await-in-loop
       address = await add(item.what || 'image', item.bytes)
     } catch (error) {
       // Which of several media it is: the draft shows them in this order.
@@ -267,10 +266,7 @@ export async function prepareDraft(
       throw error
     }
     // The still of a video: kept as its media is.
-    const cover = item.cover
-      ? // eslint-disable-next-line no-await-in-loop
-        await add('cover', item.cover)
-      : null
+    const cover = item.cover ? await add('cover', item.cover) : null
     items.push({
       media: address,
       mediaType: item.type || IMAGE_TYPE,
@@ -326,7 +322,7 @@ export async function sendPrepared(call, pending, {onFile, onStored} = {}) {
     // eslint-disable-next-line no-continue
     if (file.stored) continue
     onFile?.(file.what)
-    // eslint-disable-next-line no-await-in-loop
+
     const cid = await call(
       'ipfs_add',
       [toHex(file.bytes), true],
@@ -338,7 +334,7 @@ export async function sendPrepared(call, pending, {onFile, onStored} = {}) {
       )
     // eslint-disable-next-line no-continue
     if (file.selfHosted) continue
-    // eslint-disable-next-line no-await-in-loop
+
     await call('dna_storeToIpfs', [{cid}])
     onStored?.(cid)
   }
@@ -357,7 +353,6 @@ export async function waitForBlock(call, hash, {pause, isStopped}) {
   let unknown = 0
   while (!isStopped()) {
     try {
-      // eslint-disable-next-line no-await-in-loop
       const tx = await call('bcn_transaction', [hash])
       if (!tx) {
         unknown += 1
@@ -365,10 +360,9 @@ export async function waitForBlock(call, hash, {pause, isStopped}) {
       } else {
         unknown = 0
         if (/[1-9a-f]/i.test(String(tx.blockHash || '').replace(/^0x/, ''))) {
-          // eslint-disable-next-line no-await-in-loop
           const block = await call('bcn_block', [tx.blockHash])
           if (!block) throw new Error(`block ${tx.blockHash} is missing`)
-          // eslint-disable-next-line no-await-in-loop
+
           const receipt = await call('bcn_txReceipt', [hash]).catch(() => null)
           // A promise's callback refused shows only in its action result.
           const errors = receipt ? receiptErrors(receipt) : []
@@ -385,7 +379,7 @@ export async function waitForBlock(call, hash, {pause, isStopped}) {
     } catch {
       unknown = 0
     }
-    // eslint-disable-next-line no-await-in-loop
+
     await pause(BLOCK_POLL_MS)
   }
   return {result: 'stopped'}

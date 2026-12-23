@@ -17,23 +17,6 @@ import {
 import {useTranslation} from 'react-i18next'
 import dayjs from 'dayjs'
 import NextLink from 'next/link'
-import {
-  FlipCardTitle,
-  FlipCardSubtitle,
-  RequiredFlipPlaceholder,
-  OptionalFlipPlaceholder,
-  FlipCardList,
-  EmptyFlipBox,
-  FlipCard,
-  DeleteFlipDrawer,
-  FlipCardMenu,
-  FlipCardMenuItem,
-  FlipCardMenuItemIcon,
-  FlipOverlay,
-  FlipOverlayStatus,
-  FlipOverlayText,
-} from '../../screens/flips/components'
-import {formatKeywords} from '../../screens/flips/utils'
 import {judgeAgentOf} from '../../screens/flips/agent-note'
 import {useAgents} from '../../screens/agents/use-agents'
 import {
@@ -48,7 +31,6 @@ import {
   FlipFilter as FlipFilterType,
   OnboardingStep,
 } from '../../shared/types'
-import {flipsMachine} from '../../screens/flips/machines'
 import {useIdentityState} from '../../shared/providers/identity-context'
 import {loadPersistentState} from '../../shared/utils/persist'
 import {useChainState} from '../../shared/providers/chain-context'
@@ -73,6 +55,24 @@ import {
   PlusSolidIcon,
   RewardIcon,
 } from '../../shared/components/icons'
+import {formatKeywords} from '../../screens/flips/keywords'
+import {flipsMachine} from '../../screens/flips/flips-machine'
+import {
+  FlipCardTitle,
+  FlipCardSubtitle,
+  RequiredFlipPlaceholder,
+  OptionalFlipPlaceholder,
+  FlipCardList,
+  EmptyFlipBox,
+  FlipCard,
+  FlipCardMenu,
+  FlipCardMenuItem,
+  FlipCardMenuItemIcon,
+  FlipOverlay,
+  FlipOverlayStatus,
+  FlipOverlayText,
+} from '../../screens/flips/components/card'
+import {DeleteFlipDrawer} from '../../screens/flips/components/drawers'
 
 export default function FlipListPage() {
   const {t} = useTranslation()

@@ -1,7 +1,7 @@
 /* eslint-disable react/display-name */
 /* eslint-disable react/prop-types */
 import React, {useMemo} from 'react'
-// eslint-disable-next-line import/no-extraneous-dependencies
+
 import ReactDOM from 'react-dom'
 import NextLink from 'next/link'
 import {
@@ -186,7 +186,6 @@ export function FormControlWithLabel({label, children, ...props}) {
   )
 }
 
-// eslint-disable-next-line react/display-name
 export const Input = React.forwardRef((props, ref) => (
   <ChakraInput
     ref={ref}
@@ -366,7 +365,7 @@ export function Toast({
   description,
   status = 'info',
   actionContent,
-  actionColor = status === 'error' ? 'red.500' : 'brandBlue.500',
+  actionColor = status === 'error' ? 'red.text' : 'brandBlue.500',
   color,
   duration = 5000,
   onAction,
@@ -643,7 +642,7 @@ export function SmallText(props) {
 }
 
 // A disabled IconLink looks like a disabled IconButton2 (Chakra's button: opacity 0.4, not-allowed) and has no link.
-// eslint-disable-next-line react/display-name
+
 export const IconLink = React.forwardRef(
   ({href, icon, isDisabled = false, children, ...props}, ref) => (
     <LinkBox

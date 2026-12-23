@@ -153,7 +153,6 @@ describe('the node source', () => {
     })
     const source = nodeSocialSource(node.call, node.now)
     for (let i = 0; i < 6; i += 1)
-      // eslint-disable-next-line no-await-in-loop
       await expect(source.calls(1, 2)).rejects.toThrow('Failed to fetch')
     expect(source.batchSize()).toBe(MIN_BATCH)
   })

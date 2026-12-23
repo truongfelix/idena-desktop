@@ -151,7 +151,7 @@ function Verdict({verdict, t}) {
       p={4}
       borderRadius="md"
       bg={good ? 'green.010' : 'red.010'}
-      color={good ? 'green.500' : 'red.500'}
+      color={good ? 'green.text' : 'red.text'}
     >
       <Text fontWeight={500}>{title}</Text>
       <Text color="brandGray.500">{body}</Text>
@@ -297,7 +297,7 @@ export function TryRun({agent, paused, onDone}) {
               <Text color="muted">{t('Checking…')}</Text>
             )}
             {onSocial && found && found.result !== 'check' && (
-              <Text color="red.500">{runLine(found, t)}</Text>
+              <Text color="red.text">{runLine(found, t)}</Text>
             )}
             <Verdict verdict={verdict} t={t} />
             {verdict && (
@@ -387,7 +387,7 @@ export function TryRun({agent, paused, onDone}) {
                   </Text>
                 )}
                 {hours === null && (
-                  <Text color="red.500">
+                  <Text color="red.text">
                     {t('Hours to read again, from 1 to 24')}
                   </Text>
                 )}

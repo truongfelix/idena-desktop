@@ -102,7 +102,7 @@ export function ActionsSection({agent, agents, catalog, onChange}) {
           />
         )}
         {nothingToActOn(agent) && (
-          <Text color="orange.500">
+          <Text color="orange.text">
             {t(
               'Its actions on Social have nothing to act on: give it something to read.',
               {nsSeparator: '!!'}

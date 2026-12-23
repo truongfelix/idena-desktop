@@ -7,7 +7,7 @@ import {
   savedScene,
   SAVED_SCENE_VERSION,
 } from './image-editor-model'
-import {flipMasterMachine} from '../machines'
+import {flipMasterMachine} from '../flip-master-machine'
 
 const settle = () =>
   new Promise((resolve) => {

@@ -4,7 +4,6 @@ import {Button, Heading, HStack, Skeleton, Stack, Text} from '@chakra-ui/react'
 import {useRouter} from 'next/router'
 import {useTranslation} from 'react-i18next'
 import {useQuery} from 'react-query'
-import {FillPlaceholder} from '../oracles/components'
 import {TextLink} from '../../shared/components/components'
 import {ErrorState, LoadingRows} from '../../shared/components/states'
 import {callRpc, toLocaleDna} from '../../shared/utils/utils'
@@ -12,7 +11,8 @@ import {useChainState} from '../../shared/providers/chain-context'
 import {useIdentityHistory} from '../history/hooks'
 import {HistoryTab, parseHistoryTab} from '../history/utils'
 import {CeremoniesTab, MiningTab, StaleReadNote} from '../history/components'
-import {UserInlineCard} from './components'
+import {FillPlaceholder} from '../../shared/components/fill'
+import {UserInlineCard} from './components/user-card'
 
 export function TimelineContent({
   tab,

@@ -1,7 +1,7 @@
 import {Buffer} from 'buffer'
-import {adFallbackSrc} from '../../screens/ads/utils'
 import {stripHexPrefix} from '../utils/buffers'
 import root from './proto/models_pb'
+import {adFallbackSrc} from '../../screens/oracles/ads/ad-content'
 
 export class Ad {
   constructor({title, desc, url, thumb, media, version, votingParams}) {

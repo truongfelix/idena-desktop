@@ -1,6 +1,6 @@
 import {interpret, State} from 'xstate'
-import {flipMasterMachine} from './machines'
-import {placeAdversarial} from './utils'
+import {placeAdversarial} from './adversarial'
+import {flipMasterMachine} from './flip-master-machine'
 
 const settle = () =>
   new Promise((resolve) => {

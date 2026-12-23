@@ -8,7 +8,6 @@ import {
 } from '../../shared/api/validation'
 import {fetchFlip} from '../../shared/api/dna'
 import apiClient from '../../shared/api/api-client'
-import {fetchConfirmedKeywordTranslations} from '../flips/utils'
 import {AnswerType, FlipGrade, RelevanceType} from '../../shared/types'
 import {createValidationMachine} from './machine'
 import {
@@ -19,6 +18,7 @@ import {
   practiceResults,
   practiceServices,
 } from './practice'
+import {fetchConfirmedKeywordTranslations} from '../flips/keyword-translations'
 
 jest.mock('../../shared/api/validation', () => ({
   fetchFlipHashes: jest.fn(),
@@ -30,7 +30,7 @@ jest.mock('../../shared/api/api-client', () => ({
   __esModule: true,
   default: jest.fn(),
 }))
-jest.mock('../flips/utils', () => ({
+jest.mock('../flips/keyword-translations', () => ({
   fetchConfirmedKeywordTranslations: jest.fn(),
 }))
 jest.mock('../../shared/utils/utils', () => ({loadKeyword: jest.fn()}))
@@ -45,7 +45,6 @@ const sample = JSON.parse(
 // Lets the promises behind the machine's services settle between timer steps.
 async function settle() {
   for (let i = 0; i < 20; i += 1) {
-    // eslint-disable-next-line no-await-in-loop
     await Promise.resolve()
   }
 }
@@ -53,7 +52,7 @@ async function settle() {
 async function advance(ms) {
   for (let elapsed = 0; elapsed < ms; elapsed += 1000) {
     jest.advanceTimersByTime(1000)
-    // eslint-disable-next-line no-await-in-loop
+
     await settle()
   }
 }
@@ -355,7 +354,7 @@ describe('a practice through the validation machine', () => {
       elapsed += 5000
     ) {
       service.send('RETRY_SUBMIT')
-      // eslint-disable-next-line no-await-in-loop
+
       await advance(5000)
     }
 

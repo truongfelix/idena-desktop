@@ -27,7 +27,7 @@ function loadFlipUtils() {
   global.logger = {error: jest.fn()}
   global.persistentState = createPersistentStateBridge(memoryDb())
   // eslint-disable-next-line global-require
-  return require('./utils')
+  return require('./archive')
 }
 
 describe('flip archive mark', () => {

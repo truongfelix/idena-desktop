@@ -2,7 +2,7 @@
 import {useRouter} from 'next/router'
 import * as React from 'react'
 import {useTranslation} from 'react-i18next'
-import {areSameCaseInsensitive} from '../oracles/utils'
+import {areSameCaseInsensitive} from '../../shared/utils/utils'
 import {useFailToast} from '../../shared/hooks/use-toast'
 import {
   DnaLinkMethod,

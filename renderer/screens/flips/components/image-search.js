@@ -14,7 +14,6 @@ import {
 } from '@chakra-ui/react'
 import {useTranslation} from 'react-i18next'
 import {useMachine} from '@xstate/react'
-import {adversarialSearchNeeded} from '../utils'
 import {PrimaryButton, SecondaryButton} from '../../../shared/components/button'
 import {
   Dialog,
@@ -23,14 +22,14 @@ import {
   Input,
 } from '../../../shared/components/components'
 import {eitherState} from '../../../shared/utils/utils'
-import {FillCenter} from '../../oracles/components'
 import {SearchIcon} from '../../../shared/components/icons'
-import {imageSearchMachine} from '../machines'
-import {searchSuggestions} from '../image-search-machine'
+import {imageSearchMachine, searchSuggestions} from '../image-search-machine'
 import {
   useSettingsDispatch,
   useSettingsState,
 } from '../../../shared/providers/settings-context'
+import {FillCenter} from '../../../shared/components/fill'
+import {adversarialSearchNeeded} from '../adversarial'
 
 /** What the web picture search sends where, and what making a flip does without it. */
 function ImageSearchConsentText() {

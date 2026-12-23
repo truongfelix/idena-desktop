@@ -24,18 +24,18 @@ export function numberHistory(history, win = null) {
   if (history.idenaNumbered) return
   const push = history.pushState.bind(history)
   const replace = history.replaceState.bind(history)
-  // eslint-disable-next-line no-param-reassign
+
   history.pushState = (state, title, url) => {
     lastMove = 'push'
     push({...state, [INDEX]: historyIndexOf(history.state) + 1}, title, url)
   }
-  // eslint-disable-next-line no-param-reassign
+
   history.replaceState = (state, title, url) => {
     // Next's router replaces the entry it pops to: the move stays a pop until the next push.
     if (lastMove !== 'pop') lastMove = 'replace'
     replace({...state, [INDEX]: historyIndexOf(history.state)}, title, url)
   }
-  // eslint-disable-next-line no-param-reassign
+
   history.idenaNumbered = true
   history.replaceState(history.state, '')
   lastMove = 'push'

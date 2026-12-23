@@ -188,3 +188,5 @@ export function hexToObject(hex) {
     return {}
   }
 }
+
+export const BLOCK_TIME = 20

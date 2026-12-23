@@ -65,7 +65,7 @@ export async function scanV12Tail(cache, source, {save = () => {}} = {}) {
     Math.max(cache.v12High ?? CURRENT_VERSION.from - 1, V12.from - 1) + 1
   while (from <= head) {
     const to = Math.min(from + source.batchSize() - 1, head)
-    // eslint-disable-next-line no-await-in-loop
+
     const found = await source.calls(from, to, V12)
     next = {
       ...next,
@@ -75,7 +75,7 @@ export async function scanV12Tail(cache, source, {save = () => {}} = {}) {
       keys: {...found.keys, ...next.keys},
       v12High: to,
     }
-    // eslint-disable-next-line no-await-in-loop
+
     await save(next)
     from = to + 1
   }

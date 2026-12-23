@@ -70,7 +70,7 @@ function DeleteAgent({agent, onRemove}) {
   const [isOpen, setIsOpen] = React.useState(false)
   return (
     <>
-      <SecondaryButton color="red.500" onClick={() => setIsOpen(true)}>
+      <SecondaryButton color="red.text" onClick={() => setIsOpen(true)}>
         {t('Delete')}
       </SecondaryButton>
       <Dialog

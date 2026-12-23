@@ -3,7 +3,7 @@ import {
   adversarialSourceChoice,
   adversarialSources,
   pickAdversarialSources,
-} from './utils'
+} from './adversarial'
 
 // The nonsense picture is a collage of four pictures: the web search's, or the story pictures when the
 // search found fewer than four (search off, no results, no connection).
@@ -85,7 +85,6 @@ describe('adversarialSources', () => {
 
     it('is the default: two search pictures and two story pictures', async () => {
       for (let i = 0; i < 20; i += 1) {
-        // eslint-disable-next-line no-await-in-loop
         const sources = await adversarialSources(
           ['s1', 's2', 's3', 's4', 's5'],
           ['p1', 'p2', 'p3'],

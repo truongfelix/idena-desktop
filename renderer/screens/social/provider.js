@@ -404,7 +404,7 @@ export function SocialProvider({children}) {
       const until = Date.now() + CATCH_UP_MS
       while (readThrough() < last) {
         if (Date.now() > until) throw new Error('behind')
-        // eslint-disable-next-line no-await-in-loop
+
         await new Promise((resolve) => {
           setTimeout(resolve, 1000)
         })

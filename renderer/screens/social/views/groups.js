@@ -264,7 +264,7 @@ function GroupForm({group, onSent, openChat}) {
         ))}
       </Stack>
       {noKey.length > 0 && (
-        <Text fontSize="sm" color="red.500">
+        <Text fontSize="sm" color="red.text">
           {t(
             '{{names}} cannot receive private messages: no public key is known for them (never an Idena identity, and no transaction they signed on Idena Social), so nothing can be encrypted for them.',
             {
@@ -278,7 +278,7 @@ function GroupForm({group, onSent, openChat}) {
         <SmallText>{t('Looking up the keys to encrypt for…')}</SmallText>
       )}
       {tooMany && (
-        <Text fontSize="sm" color="red.500">
+        <Text fontSize="sm" color="red.text">
           {t('a group holds 1 to {{count}} people besides you', {
             count: MAX_GROUP_MEMBERS,
           })}

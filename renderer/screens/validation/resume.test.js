@@ -8,7 +8,8 @@ import {
 import {fetchFlip} from '../../shared/api/dna'
 import apiClient from '../../shared/api/api-client'
 import {FlipGrade} from '../../shared/types'
-import {createValidationMachine, resumeValidation} from './machine'
+import {createValidationMachine} from './machine'
+import {resumeValidation} from './resume'
 
 // The app closed in the middle of a validation, then opened again: what was running when the state was saved (the
 // flips on their way, the submit at the end of the short session) must run again.
@@ -23,7 +24,7 @@ jest.mock('../../shared/api/api-client', () => ({
   __esModule: true,
   default: jest.fn(),
 }))
-jest.mock('../flips/utils', () => ({
+jest.mock('../flips/keyword-translations', () => ({
   fetchConfirmedKeywordTranslations: jest.fn(() => Promise.resolve([])),
 }))
 jest.mock('../../shared/utils/utils', () => ({
@@ -36,7 +37,6 @@ async function advance(ms) {
   for (let elapsed = 0; elapsed < ms; elapsed += 250) {
     jest.advanceTimersByTime(250)
     for (let i = 0; i < 30; i += 1) {
-      // eslint-disable-next-line no-await-in-loop
       await Promise.resolve()
     }
   }

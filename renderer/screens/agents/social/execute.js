@@ -40,7 +40,6 @@ export function mostCost(pending) {
 export async function publicKeysOf(others, social, node = nodeMessages()) {
   const keys = []
   for (const address of others) {
-    // eslint-disable-next-line no-await-in-loop
     const key = await findPublicKey(address, {
       identityKey: node.identityKey,
       scannedKeys: social.cache?.keys || {},

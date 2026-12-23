@@ -3,7 +3,6 @@ import apiClient from '../../shared/api/api-client'
 import {sendTransaction} from '../../shared/api/dna'
 import {bufferToHex} from '../../shared/utils/string'
 
-export const DNA_LINK_VERSION = `v1`
 export const DNA_NONCE_PREFIX = 'signin-'
 
 /**

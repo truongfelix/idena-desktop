@@ -22,7 +22,7 @@ export function useStatusToast(status) {
   return (params) =>
     toast({
       status,
-      // eslint-disable-next-line react/display-name
+
       render: () => <Toast status={status} {...resolveToastParams(params)} />,
     })
 }
@@ -36,7 +36,7 @@ export const useClosableToast = () => {
     (params) =>
       (toastIdRef.current = chakraToast({
         duration: 5000,
-        // eslint-disable-next-line react/display-name
+
         render: () => (
           <Toast duration={DURATION} {...resolveToastParams(params)} />
         ),

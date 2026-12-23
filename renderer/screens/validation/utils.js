@@ -1,10 +1,6 @@
 import {State} from 'xstate'
 import dayjs, {isDayjs} from 'dayjs'
-import {
-  persistState,
-  loadPersistentState,
-  loadPersistentStateValue,
-} from '../../shared/utils/persist'
+import {persistState, loadPersistentState} from '../../shared/utils/persist'
 import {EpochPeriod, IdentityStatus} from '../../shared/types'
 
 export const readyFlip = ({ready}) => ready
@@ -185,10 +181,6 @@ export function shouldExpectValidationResults(epoch) {
   return false
 }
 
-export function hasPersistedValidationResults(epoch) {
-  return !!loadPersistentStateValue('validationResults', epoch)
-}
-
 export function shouldTranslate(translations, flip) {
   if (!flip) return false
 
@@ -251,4 +243,8 @@ export function canValidate(identity) {
       IdentityStatus.Zombie,
     ].includes(state)
   )
+}
+
+export function adjustDurationInSeconds(validationStart, duration) {
+  return dayjs(validationStart).add(duration, 's').diff(dayjs(), 's')
 }

@@ -57,7 +57,6 @@ export function ReleaseNoteDialog({release, isOpen, onClose, onDownload}) {
         {release.notes ? (
           <Stack spacing={2} fontSize="sm" maxH="sm" overflowY="auto" pr={2}>
             {noteBlocks(release.notes).map(({type, text}, i) => (
-              // eslint-disable-next-line react/no-array-index-key
               <NoteBlock key={i} type={type} text={text} />
             ))}
           </Stack>

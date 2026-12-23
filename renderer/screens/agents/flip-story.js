@@ -202,7 +202,6 @@ function StoriesView({saved, onStory, isDisabled}) {
   return (
     <Stack spacing={6} mt={4}>
       {saved.stories.map((one, s) => (
-        // eslint-disable-next-line react/no-array-index-key
         <Stack key={s} spacing={3}>
           {one.title && <Text fontWeight={500}>{one.title}</Text>}
           {one.story && (
@@ -212,7 +211,6 @@ function StoriesView({saved, onStory, isDisabled}) {
           )}
           {one.prompts.map((prompt, i) => (
             <PromptBox
-              // eslint-disable-next-line react/no-array-index-key
               key={i}
               label={t('Prompt {{n}}', {n: i + 1})}
               prompt={prompt}
@@ -356,7 +354,7 @@ export function FlipStoryHelper({keywords, story: saved, onStory}) {
         </SecondaryButton>
       </Flex>
       {error && (
-        <Text color="red.500" fontSize="sm" mt={3}>
+        <Text color="red.text" fontSize="sm" mt={3}>
           {error}
         </Text>
       )}
@@ -513,7 +511,7 @@ export function FlipStoryPrompts({
         if (!drawn.has(prompt) && !drawnAlone.has(prompt)) {
           drawnAlone.add(prompt)
           // One after the other: each shows as soon as it is drawn.
-          // eslint-disable-next-line no-await-in-loop
+
           await draw(prompt)
         }
       }
@@ -529,18 +527,16 @@ export function FlipStoryPrompts({
         {t('The prompts of {{name}}', {name: agent.name})}
       </Text>
       {error && (
-        <Text color="red.500" fontSize="sm" mt={2}>
+        <Text color="red.text" fontSize="sm" mt={2}>
           {error}
         </Text>
       )}
       <Stack spacing={6} mt={4}>
         {kept.stories.map((one, s) =>
           one.prompts.length ? (
-            // eslint-disable-next-line react/no-array-index-key
             <Stack key={s} spacing={4}>
               {one.title && <Text fontWeight={500}>{one.title}</Text>}
               {one.prompts.map((prompt, i) => (
-                // eslint-disable-next-line react/no-array-index-key
                 <Box key={i}>
                   <PromptBox
                     label={t('Prompt {{n}}', {n: i + 1})}

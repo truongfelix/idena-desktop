@@ -105,7 +105,7 @@ export async function loadPictures(wanted, load) {
     while (next < entries.length) {
       const [media, mediaType] = entries[next]
       next += 1
-      // eslint-disable-next-line no-await-in-loop
+
       const picture = await load(media, mediaType)
       if (picture) out.set(media, picture)
     }

@@ -97,7 +97,6 @@ export async function socialRpcSettled(
 ) {
   const answers = []
   for (let i = 0; i < paramsList.length; i += SETTLED_BATCH)
-    // eslint-disable-next-line no-await-in-loop
     answers.push(
       ...(await rpcBatchRequest(
         method,
@@ -231,7 +230,6 @@ export function nodeSocialSource(call = socialRpc, now = () => Date.now()) {
 
       const found = []
       for (let i = 0; i < (heights || []).length; i += BLOCKS_PER_CALL) {
-        // eslint-disable-next-line no-await-in-loop
         const calls = await call('bcn_contractCalls', [
           {
             contract: version.address,
@@ -259,7 +257,6 @@ export function nodeSocialSource(call = socialRpc, now = () => Date.now()) {
       const seen = new Set()
       let token = null
       do {
-        // eslint-disable-next-line no-await-in-loop
         const page = await call('contract_iterateMap', [
           version.address,
           'p:',

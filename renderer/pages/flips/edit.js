@@ -3,39 +3,8 @@ import {useRouter} from 'next/router'
 import {Box, Flex, useToast, Divider, useDisclosure} from '@chakra-ui/react'
 import {useTranslation} from 'react-i18next'
 import {useMachine} from '@xstate/react'
-import {
-  FlipMaster,
-  FlipMasterFooter,
-  FlipPageTitle,
-  FlipMasterNavbar,
-  FlipMasterNavbarItem,
-  FlipStoryStep,
-  FlipStepBody,
-  FlipKeywordTranslationSwitch,
-  CommunityTranslations,
-  FlipKeywordPanel,
-  FlipKeyword,
-  FlipKeywordName,
-  FlipStoryAside,
-  FlipEditorStep,
-  FlipShuffleStep,
-  FlipSubmitStep,
-  CommunityTranslationUnavailable,
-  PublishFlipDrawer,
-  FlipProtectStep,
-  FlipPrepareFailed,
-} from '../../screens/flips/components'
 import {useIdentityState} from '../../shared/providers/identity-context'
-import {
-  flipMasterMachine,
-  imageSearchMachine,
-} from '../../screens/flips/machines'
-import {
-  publishFlip,
-  isPendingKeywordPair,
-  protectFlip,
-  prepareAdversarialImages,
-} from '../../screens/flips/utils'
+import {imageSearchMachine} from '../../screens/flips/image-search-machine'
 import {Step} from '../../screens/flips/types'
 import {
   FlipStoryHelper,
@@ -52,13 +21,44 @@ import {
 } from '../../shared/components/button'
 import {FloatDebug, Page, Toast} from '../../shared/components/components'
 import Layout from '../../shared/components/layout'
-import {BadFlipDialog} from '../../screens/validation/components'
 import {useFailToast} from '../../shared/hooks/use-toast'
 import {useChainState} from '../../shared/providers/chain-context'
 import {useSettingsState} from '../../shared/providers/settings-context'
 import {InfoIcon, RefreshIcon} from '../../shared/components/icons'
-import {useRpc, useTrackTx} from '../../screens/ads/hooks'
 import {eitherState} from '../../shared/utils/utils'
+import {useRpc, useTrackTx} from '../../shared/hooks/use-node-query'
+import {BadFlipDialog} from '../../screens/validation/components/bad-flip-dialog'
+import {prepareAdversarialImages} from '../../screens/flips/adversarial'
+import {protectFlip} from '../../screens/flips/protection'
+import {isPendingKeywordPair} from '../../screens/flips/keywords'
+import {publishFlip} from '../../screens/flips/publishing'
+import {flipMasterMachine} from '../../screens/flips/flip-master-machine'
+import {
+  FlipMaster,
+  FlipMasterFooter,
+  FlipPageTitle,
+  FlipMasterNavbar,
+  FlipMasterNavbarItem,
+  FlipStoryStep,
+  FlipStepBody,
+  FlipStoryAside,
+  FlipPrepareFailed,
+} from '../../screens/flips/components/master'
+import {
+  FlipKeywordTranslationSwitch,
+  FlipKeywordPanel,
+  FlipKeyword,
+  FlipKeywordName,
+} from '../../screens/flips/components/keywords'
+import {
+  CommunityTranslations,
+  CommunityTranslationUnavailable,
+} from '../../screens/flips/components/translations'
+import {PublishFlipDrawer} from '../../screens/flips/components/drawers'
+import {FlipEditorStep} from '../../screens/flips/components/editor-step'
+import {FlipProtectStep} from '../../screens/flips/components/protect-step'
+import {FlipShuffleStep} from '../../screens/flips/components/shuffle-step'
+import {FlipSubmitStep} from '../../screens/flips/components/submit-step'
 
 export default function EditFlipPage() {
   const {t, i18n} = useTranslation()
@@ -232,7 +232,7 @@ export default function EditFlipPage() {
               if (images.some((x) => x))
                 toast({
                   status: 'success',
-                  // eslint-disable-next-line react/display-name
+
                   render: () => (
                     <Toast title={t('Flip has been saved to drafts')} />
                   ),

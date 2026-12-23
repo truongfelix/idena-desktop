@@ -14,7 +14,6 @@ describe('a Social action from To approve', () => {
   }
 
   it('is refused when the post with its number is now another author’s', async () => {
-    // eslint-disable-next-line no-await-in-loop
     for (const action of ['like', 'tip', 'reply'])
       await expect(
         prepareSocialAction(

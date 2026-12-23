@@ -280,7 +280,6 @@ function Pictures({items, maxH, inThread, total}) {
         >
           {shown.map((item, index) => (
             <Box
-              // eslint-disable-next-line react/no-array-index-key
               key={index}
               minW={0}
               minH={0}
@@ -544,7 +543,6 @@ export function MediaItems({
         />
       )}
       {others.map((item, index) => (
-        // eslint-disable-next-line react/no-array-index-key
         <OtherMedia key={index} item={item} maxH={maxH} inThread={inThread} />
       ))}
     </Stack>

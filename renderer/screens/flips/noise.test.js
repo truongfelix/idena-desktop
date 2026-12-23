@@ -30,7 +30,7 @@ const palette = [
   {red: 0, green: 255, blue: 128},
 ]
 
-/* eslint-disable prefer-destructuring, no-nested-ternary */
+/* eslint-disable prefer-destructuring */
 // The noise before B-213, copied verbatim from protectFlipImage (Math.random given as `random`).
 function oldMergeMeshPixels(pixels, mesh, random) {
   for (let i = 0; i < pixels.length; i += 4) {
@@ -62,7 +62,7 @@ function oldModifyImageHue(pixels, rnd) {
   }
 }
 
-/* eslint-enable prefer-destructuring, no-nested-ternary */
+/* eslint-enable prefer-destructuring */
 
 describe('the noise matches the old one with the same values; the automatic draws (B-217)', () => {
   it('grain at 20% recolours exactly the pixels the old noise did', () => {

@@ -124,7 +124,7 @@ export function DraftAgentNote({status, changed = false}) {
   return (
     <Stack spacing={0} mt={1} data-agent-note>
       {lines.map(({text, bad}) => (
-        <Text key={text} fontSize="sm" color={bad ? 'red.500' : 'muted'}>
+        <Text key={text} fontSize="sm" color={bad ? 'red.text' : 'muted'}>
           {text}
         </Text>
       ))}

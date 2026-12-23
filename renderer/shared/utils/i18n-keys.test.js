@@ -135,7 +135,7 @@ describe('English texts', () => {
     const {directPeerProblem} = require('../../../main/direct-peers')
     const {PORT_DURATIONS} = require('../../../main/router-port')
     const {txTypeName, txTypeNames} = require('../../screens/history/utils')
-    const {mapVotingStatus} = require('../../screens/oracles/utils')
+    const {mapVotingStatus} = require('../../screens/oracles/votings/utils')
     const {mapToFriendlyStatus} = require('../providers/identity-context')
     const {EpochPeriod, IdentityStatus, VotingStatus} = require('../types')
     /* eslint-enable global-require */

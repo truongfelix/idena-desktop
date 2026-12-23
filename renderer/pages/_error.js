@@ -1,10 +1,10 @@
 import React from 'react'
 import {useTranslation} from 'react-i18next'
 import {Box, Flex, Heading, Stack} from '@chakra-ui/react'
-import {FillCenter} from '../screens/oracles/components'
 import Layout from '../shared/components/layout'
 import {PrimaryButton} from '../shared/components/button'
 import {Page} from '../shared/components/components'
+import {FillCenter} from '../shared/components/fill'
 
 // eslint-disable-next-line react/prop-types
 function MyError({statusCode}) {
@@ -20,7 +20,7 @@ function MyError({statusCode}) {
           flex={1}
           w="full"
         >
-          <Box bg="red.500" p={3} textAlign="center">
+          <Box bg="red.solid" p={3} textAlign="center">
             {t('Something went wrong')}
           </Box>
           <FillCenter>

@@ -10,6 +10,30 @@ Download: [releases](https://github.com/truongfelix/idena-desktop/releases). Que
 [issues](https://github.com/truongfelix/idena-desktop/issues) (also Help > "Report a problem" in the app).
 Community software, without warranty: use it at your own risk.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/screenshots/home-dark.webp">
+  <img alt="My Idena: the identity, its stake and its last validations" src=".github/screenshots/home-light.webp">
+</picture>
+
+<details>
+<summary>More screens</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/screenshots/social-dark.webp">
+  <img alt="Idena Social: the feed" src=".github/screenshots/social-light.webp">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/screenshots/oracles-dark.webp">
+  <img alt="Oracles: the votings to answer, with the ads beside them" src=".github/screenshots/oracles-light.webp">
+</picture>
+
+</details>
+
+The people, votings and figures in the pictures are made up.
+
+What changed in each version: [CHANGELOG.md](CHANGELOG.md).
+
 ## What you can do
 
 - **Run your node.** The app starts, stops and watches its built-in node, built from
@@ -77,6 +101,7 @@ npm ci
 npm run setup:sources        # the node and contract runtime at the commits in scripts/source-manifest.json
 npm test -- --runInBand && npm run lint && npm run release:check
 npm start                    # development mode
+npm run screenshots          # take the pictures above again (after npm run build)
 npm run dist                 # package for this system (dist:win, dist:mac, dist:mac:arm64, dist:linux)
 ```
 

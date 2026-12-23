@@ -204,7 +204,7 @@ export function AppPartSection({agent, onChange}) {
           })}
         </Flex>
         {isOpen && (
-          <Text color="orange.500">
+          <Text color="orange.text">
             {isChanged
               ? t(
                   'This text is yours. The app no longer updates it, and if the model’s answer loses its format, its runs do nothing.'
@@ -221,7 +221,7 @@ export function AppPartSection({agent, onChange}) {
               <Text fontWeight={500}>
                 {titles[name]}
                 {name in parts && (
-                  <Text as="span" fontWeight={400} color="orange.500" ml={2}>
+                  <Text as="span" fontWeight={400} color="orange.text" ml={2}>
                     {t('Changed')}
                   </Text>
                 )}

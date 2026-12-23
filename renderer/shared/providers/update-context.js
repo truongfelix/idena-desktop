@@ -169,7 +169,6 @@ export function AutoUpdateProvider({children}) {
         isInternalNode: !settings.useExternalNode,
       })
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings.useExternalNode, settings.url, state.nodeCurrentVersion])
 
   // The check for new releases runs in the main process only while the user has it on (ruling Q-50).

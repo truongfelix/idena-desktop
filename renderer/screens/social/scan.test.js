@@ -167,7 +167,6 @@ describe('the scan', () => {
     }
     const source = scriptedSource([0], {}, 300000)
     for (let i = 0; i < 20 && !historyDone(cache); i += 1)
-      // eslint-disable-next-line no-await-in-loop
       cache = await scanOlderBlocks(cache, source)
     expect(source.ranges).toEqual([
       [SOCIAL_FIRST_BLOCK, SOCIAL_FIRST_BLOCK + 699],
@@ -388,7 +387,6 @@ describe('the private messages of the scan', () => {
 
     const source = messageSource([from + 10, from + 1500, from + 2400])
     while (messagesPending(cache))
-      // eslint-disable-next-line no-await-in-loop
       cache = await scanOlderMessages(cache, source)
     // v12's blocks only (the older contracts have no message), newest first, read with v12.
     expect(source.ranges).toEqual([
@@ -454,9 +452,7 @@ describe('the private messages of the scan', () => {
       GROUPS_FROM + 10,
       GROUPS_FROM + 2400,
     ])
-    while (groupsPending(cache))
-      // eslint-disable-next-line no-await-in-loop
-      cache = await scanOlderGroups(cache, source)
+    while (groupsPending(cache)) cache = await scanOlderGroups(cache, source)
     expect(source.ranges).toEqual([
       [GROUPS_FROM + 1501, high],
       [GROUPS_FROM + 501, GROUPS_FROM + 1500],
@@ -479,9 +475,7 @@ describe('the private messages of the scan', () => {
     const stood = GROUPS_FROM + 2000
     let going = readCache({...base, messagesLow: stood})
     const second = messageSource([])
-    while (groupsPending(going))
-      // eslint-disable-next-line no-await-in-loop
-      going = await scanOlderGroups(going, second)
+    while (groupsPending(going)) going = await scanOlderGroups(going, second)
     expect(second.ranges).toEqual([[stood, high]])
     expect(messagesPending(going)).toBe(true)
   })
@@ -530,9 +524,7 @@ describe('the private messages of the scan', () => {
     expect(groupsPending(back)).toBe(true)
     const source = messageSource([])
     let cache = back
-    while (groupsPending(cache))
-      // eslint-disable-next-line no-await-in-loop
-      cache = await scanOlderGroups(cache, source)
+    while (groupsPending(cache)) cache = await scanOlderGroups(cache, source)
     // Its blocks, from the newest down (ours in between are read again with them: one range).
     expect(source.ranges[0]).toEqual([top - 699, top + 300])
     expect(source.ranges[source.ranges.length - 1][0]).toBe(GROUPS_FROM + 1000)

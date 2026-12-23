@@ -30,8 +30,9 @@ const SCREENS = [
   'contacts',
   'agents',
   'oracles/list',
-  'adn/list',
-  'adn/new',
+  'oracles/new',
+  'oracles/ads/list',
+  'oracles/ads/new',
   'settings/general',
   'settings/node',
   'social',
@@ -277,6 +278,7 @@ const steps = {
 
   'an empty page says what it is for, a failed one says so plainly': async ({
     page,
+    node,
     visit,
   }) => {
     await visit('flips/list')
@@ -286,13 +288,18 @@ const steps = {
     await visit('wallets')
     await page.getByText('No transactions').waitFor()
 
-    // The stand-in node has no votings method.
+    const votings = node.methods.contract_oracleVotings
+    delete node.methods.contract_oracleVotings
     await visit('oracles/list')
     await page.getByText('The votings could not be read').waitFor()
     const raw = page.getByText('contract_oracleVotings')
     assert.equal(await raw.isVisible(), false, 'the raw error is folded')
     await page.getByRole('button', {name: 'Details'}).click()
     await raw.waitFor()
+    // The node answers again: an empty list is no failure.
+    node.methods.contract_oracleVotings = votings
+    await page.getByRole('button', {name: 'Try again'}).click()
+    await page.getByText('There are no votings for you').waitFor()
   },
 
   'each control of each screen has a name': async ({page, visit}) => {

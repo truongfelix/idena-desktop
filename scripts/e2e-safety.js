@@ -51,7 +51,7 @@ const steps = {
       return exportKey('me_tester', password)
     }
     await visit('home')
-    const later = page.getByRole('button', {name: 'Cancel'})
+    const later = page.getByRole('button', {name: 'Not now'})
     if (await later.isVisible()) await later.click()
     await page.getByRole('button', {name: 'Back up now'}).click()
     const dialog = page.getByRole('dialog')

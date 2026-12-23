@@ -16,14 +16,9 @@ import {
   LoadingRows,
 } from '../../shared/components/states'
 import {WalletIcon} from '../../shared/components/icons'
-import {FillPlaceholder, OutlineButton} from '../oracles/components'
 import {mapToFriendlyStatus} from '../../shared/providers/identity-context'
 import {toLocaleDna} from '../../shared/utils/utils'
 import {useTransactionPages} from './hooks'
-import {
-  TransactionDetailsDrawer,
-  TransactionDetailsLink,
-} from '../wallets/containers'
 import {useTransactionDetailsDrawer} from '../wallets/hooks'
 import {
   CeremonyResult,
@@ -38,6 +33,10 @@ import {
   validationEpochLabel,
 } from './utils'
 import {ShownName} from '../social/components/profile-public'
+import {FillPlaceholder} from '../../shared/components/fill'
+import {OutlineButton} from '../../shared/components/button'
+import {TransactionDetailsDrawer} from '../wallets/containers/transaction-details'
+import {TransactionDetailsLink} from '../wallets/containers/transaction-list'
 
 const ROWS_STEP = 20
 
@@ -73,7 +72,7 @@ export function StaleReadNote({error}) {
   const {t} = useTranslation()
   return (
     <Stack spacing={1} role="status">
-      <SmallText color="red.500">
+      <SmallText color="red.text">
         {t(
           'A read from your node failed: the list may be incomplete or not up to date.',
           {nsSeparator: '|'}
@@ -107,21 +106,21 @@ function ResultText({result}) {
     case CeremonyResult.Validated:
       return (
         <Stack spacing={0}>
-          <Text color="green.500">{t('Validated')}</Text>
+          <Text color="green.text">{t('Validated')}</Text>
           {states && <SmallText>{states}</SmallText>}
         </Stack>
       )
     case CeremonyResult.NotValidated:
       return (
         <Stack spacing={0}>
-          <Text color="red.500">{t('Not validated')}</Text>
+          <Text color="red.text">{t('Not validated')}</Text>
           {states && <SmallText>{states}</SmallText>}
         </Stack>
       )
     case CeremonyResult.Absent:
       return <Text color="muted">{t('No identity')}</Text>
     case CeremonyResult.Failed:
-      return <Text color="orange.500">{t('Ceremony failed')}</Text>
+      return <Text color="orange.text">{t('Ceremony failed')}</Text>
     default:
       return <Text color="muted">–</Text>
   }
@@ -209,7 +208,7 @@ export function CeremoniesTab({history, isOwn}) {
                     <Stack spacing={0}>
                       <Text>{row.earned ? amount(row.earned) : '–'}</Text>
                       {row.missed > 0 && (
-                        <SmallText color="red.500">
+                        <SmallText color="red.text">
                           {t('{{amount}} missed', {amount: amount(row.missed)})}
                         </SmallText>
                       )}
@@ -316,7 +315,7 @@ export function MiningTab({history, isOwn}) {
               </TableCol>
               <TableCol className="text-right">
                 {row.penaltyBurnt > 0 ? (
-                  <Text color="red.500">{amount(row.penaltyBurnt)}</Text>
+                  <Text color="red.text">{amount(row.penaltyBurnt)}</Text>
                 ) : (
                   '–'
                 )}
@@ -472,7 +471,7 @@ export function TransactionHistory({address}) {
                   </TableCol>
                   <TableCol className="text-right">
                     {amount ? (
-                      <Text color={amount < 0 ? 'red.500' : undefined}>
+                      <Text color={amount < 0 ? 'red.text' : undefined}>
                         {amountText(amount)}
                       </Text>
                     ) : (

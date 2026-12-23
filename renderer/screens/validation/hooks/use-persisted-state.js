@@ -1,7 +1,7 @@
 import {useQuery} from 'react-query'
 import {State} from 'xstate'
-import {useCoinbase} from '../../ads/hooks'
 import {loadValidationState} from '../utils'
+import {useCoinbase} from '../../../shared/hooks/use-node-query'
 
 export function usePersistedValidationState(options) {
   const coinbase = useCoinbase()

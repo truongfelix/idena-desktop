@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-expressions */
 /* eslint-disable no-use-before-define */
 import {Button, useToast} from '@chakra-ui/react'
 import {useMachine} from '@xstate/react'
@@ -48,7 +47,7 @@ export function useValidationToast() {
       toast({
         id: EpochPeriod.FlipLottery,
         duration: null,
-        // eslint-disable-next-line react/display-name
+
         render: () => (
           <ValidatonStatusToast
             title={t('Idena validation will start soon')}
@@ -72,7 +71,7 @@ export function useValidationToast() {
       toast({
         id: 'validationCeremony',
         duration: null,
-        // eslint-disable-next-line react/display-name
+
         render: () => (
           <ValidatonStatusToast
             title={t('Waiting for the end of the long session')}
@@ -96,7 +95,7 @@ export function useValidationToast() {
       toast({
         id: EpochPeriod.AfterLongSession,
         duration: null,
-        // eslint-disable-next-line react/display-name
+
         render: () => (
           <ValidatonStatusToast
             title={t('Waiting for the Idena validation results')}

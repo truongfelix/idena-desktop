@@ -1,4 +1,3 @@
-/* eslint-disable react/prop-types */
 import {Icon} from '@chakra-ui/react'
 
 // Social's icons, one set of lines of the same weight in the text's color (emoji draw differently on each system,

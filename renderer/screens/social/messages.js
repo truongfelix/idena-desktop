@@ -277,7 +277,6 @@ export async function findPublicKey(
   const scanned = publicKeyHex(scannedKeys[address])
   if (scanned) return scanned
   for (const height of callHeights.slice(0, KEY_LOOKUP_BLOCKS)) {
-    // eslint-disable-next-line no-await-in-loop
     const found = publicKeyHex((await keysAt(height))[address])
     if (found) return found
   }
@@ -364,7 +363,7 @@ async function readOlderMessages(store, calls, me, decrypt) {
   const newKeys = []
   for (let i = 0; i < todo.length; i += DECRYPT_BATCH) {
     const chunk = todo.slice(i, i + DECRYPT_BATCH)
-    // eslint-disable-next-line no-await-in-loop
+
     const answers = await decrypt(chunk)
     chunk.forEach((call, j) => {
       const answer = answers?.[j]
@@ -393,7 +392,6 @@ async function readOlderMessages(store, calls, me, decrypt) {
 /** The first message one of `keys` opens `call` into (acceptGroupMessage), or null. */
 async function openWithKeys(call, keys) {
   for (const key of keys) {
-    // eslint-disable-next-line no-await-in-loop
     const message = await acceptGroupMessage(call, key)
     if (message) return message
   }
@@ -419,12 +417,10 @@ export async function readGroupMessages(store, calls, newKeys) {
   if (todo.length === 0 && before.length === 0) return store
   const found = []
   for (const call of todo) {
-    // eslint-disable-next-line no-await-in-loop
     const message = await openWithKeys(call, store.groupKeys)
     if (message) found.push(message)
   }
   for (const call of before) {
-    // eslint-disable-next-line no-await-in-loop
     const message = await openWithKeys(call, newKeys)
     if (message) found.push(message)
   }

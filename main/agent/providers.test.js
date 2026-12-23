@@ -296,7 +296,7 @@ describe('agent provider calls', () => {
       const request = jest
         .fn()
         .mockRejectedValue(Object.assign(new Error('x'), {code}))
-      // eslint-disable-next-line no-await-in-loop
+
       await expect(ask(config, 's', parts, {request})).rejects.toThrow(
         'no answer before the deadline'
       )
