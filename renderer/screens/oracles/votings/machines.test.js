@@ -167,7 +167,7 @@ describe('voting list', () => {
       const createTime = '2026-12-20T00:00:00.000Z'
       answer({
         contract_oracleVotings: () =>
-          Promise.resolve({result: [{contractHash: '0xnew', createTime}]}),
+          Promise.resolve({result: [{contractAddress: '0xnew', createTime}]}),
       })
     })
 
@@ -212,6 +212,24 @@ describe('voting list', () => {
       expect(marks(service)).toEqual([false])
       service.stop()
     })
+  })
+
+  it('loads the tab clicked before the first list is there', async () => {
+    const asked = []
+    answer({
+      contract_oracleVotings: (params) => {
+        asked.push(JSON.stringify(params).toLowerCase())
+        return Promise.resolve({result: []})
+      },
+    })
+    const {service} = startList()
+    while (!service.state.matches('loading')) await Promise.resolve()
+    service.send('FILTER', {value: VotingListFilter.Closed})
+    await advance(1000)
+    expect(service.state.matches('loaded')).toBe(true)
+    expect(service.state.context.filter).toBe(VotingListFilter.Closed)
+    expect(asked.some((params) => params.includes('archive'))).toBe(true)
+    service.stop()
   })
 
   it('takes an empty list from the node for no voting', async () => {

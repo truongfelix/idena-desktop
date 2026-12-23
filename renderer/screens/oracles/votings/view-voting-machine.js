@@ -21,6 +21,7 @@ import {
   loadOwnerDeposit,
   votingStatusGuards,
 } from './machine-helpers'
+import {withPendingTx} from './pending-tx'
 import {votingMiningStates} from './mining-states'
 
 export const createViewVotingMachine = (id, epoch, address) =>
@@ -62,10 +63,17 @@ export const createViewVotingMachine = (id, epoch, address) =>
         loadOwnerDeposit: {
           invoke: {
             src: 'loadOwnerDeposit',
-            onDone: {
-              target: 'idle',
-              actions: ['applyOwnerDeposit', log()],
-            },
+            onDone: [
+              {
+                target: 'mining',
+                cond: 'isMining',
+                actions: ['applyOwnerDeposit', log()],
+              },
+              {
+                target: 'idle',
+                actions: ['applyOwnerDeposit', log()],
+              },
+            ],
             onError: {
               target: 'invalid',
               actions: [log()],
@@ -199,7 +207,7 @@ export const createViewVotingMachine = (id, epoch, address) =>
           on: {
             ADD_FUND: {
               target: `mining.${VotingStatus.Funding}`,
-              actions: ['applyFundingAmount', 'persist'],
+              actions: ['setFunding', 'persist'],
             },
             CANCEL: 'idle',
           },
@@ -232,7 +240,9 @@ export const createViewVotingMachine = (id, epoch, address) =>
           ...context,
           ...data,
         })),
-        applyFundingAmount: assign({
+        setFunding: assign({
+          prevStatus: ({status}) => status,
+          status: VotingStatus.Funding,
           balance: ({balance = 0}, {amount}) =>
             Number(balance) + Number(amount),
         }),
@@ -269,6 +279,7 @@ export const createViewVotingMachine = (id, epoch, address) =>
         }),
         clearMiningStatus: assign({
           miningStatus: null,
+          isResumed: false,
         }),
         selectOption: assign({
           selectedOption: (_, {option}) => option,
@@ -287,8 +298,10 @@ export const createViewVotingMachine = (id, epoch, address) =>
           ...(await epochDb('votings')
             .load(id)
             .catch(() => null)),
-          ...mapVoting(await fetchVoting({id, address})),
-          id,
+          ...(await withPendingTx({
+            ...mapVoting(await fetchVoting({id, address})),
+            id,
+          })),
           balanceUpdates: await fetchContractBalanceUpdates({
             address,
             contractAddress: id,

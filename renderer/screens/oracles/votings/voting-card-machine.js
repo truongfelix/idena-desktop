@@ -152,6 +152,7 @@ export const votingMachine = createMachine(
       onError: sendParent((_, {data}) => ({type: 'ERROR', data})),
       clearMiningStatus: assign({
         miningStatus: null,
+        isResumed: false,
       }),
 
       persist: (context) => {

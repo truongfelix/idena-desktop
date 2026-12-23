@@ -14,6 +14,7 @@ import {epochDb} from '../../../shared/utils/db'
 import {ContractRpcMode} from './types'
 import {fetchNetworkSize} from '../../../shared/api/dna'
 import {buildContractDeploymentArgs, pollTransaction} from './contract-calls'
+import {savePendingTx} from './pending-tx'
 import {
   setVotingStatus,
   RETRY_AFTER_MS,
@@ -333,6 +334,12 @@ export const createNewVotingMachine = (epoch, address) =>
                         assign({
                           txHash: (_, {data}) => data,
                         }),
+                        ({id, txHash}) => {
+                          savePendingTx(id, {
+                            txHash,
+                            status: VotingStatus.Starting,
+                          })
+                        },
                         log(),
                       ],
                     },

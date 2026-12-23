@@ -12,6 +12,10 @@ and its text goes in the release's "What's new".
 
 ### Fixed
 - **Ads.** Sending an ad to review could start its voting twice, and send the deposit twice.
+- **Votings and ad reviews.** What you sent is remembered until a block holds it. Closing the app right after starting,
+  funding, prolonging, finishing or ending a voting, or after a vote, no longer offers the same button again, which
+  could send it, and its coins, twice.
+- **Votings.** A tab clicked while the list was still loading did nothing.
 - **Votings.** Opened right after a start, the To Do list could say there were no votings while the sidebar counted
   some, forget which ones you had seen, or skip its first page.
 - **Colours easier to read.** Red, green, orange and purple texts are darker on the light theme and lighter on the dark

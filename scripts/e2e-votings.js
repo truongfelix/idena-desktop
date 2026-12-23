@@ -260,6 +260,59 @@ const steps = {
     node.methods.dna_getBalance = balance
   },
 
+  'a start still on its way is waited for, not offered again': async ({
+    page,
+    node,
+    people,
+    visit,
+  }) => {
+    const balance = node.methods.dna_getBalance
+    node.methods.dna_getBalance = () => ({...balance(), balance: '10000'})
+    const known = node.state.votingTxs.length
+    const {contractAddress} = node.addVoting({
+      title: 'Is it slow?',
+      state: 'Pending',
+      author: people.me_tester.address,
+    })
+    const open = async () => {
+      await visit(`oracles/view?id=${contractAddress}`)
+      await page.getByRole('heading', {name: 'Is it slow?'}).waitFor()
+    }
+    await open()
+    const launch = page.getByRole('button', {name: 'Launch'})
+    await launch.click()
+    const drawer = page.getByRole('dialog')
+    await drawer.getByRole('button', {name: 'Launch'}).click()
+    await until(
+      () => node.state.votingTxs.length === known + 1,
+      'the start is sent'
+    )
+
+    // Another page load, as after a restart. The node still says "Pending".
+    const starting = page.getByText('Starting', {exact: true}).first()
+    await starting.waitFor()
+    await open()
+    await starting.waitFor()
+    assert.equal(await launch.count(), 0, 'no second start')
+    assert.equal(await drawer.count(), 0, 'nothing covers the page')
+
+    await visit('oracles/list')
+    await page.getByText('Is it slow?', {exact: true}).waitFor()
+    await starting.waitFor()
+    // The other one there, "A launch to come", can be started.
+    await page.locator('button:disabled', {hasText: 'Launch'}).waitFor()
+
+    await open()
+    const start = await mineNext(node, known, 'the start')
+    assert.equal(start.method, 'startVoting')
+    await page
+      .getByText('Open', {exact: true})
+      .first()
+      .waitFor({timeout: BLOCK_WAIT_MS})
+    assert.equal(node.state.votingTxs.length, known + 1)
+    node.methods.dna_getBalance = balance
+  },
+
   'a long list goes on with Load more': async ({page, node, visit}) => {
     for (let i = 1; i <= 25; i += 1)
       node.addVoting({title: `Question ${i}`, state: 'Counting'})

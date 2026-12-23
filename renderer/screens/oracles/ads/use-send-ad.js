@@ -5,12 +5,13 @@ import {CID} from 'multiformats'
 import {callRpc, prependHex} from '../../../shared/utils/utils'
 import {fetchNetworkSize} from '../../../shared/api/dna'
 import {fetchProfileAds, sendToIpfs, sendTx} from './utils'
-import {TxType} from '../../../shared/types'
+import {TxType, VotingStatus} from '../../../shared/types'
 import {votingMinStake} from '../votings/utils'
 import {
   buildContractDeploymentArgs,
   createContractCaller,
 } from '../votings/contract-calls'
+import {findPendingTx, savePendingTx} from '../votings/pending-tx'
 import {ChangeProfileAttachment} from '../../../shared/models/changeProfileAttachment'
 import {BurnAttachment} from '../../../shared/models/burnAttachment'
 import {AdBurnKey} from '../../../shared/models/adBurnKey'
@@ -85,6 +86,12 @@ function useDeployAdContract({onBeforeSubmit, onSubmit, onError}) {
 
   return useMutation(
     async (ad) => {
+      // Sent before the app was closed: that contract is waited for, not deployed (and staked) again.
+      const sent =
+        ad.contract && (await findPendingTx(ad.contract, {orMined: true}))
+      if (sent?.status === VotingStatus.Deploying)
+        return {cid: ad.cid, contract: ad.contract, hash: sent.txHash}
+
       const {cid} = await sendToIpfs(reviewAdHex(ad, encodeAd))
 
       const voting = {
@@ -113,12 +120,13 @@ function useDeployAdContract({onBeforeSubmit, onSubmit, onError}) {
         })
       )
 
-      return {
-        cid,
-        contract: estimateResult?.contract,
-        hash,
-        voting,
-      }
+      const contract = estimateResult?.contract
+      savePendingTx(contract, {
+        txHash: hash,
+        status: VotingStatus.Deploying,
+      })
+
+      return {cid, contract, hash}
     },
     {
       onMutate: onBeforeSubmit,
@@ -135,6 +143,10 @@ function useStartAdVoting({rewardsFund, onError}) {
 
   return useMutation(
     async (startParams) => {
+      // Sent before the app was closed: a second start would pay the deposit again.
+      const sent = await findPendingTx(startParams.contract, {orMined: true})
+      if (sent?.status === VotingStatus.Starting) return sent.txHash
+
       const callerArgs = {
         contractHash: startParams?.contract,
         from: coinbase,
@@ -155,7 +167,12 @@ function useStartAdVoting({rewardsFund, onError}) {
         txFee: Number(txFee),
       })
 
-      return callContract('startVoting')
+      const hash = await callContract('startVoting')
+      savePendingTx(startParams.contract, {
+        txHash: hash,
+        status: VotingStatus.Starting,
+      })
+      return hash
     },
     {onError}
   )
