@@ -189,6 +189,8 @@ const steps = {
       key: 'the-code',
     })
     await open('?view=contacts')
+    // The feed shows first, for a moment, with the same name on the posts.
+    await page.getByRole('button', {name: 'Invite people'}).waitFor()
     // One name, kept in Social: moved from the invitation, and renamed from the contact.
     await page.getByRole('button', {name: 'Ada Lovelace'}).click()
     await page.getByRole('button', {name: 'Rename', exact: true}).click()

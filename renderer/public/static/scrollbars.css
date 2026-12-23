@@ -13,3 +13,9 @@
   border-radius: 2px;
   border: none;
 }
+
+@media (prefers-color-scheme: dark) {
+  *::-webkit-scrollbar-thumb {
+    background-color: rgb(95, 99, 104);
+  }
+}

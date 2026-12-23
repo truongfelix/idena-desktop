@@ -33,9 +33,12 @@ export function tipText(amount) {
   return rounded === 0 && value > 0 ? '0.000' : String(rounded)
 }
 
-/** The color of an identity state or status ("Vouched"), as the phone app shows it (light theme); null for none. */
+/**
+ * The color of an identity state or status ("Vouched"), as the phone app shows it (light theme), but Human's gold,
+ * darker here: the phone's is too pale to read in small letters on white. null for none.
+ */
 export const IDENTITY_COLORS = {
-  Human: '#B8860B',
+  Human: '#8F6608',
   Verified: '#1565C0',
   Newbie: '#2E7D32',
   Candidate: '#00838F',
