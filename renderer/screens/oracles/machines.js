@@ -53,6 +53,19 @@ export const votingListMachine = createMachine(
     },
     on: {
       REFRESH: 'loading',
+      // The page can open before the app knows whose votings to ask for: the list then starts again.
+      IDENTITY: {
+        target: 'preload',
+        cond: (context, {address, epoch}) =>
+          Boolean(address) &&
+          (address !== context.address || epoch !== context.epoch),
+        actions: [
+          assign({
+            address: (_, {address}) => address,
+            epoch: (_, {epoch}) => epoch,
+          }),
+        ],
+      },
       ERROR: {
         actions: ['onError'],
       },
@@ -299,13 +312,15 @@ export const votingListMachine = createMachine(
           }
         })()
 
-        if (filter === VotingListFilter.Todo) {
-          const [{createTime}] = (await withNodeTimeout(
+        // Without an address yet, this says nothing of what was seen: every voting would be marked as new.
+        if (filter === VotingListFilter.Todo && address) {
+          const lastVotings = await withNodeTimeout(
             fetchLastOpenVotings({
               oracle: address,
               limit: 1,
             })
-          )) ?? [{createTime: new Date(0)}]
+          )
+          const createTime = lastVotings?.[0]?.createTime ?? new Date(0)
 
           await votingDb.put('lastVotingTimestamp', createTime)
           await votingDb.put('prevLastVotingTimestamp', prevLastVotingTimestamp)

@@ -3,6 +3,7 @@ import {callRpc} from '../../shared/utils/utils'
 import {fetchNetworkSize} from '../../shared/api/dna'
 import {createNewVotingMachine, votingListMachine} from './machines'
 import {VotingStatus} from '../../shared/types'
+import {subDb} from '../../shared/utils/db'
 
 jest.mock('../../shared/utils/utils', () => ({
   ...jest.requireActual('../../shared/utils/utils'),
@@ -66,11 +67,11 @@ afterEach(() => {
 })
 
 describe('voting list', () => {
-  function startList() {
+  function startList(identity = {epoch: 1, address: '0x1'}) {
     const onError = jest.fn()
     const service = interpret(
       votingListMachine
-        .withContext({...votingListMachine.context, epoch: 1, address: '0x1'})
+        .withContext({...votingListMachine.context, ...identity})
         .withConfig({
           actions: {onError, onResetLastVotingTimestamp: jest.fn()},
         }),
@@ -99,6 +100,41 @@ describe('voting list', () => {
     service.send('RETRY')
     await settle()
     expect(service.state.matches('loaded')).toBe(true)
+    service.stop()
+  })
+
+  it('starts again once the address is known, not at every render', async () => {
+    const {put} = subDb()
+    answer({contract_oracleVotings: () => Promise.resolve({})})
+    const {service} = startList({epoch: -1, address: undefined})
+    await advance(1000)
+    expect(service.state.matches('loaded')).toBe(true)
+    expect(put).not.toHaveBeenCalled()
+
+    callRpc.mockClear()
+    service.send('IDENTITY', {address: '0x1', epoch: 5})
+    await advance(1000)
+    expect(service.state.matches('loaded')).toBe(true)
+    expect(callRpc.mock.calls[0]).toEqual([
+      'contract_oracleVotings',
+      expect.objectContaining({oracle: '0x1'}),
+    ])
+    expect(put).toHaveBeenCalledWith('lastVotingTimestamp', new Date(0))
+
+    callRpc.mockClear()
+    service.send('IDENTITY', {address: '0x1', epoch: 5})
+    service.send('IDENTITY', {address: undefined, epoch: -1})
+    await advance(1000)
+    expect(callRpc).not.toHaveBeenCalled()
+    service.stop()
+  })
+
+  it('takes an empty list from the node for no voting', async () => {
+    answer({contract_oracleVotings: () => Promise.resolve({result: []})})
+    const {service} = startList()
+    await advance(1000)
+    expect(service.state.matches('loaded')).toBe(true)
+    expect(service.state.context.votings).toEqual([])
     service.stop()
   })
 

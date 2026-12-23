@@ -83,6 +83,10 @@ export default function VotingListPage() {
     },
   })
 
+  React.useEffect(() => {
+    send('IDENTITY', {address, epoch})
+  }, [address, epoch, send])
+
   const {votings, filter, statuses, continuationToken, startingVotingRef} =
     current.context
 
@@ -163,7 +167,7 @@ export default function VotingListPage() {
                   <VotingCardSkeleton key={idx} />
                 ))}
 
-              {current.matches('loaded') && votings.length === 0 && (
+              {current.matches('loaded') && address && votings.length === 0 && (
                 <EmptyState
                   icon={OracleIcon}
                   title={
