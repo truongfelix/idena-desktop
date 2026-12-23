@@ -11,8 +11,9 @@ and its text goes in the release's "What's new".
   opens both, side by side.
 
 ### Fixed
+- **Ads.** Sending an ad to review could start its voting twice, and send the deposit twice.
 - **Votings.** Opened right after a start, the To Do list could say there were no votings while the sidebar counted
-  some, and forget which ones you had seen.
+  some, forget which ones you had seen, or skip its first page.
 - **Colours easier to read.** Red, green, orange and purple texts are darker on the light theme and lighter on the dark
   one, and white text on a red or orange bar or button is readable.
 - **Red buttons.** Terminate, Delete, Remove and Reject are red as they were meant to be, not blue.

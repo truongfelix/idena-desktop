@@ -3,8 +3,12 @@ import {useQuery} from 'react-query'
 import {useIdentityState} from '../providers/identity-context'
 import {callRpc, HASH_IN_MEMPOOL, BLOCK_TIME} from '../utils/utils'
 
+/** Asks at each block for the transaction `hash`, and calls `onMined` once, when a block holds it. */
 export function useTrackTx(hash, {onMined, ...options} = {}) {
   const [enabled, setEnabled] = React.useState(Boolean(hash))
+
+  // Two answers can come before the tracking stops: a second onMined would send what follows, and its iDNA, twice.
+  const minedHashRef = React.useRef()
 
   React.useEffect(() => {
     setEnabled(Boolean(hash))
@@ -14,7 +18,8 @@ export function useTrackTx(hash, {onMined, ...options} = {}) {
     enabled,
 
     onSuccess: (data) => {
-      if (data.blockHash !== HASH_IN_MEMPOOL) {
+      if (data.blockHash !== HASH_IN_MEMPOOL && minedHashRef.current !== hash) {
+        minedHashRef.current = hash
         onMined?.(data)
         setEnabled(false)
       }
