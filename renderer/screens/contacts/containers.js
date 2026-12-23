@@ -48,7 +48,7 @@ import {
 import {useSuccessToast} from '../../shared/hooks/use-toast'
 import {IdentityStatus} from '../../shared/types'
 import {useInviteScore} from '../home/hooks'
-import {isTerminatedInvite} from './utils'
+import {isAccount, isTerminatedInvite} from './utils'
 import {
   BasketIcon,
   ChevronDownIcon,
@@ -59,8 +59,8 @@ import {
   PlusSolidIcon,
   UserIcon,
 } from '../../shared/components/icons'
-import {ShownName} from '../social/components/profile-public'
 import {MailIcon} from '../social/components/icons'
+import {cleanName, MAX_NAME} from '../social/people'
 import {AdDrawer} from '../oracles/ads/drawer'
 
 /** Invite people, and how many invitations are left; `isDisabled`: the node cannot send one now. */
@@ -124,8 +124,10 @@ function InvitationRewardRatioInfo() {
   )
 }
 
+/** A contact's page; `name`: its one name (utils.js, contactName). */
 export function ContactCard({
   contact,
+  name,
   onEditContact,
   onRemoveContact,
   onKillContact,
@@ -148,8 +150,6 @@ export function ContactCard({
     key,
     receiver,
     address = receiver,
-    firstName,
-    lastName,
     canKill,
     mining,
     terminating,
@@ -182,14 +182,6 @@ export function ContactCard({
     : mapToFriendlyStatus(state) ?? 'Unknown'
 
   const toDna = toLocaleDna(language)
-  const fullName = `${firstName ?? ''} ${lastName ?? ''}`.trim()
-
-  // An invitation's own address, until it is accepted, is nobody's account.
-  const isAccount =
-    Boolean(address) &&
-    state !== IdentityStatus.Invite &&
-    !isInviteExpired &&
-    !mining
 
   return (
     <Stack spacing={6} w="full">
@@ -198,7 +190,7 @@ export function ContactCard({
           <ContactAvatar address={address} h="20" w="20" borderRadius={20} />
           <Stack spacing="1.5" fontWeight={500}>
             <Stack isInline align="center">
-              {fullName && <Text fontSize="lg">{fullName}</Text>}
+              {name && <Text fontSize="lg">{name}</Text>}
               {mining && (
                 <ContactCardBadge bg="orange.010" color="orange.text">
                   {t('Mining...')}
@@ -210,7 +202,6 @@ export function ContactCard({
                 </ContactCardBadge>
               )}
             </Stack>
-            <ShownName address={address} fontSize="mdx" />
             <Text color="muted" fontSize="mdx" wordBreak="break-all">
               {address}
             </Text>
@@ -218,7 +209,7 @@ export function ContactCard({
         </Stack>
 
         <Flex wrap="wrap" align="center" columnGap={1} rowGap={1} w="full">
-          {isAccount && (
+          {isAccount({...contact, ...invitee}) && (
             <>
               <IconButton2
                 icon={<UserIcon />}
@@ -237,7 +228,7 @@ export function ContactCard({
             </>
           )}
           <IconButton2 icon={<EditIcon />} onClick={onEditContact}>
-            {t('Edit')}
+            {t('Rename')}
           </IconButton2>
           <VDivider />
           <Tooltip label={t('Remove from device')}>
@@ -353,13 +344,12 @@ export function IssueInviteDrawer({
 
             const {
               address: {value: address},
-              firstName: {value: firstName},
-              lastName: {value: lastName},
+              contactName: {value: name},
             } = e.target.elements
 
             try {
               setIsSubmitting(true)
-              const invite = await addInvite(address, null, firstName, lastName)
+              const invite = await addInvite(address, null, cleanName(name))
               setIsSubmitting(false)
 
               onIssue(invite)
@@ -369,16 +359,10 @@ export function IssueInviteDrawer({
             }
           }}
         >
-          <Stack isInline spacing={4}>
-            <FormControl>
-              <FormLabel htmlFor="firstName">{t('First name')}</FormLabel>
-              <Input id="firstName" />
-            </FormControl>
-            <FormControl>
-              <FormLabel htmlFor="lastName">{t('Last name')}</FormLabel>
-              <Input id="lastName" />
-            </FormControl>
-          </Stack>
+          <FormControl>
+            <FormLabel htmlFor="contactName">{t('Name')}</FormLabel>
+            <Input id="contactName" maxLength={MAX_NAME} />
+          </FormControl>
           <Box>
             <Button
               background="transparent"
@@ -420,62 +404,6 @@ export function IssueInviteDrawer({
     </AdDrawer>
   )
 }
-export function EditContactDrawer({contact, onRename, ...props}) {
-  const {t} = useTranslation()
-
-  const {updateInvite} = useInviteDispatch()
-
-  const [isSubmitting, setIsSubmitting] = React.useState()
-
-  const {id, firstName, lastName, receiver} = contact
-
-  const contactName = `${firstName} ${lastName}`.trim() || receiver
-
-  return (
-    <Drawer {...props}>
-      <DrawerHeader>
-        <ContactDrawerHeader address={receiver} name={contactName} />
-      </DrawerHeader>
-      <Flex
-        as="form"
-        direction="column"
-        flex={1}
-        onSubmit={async (e) => {
-          e.preventDefault()
-
-          const {
-            firstName: {value: firstNameValue},
-            lastName: {value: lastNameValue},
-          } = e.target.elements
-
-          setIsSubmitting(true)
-          await updateInvite(id, firstNameValue, lastNameValue)
-          setIsSubmitting(false)
-
-          onRename({firstName: firstNameValue, lastName: lastNameValue})
-        }}
-      >
-        <DrawerBody>
-          <Stack isInline spacing={4} mt={5}>
-            <FormControl>
-              <FormLabel>{t('First name')}</FormLabel>
-              <Input id="firstName" defaultValue={firstName} />
-            </FormControl>
-            <FormControl>
-              <FormLabel>{t('Last name')}</FormLabel>
-              <Input id="lastName" defaultValue={lastName} />
-            </FormControl>
-          </Stack>
-        </DrawerBody>
-        <DrawerFooter>
-          <PrimaryButton type="submit" ml="auto" isLoading={isSubmitting}>
-            {t('Save')}
-          </PrimaryButton>
-        </DrawerFooter>
-      </Flex>
-    </Drawer>
-  )
-}
 
 export function KillInviteDrawer({invite, onKill, onKillFail, ...props}) {
   const {t, i18n} = useTranslation()
@@ -490,8 +418,6 @@ export function KillInviteDrawer({invite, onKill, onKillFail, ...props}) {
 
   const {
     id,
-    firstName,
-    lastName,
     receiver,
     state: status,
     stake,
@@ -499,8 +425,6 @@ export function KillInviteDrawer({invite, onKill, onKillFail, ...props}) {
     ...invite,
     state: invitee?.identity?.state,
   }
-
-  const contactName = receiver || `${firstName} ${lastName}`.trim()
 
   return (
     <Drawer {...props}>
@@ -542,7 +466,7 @@ export function KillInviteDrawer({invite, onKill, onKillFail, ...props}) {
             {}
           </Text>
           <Stack bg="gray.50" px={6} py={3} borderRadius="lg" spacing={5}>
-            <ContactStat label={t('Address')} value={contactName} />
+            <ContactStat label={t('Address')} value={receiver} />
             <ContactStat label={t('Status')} value={status} />
             <ContactStat
               label={t('Stake')}

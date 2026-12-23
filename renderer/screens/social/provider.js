@@ -4,6 +4,7 @@ import {useChainState} from '../../shared/providers/chain-context'
 import {useEpochState} from '../../shared/providers/epoch-context'
 import {useIdentityState} from '../../shared/providers/identity-context'
 import {EpochPeriod} from '../../shared/types'
+import {moveNamesToSocial} from '../contacts/utils'
 import {
   blockedAddresses,
   mutedAddresses,
@@ -78,6 +79,7 @@ export function SocialProvider({children}) {
     Promise.all([
       loadSocialCache().catch(() => null),
       loadSocialSettings().catch(() => ({
+        unread: true,
         people: null,
         topics: [],
         seenThrough: null,
@@ -317,6 +319,32 @@ export function SocialProvider({children}) {
     [people, updateSettings]
   )
 
+  // The names of invited people, moved here once they have an account (contacts/utils.js); answers the ids of the
+  // contacts moved. Nothing moves while the lists are not read, or could not be: saving would replace them.
+  const moveContactNames = React.useCallback(
+    (invites) => {
+      if (!settings || settings.unread) return []
+      const {people: next, moved} = moveNamesToSocial(invites, people)
+      if (next !== people) updateSettings('people', next, peopleToJson(next))
+      return moved
+    },
+    [people, settings, updateSettings]
+  )
+
+  // Those of the saved contacts, when the app starts; the Contacts tab moves those of people who join later.
+  const contactsMoved = React.useRef(false)
+  React.useEffect(() => {
+    if (!settings || contactsMoved.current) return
+    contactsMoved.current = true
+    try {
+      moveContactNames(global.invitesDb?.getInvites() ?? []).forEach((id) =>
+        global.invitesDb.updateInvite(id, {nameInSocial: true})
+      )
+    } catch (moveError) {
+      global.logger?.error('Cannot read the contacts', moveError?.message)
+    }
+  }, [moveContactNames, settings])
+
   const followedTopics = React.useMemo(() => settings?.topics || [], [settings])
 
   const setTopicFollowed = React.useCallback(
@@ -458,6 +486,7 @@ export function SocialProvider({children}) {
       profiles,
       setPerson,
       setPeople,
+      moveContactNames,
       followedTopics,
       setTopicFollowed,
       setFollowedTopics: (list) => updateSettings('topics', list),
@@ -543,6 +572,7 @@ export function SocialProvider({children}) {
       likeMessage,
       sending,
       settings?.communityModeration,
+      moveContactNames,
       setPeople,
       setPerson,
       setPostHidden,

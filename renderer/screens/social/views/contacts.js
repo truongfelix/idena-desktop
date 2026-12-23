@@ -5,6 +5,7 @@ import {Box, Flex, HStack, Stack, Text, useDisclosure} from '@chakra-ui/react'
 import {SmallText} from '../../../shared/components/components'
 import {
   InviteProvider,
+  useInviteDispatch,
   useInviteState,
 } from '../../../shared/providers/invite-context'
 import {useChainState} from '../../../shared/providers/chain-context'
@@ -14,25 +15,29 @@ import {dummyAddress} from '../../../shared/utils/utils'
 import {NoContacts} from '../../contacts/components'
 import {
   ContactCard,
-  EditContactDrawer,
   InviteActionBar,
   IssueInviteDrawer,
   KillInviteDrawer,
 } from '../../contacts/containers'
-import {contactListView} from '../../contacts/utils'
+import {
+  contactListView,
+  contactName,
+  givenName,
+  isAccount,
+} from '../../contacts/utils'
+import {NameForm} from '../components/dialogs'
 import {NextIcon} from '../components/icons'
 import {PersonAvatar} from '../components/profile-public'
+import {person} from '../people'
 import {useSocial} from '../provider'
 import {Rows, SearchField} from './common'
 import {rowProps} from '../components/post'
 import {useKeptState} from '../kept-state'
 
-/** The name of an invited person (the one given here, else the one shown in Social), or the address, and where the invitation is. */
-function ContactLine({contact, onOpen}) {
+/** An invited person's `name`, or the address, and where the invitation is. */
+function ContactLine({contact, name, onOpen}) {
   const {t} = useTranslation()
-  const {names} = useSocial()
-  const {receiver, firstName, lastName, mining, terminating, activated} =
-    contact
+  const {receiver, mining, terminating, activated} = contact
   let hint = ''
   if (mining) hint = t('Mining...')
   else if (terminating) hint = t('Terminating...')
@@ -60,10 +65,7 @@ function ContactLine({contact, onOpen}) {
           noOfLines={1}
           wordBreak="break-all"
         >
-          {`${firstName ?? ''} ${lastName ?? ''}`.trim() ||
-            names[receiver?.toLowerCase()] ||
-            receiver ||
-            t('...')}
+          {name || receiver || t('...')}
         </Text>
         {hint && <SmallText>{hint}</SmallText>}
       </Box>
@@ -72,14 +74,59 @@ function ContactLine({contact, onOpen}) {
   )
 }
 
+/** The one name of each contact (contacts/utils.js). */
+function useNameOf() {
+  const {people, names} = useSocial()
+  return React.useCallback(
+    (contact) => contactName(contact, people, names),
+    [names, people]
+  )
+}
+
+/** Moves the name given to an invitation to Social once the person has an account. */
+function NamesMoved() {
+  const {moveContactNames} = useSocial()
+  const {invites} = useInviteState()
+  const {updateInvite} = useInviteDispatch()
+  React.useEffect(() => {
+    moveContactNames(invites).forEach((id) =>
+      updateInvite(id, {nameInSocial: true})
+    )
+  }, [invites, moveContactNames, updateInvite])
+  return null
+}
+
+/** Renames a contact: in Social once it has an account (or a name there), else on the invitation. */
+function ContactNameDialog({contact, onClose}) {
+  const {people, setPerson} = useSocial()
+  const {updateInvite} = useInviteDispatch()
+  const {id, receiver} = contact
+  const social = people[receiver?.toLowerCase()]
+  return (
+    <NameForm
+      address={receiver}
+      current={givenName(contact, people)}
+      onSave={(name) => {
+        if (isAccount(contact) || social?.name) {
+          setPerson({...(social || person(receiver)), name})
+          updateInvite(id, {nameInSocial: true})
+        } else {
+          updateInvite(id, {firstName: name, lastName: '', nameInSocial: false})
+        }
+      }}
+      onClose={onClose}
+    />
+  )
+}
+
 function ContactsList({canSend, onOpen, onInvite}) {
   const {t} = useTranslation()
   const {invites} = useInviteState()
-  const {names} = useSocial()
+  const nameOf = useNameOf()
   const [query, setQuery] = useKeptState('contacts.query', '')
   const {contacts, status} = React.useMemo(
-    () => contactListView(invites, query.trim(), names),
-    [invites, names, query]
+    () => contactListView(invites, query.trim(), nameOf),
+    [invites, nameOf, query]
   )
   const hasContacts = contactListView(invites).status !== 'empty'
   return (
@@ -99,6 +146,7 @@ function ContactsList({canSend, onOpen, onInvite}) {
           <ContactLine
             key={contact.id}
             contact={contact}
+            name={nameOf(contact)}
             onOpen={() => onOpen(contact.id)}
           />
         ))}
@@ -109,9 +157,10 @@ function ContactsList({canSend, onOpen, onInvite}) {
 
 function ContactPage({id, canSend, onClose, openProfile, openChat}) {
   const {t} = useTranslation()
+  const nameOf = useNameOf()
   const {chatKey} = useSocial()
   const {invites} = useInviteState()
-  const editing = useDisclosure()
+  const renaming = useDisclosure()
   const ending = useDisclosure()
   const successToast = useSuccessToast()
   const failToast = useFailToast()
@@ -121,22 +170,17 @@ function ContactPage({id, canSend, onClose, openProfile, openChat}) {
     <>
       <ContactCard
         contact={contact}
+        name={nameOf(contact)}
         canSend={canSend}
-        onEditContact={editing.onOpen}
+        onEditContact={renaming.onOpen}
         onRemoveContact={onClose}
         onKillContact={ending.onOpen}
         onProfile={openProfile}
         onMessage={(address) => openChat(chatKey([address.toLowerCase()]))}
       />
-      <EditContactDrawer
-        contact={contact}
-        isOpen={editing.isOpen}
-        onRename={() => {
-          successToast(t('Changes have been saved'))
-          editing.onClose()
-        }}
-        onClose={editing.onClose}
-      />
+      {renaming.isOpen && (
+        <ContactNameDialog contact={contact} onClose={renaming.onClose} />
+      )}
       <KillInviteDrawer
         invite={contact}
         isOpen={ending.isOpen}
@@ -179,6 +223,7 @@ export function ContactsView({
   const failToast = useFailToast()
   return (
     <InviteProvider>
+      <NamesMoved />
       {contact === null ? (
         <ContactsList
           canSend={canSend}

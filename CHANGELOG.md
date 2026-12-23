@@ -11,6 +11,8 @@ and its text goes in the release's "What's new".
   opens both, side by side.
 - **Contacts are in Social.** The people you invited, and the button to invite, are a tab of Social: each contact has its
   page, with their profile and Message. Nothing is sent while the node syncs.
+- **One private name per person.** The name you give someone is the same in Contacts and in the rest of Social. The names
+  of people who joined move there by themselves; where the two differed, the one given in Social stays.
 - **Social: addresses in a text.** @ and an account's address, or the address alone, open its profile, as @name does.
   Someone who writes @ and your address notifies you.
 - **Social: links.** An address written without https://, such as idena.io/guide or www.idena.io, is a link too. A long
