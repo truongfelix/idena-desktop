@@ -260,6 +260,52 @@ const steps = {
     node.methods.dna_getBalance = balance
   },
 
+  'a vote cut after its proof is completed at the next start': async ({
+    page,
+    node,
+    visit,
+  }) => {
+    const known = node.state.votingTxs.length
+    const {contractAddress} = node.addVoting({title: 'Is it cut?'})
+    // The second transaction does not reach the node.
+    const call = node.methods.contract_call
+    node.methods.contract_call = (params) => {
+      if (params[0].method === 'sendVote') throw new Error('no answer')
+      return call(params)
+    }
+    await visit(`oracles/view?id=${contractAddress}`)
+    await page.getByRole('heading', {name: 'Is it cut?'}).waitFor()
+    await page.getByText('No', {exact: true}).click()
+    const vote = page.getByRole('button', {name: 'Vote', exact: true})
+    await vote.click()
+    await page.getByRole('dialog').getByRole('button', {name: 'Send'}).click()
+    // The proof is on its way: not a second one.
+    const proof = await mineNext(node, known, 'the proof')
+    assert.equal(proof.method, 'sendVoteProof')
+    await page
+      .getByRole('dialog')
+      .waitFor({state: 'detached', timeout: BLOCK_WAIT_MS})
+    assert.equal(await vote.count(), 0)
+    assert.equal(node.state.votingTxs.length, known + 1)
+
+    // Any page of the app, as after a restart.
+    node.methods.contract_call = call
+    await visit('home')
+    await until(
+      () => node.state.votingTxs.length === known + 2,
+      'the secret vote is sent'
+    )
+    const secret = node.state.votingTxs[known + 1]
+    assert.equal(secret.method, 'sendVote')
+    assert.equal(secret.contract, contractAddress)
+    assert.equal(secret.amount, undefined, 'the deposit is paid once')
+    assert.equal(valuesOf(secret)[0], '1', 'the same option')
+    assert(secret.broadcastBlock > 0, 'kept until the counting')
+    await visit('home')
+    await page.waitForTimeout(2000)
+    assert.equal(node.state.votingTxs.length, known + 2, 'sent once')
+  },
+
   'a start still on its way is waited for, not offered again': async ({
     page,
     node,

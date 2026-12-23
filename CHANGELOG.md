@@ -15,6 +15,8 @@ and its text goes in the release's "What's new".
 - **Votings and ad reviews.** What you sent is remembered until a block holds it. Closing the app right after starting,
   funding, prolonging, finishing or ending a voting, or after a vote, no longer offers the same button again, which
   could send it, and its coins, twice.
+- **Votes.** A vote is two transactions. When the app was closed between them, or the second one failed, the vote was
+  paid but not counted: the app now sends the second one by itself.
 - **Votings.** A tab clicked while the list was still loading did nothing.
 - **Votings.** Opened right after a start, the To Do list could say there were no votings while the sidebar counted
   some, forget which ones you had seen, or skip its first page.
