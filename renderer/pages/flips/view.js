@@ -11,22 +11,6 @@ import {
 } from '@chakra-ui/react'
 import {useTranslation} from 'react-i18next'
 import {useMachine} from '@xstate/react'
-import {
-  FlipMaster,
-  FlipStepBody,
-  FlipKeywordPanel,
-  FlipKeywordTranslationSwitch,
-  FlipKeyword,
-  FlipKeywordName,
-  FlipImageList,
-  FlipImageListItem,
-  FlipMasterFooter,
-  FlipCardMenuItem,
-  FlipCardMenuItemIcon,
-  FlipCardMenu,
-  DeleteFlipDrawer,
-} from '../../screens/flips/components'
-import {createViewFlipMachine} from '../../screens/flips/machines'
 import {useIdentityState} from '../../shared/providers/identity-context'
 import {
   FloatDebug,
@@ -35,11 +19,33 @@ import {
   Toast,
 } from '../../shared/components/components'
 import {FlipType} from '../../shared/types'
-import {DEFAULT_FLIP_ORDER} from '../../screens/flips/utils'
 import Layout from '../../shared/components/layout'
 import {useChainState} from '../../shared/providers/chain-context'
 import {DeleteIcon} from '../../shared/components/icons'
 import {useClosePage} from '../../shared/utils/page-history'
+import {DEFAULT_FLIP_ORDER} from '../../screens/flips/publishing'
+import {createViewFlipMachine} from '../../screens/flips/view-flip-machine'
+import {
+  FlipImageList,
+  FlipImageListItem,
+} from '../../screens/flips/components/image-list'
+import {
+  FlipCardMenuItem,
+  FlipCardMenuItemIcon,
+  FlipCardMenu,
+} from '../../screens/flips/components/card'
+import {
+  FlipMaster,
+  FlipStepBody,
+  FlipMasterFooter,
+} from '../../screens/flips/components/master'
+import {
+  FlipKeywordPanel,
+  FlipKeywordTranslationSwitch,
+  FlipKeyword,
+  FlipKeywordName,
+} from '../../screens/flips/components/keywords'
+import {DeleteFlipDrawer} from '../../screens/flips/components/drawers'
 
 export default function ViewFlipPage() {
   const {t, i18n} = useTranslation()

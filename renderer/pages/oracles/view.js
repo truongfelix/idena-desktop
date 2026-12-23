@@ -70,7 +70,6 @@ import {AdStatus} from '../../screens/oracles/ads/types'
 import {RecentTransactions} from '../../screens/oracles/votings/recent-transactions'
 import {VotingFacts} from '../../screens/oracles/votings/voting-facts'
 import {useClosePage} from '../../shared/utils/page-history'
-import {FillCenter} from '../../shared/components/fill'
 import {
   getAdVoting,
   isApprovedVoting,

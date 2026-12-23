@@ -5,7 +5,7 @@ import {useTranslation} from 'react-i18next'
 import {
   FlipKeywordPanel,
   FlipKeywordTranslationSwitch,
-} from '../../flips/components'
+} from '../../flips/components/keywords'
 import {TickIcon} from '../../../shared/components/icons'
 import {FlipWordsTimer} from './timer'
 

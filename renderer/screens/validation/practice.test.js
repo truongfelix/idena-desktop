@@ -8,7 +8,6 @@ import {
 } from '../../shared/api/validation'
 import {fetchFlip} from '../../shared/api/dna'
 import apiClient from '../../shared/api/api-client'
-import {fetchConfirmedKeywordTranslations} from '../flips/utils'
 import {AnswerType, FlipGrade, RelevanceType} from '../../shared/types'
 import {createValidationMachine} from './machine'
 import {
@@ -19,6 +18,7 @@ import {
   practiceResults,
   practiceServices,
 } from './practice'
+import {fetchConfirmedKeywordTranslations} from '../flips/keyword-translations'
 
 jest.mock('../../shared/api/validation', () => ({
   fetchFlipHashes: jest.fn(),
@@ -30,7 +30,7 @@ jest.mock('../../shared/api/api-client', () => ({
   __esModule: true,
   default: jest.fn(),
 }))
-jest.mock('../flips/utils', () => ({
+jest.mock('../flips/keyword-translations', () => ({
   fetchConfirmedKeywordTranslations: jest.fn(),
 }))
 jest.mock('../../shared/utils/utils', () => ({loadKeyword: jest.fn()}))

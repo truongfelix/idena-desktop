@@ -24,7 +24,7 @@ import {
   adjustDurationInSeconds,
 } from './utils'
 import {wait} from '../../shared/utils/fn'
-import {fetchConfirmedKeywordTranslations} from '../flips/utils'
+import {fetchConfirmedKeywordTranslations} from '../flips/keyword-translations'
 import {fetchFlips, fetchKeywords} from './load-flips'
 
 // The machine's calls to the node that a practice replaces. They stay inline invokes: a saved validation names an
