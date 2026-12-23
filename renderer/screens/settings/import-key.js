@@ -49,7 +49,6 @@ export async function importKeyWhenReady(
     let error
     let unreachable = false
     try {
-      // eslint-disable-next-line no-await-in-loop
       ;({error} = await importKey(key, password, {timeout: requestTimeoutMs}))
     } catch (thrown) {
       if (isUnreachable(thrown)) unreachable = true
@@ -62,7 +61,7 @@ export async function importKeyWhenReady(
     if (!unreachable && !isNodeStarting(error)) return nodeRefusal(error)
     if (now() + retryMs > deadline) return {ok: false, reason: 'not-ready'}
     onWaiting()
-    // eslint-disable-next-line no-await-in-loop
+
     await sleep(retryMs)
   }
 }

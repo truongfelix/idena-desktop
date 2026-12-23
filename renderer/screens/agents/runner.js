@@ -399,20 +399,19 @@ export function AgentRunner() {
       busy.current = true
       try {
         const due = []
-        // eslint-disable-next-line no-restricted-syntax
+
         for (const agent of active) {
           const inWindow = runs.get(agent.id)
           if (agent.schedule.kind === 'hourly') {
             if (hourlyDue(inWindow, now)) due.push(agent)
           } else if (agent.schedule.kind === 'calendar') {
-            // eslint-disable-next-line no-await-in-loop
             if (await calendarRunDue(agent, now, lastRunOf)) due.push(agent)
           } else if (
             runDue(inWindow, day, now) &&
             dueToday(agent.schedule, now)
           ) {
             // Its last run, kept across restarts: unknown, it is not run (a question is billed).
-            // eslint-disable-next-line no-await-in-loop
+
             const last = await agentCall('lastRun', {
               agentId: agent.id,
             }).catch(() => undefined)
@@ -426,7 +425,7 @@ export function AgentRunner() {
         // An event (a like, an answer, a tip, a message to it) after its read point runs it too, at most every
         // EVENT_MIN_MS.
         const state = socialState(socialRef.current)
-        // eslint-disable-next-line no-restricted-syntax
+
         for (const agent of active) {
           let events = eventsRead(agent)
           if (
@@ -440,7 +439,6 @@ export function AgentRunner() {
             continue
           // A tag starts a run only while it has questions left today (B-264): past them, a run would read none.
           if (events.includes('tag')) {
-            // eslint-disable-next-line no-await-in-loop
             const today = await agentCall('tagsToday', {
               agentId: agent.id,
             }).catch(() => null)
@@ -449,7 +447,7 @@ export function AgentRunner() {
             // eslint-disable-next-line no-continue
             if (!events.length) continue
           }
-          // eslint-disable-next-line no-await-in-loop
+
           const point = await agentCall('readPoint', {agentId: agent.id}).catch(
             () => null
           )
@@ -460,13 +458,13 @@ export function AgentRunner() {
             due.push(agent)
           }
         }
-        // eslint-disable-next-line no-restricted-syntax
+
         for (const agent of due) {
           let why = ['hourly', 'calendar'].includes(agent.schedule.kind)
             ? agent.schedule.kind
             : 'daily'
           if (lastEvent.get(agent.id) === now) why = 'event'
-          // eslint-disable-next-line no-await-in-loop
+
           const {result} = await runAgentNow(
             agent,
             socialRef.current,

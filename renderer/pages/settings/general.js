@@ -49,7 +49,6 @@ function Settings() {
 
   const showSuccessToast = (title) =>
     toast({
-      // eslint-disable-next-line react/display-name
       render: () => <Toast title={title} />,
     })
 

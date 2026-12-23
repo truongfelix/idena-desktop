@@ -53,14 +53,14 @@ export async function syncModeration(
     if (stopped()) return cache
     const from = current.high + 1
     const to = Math.min(head, from + MODERATION_RANGE - 1)
-    // eslint-disable-next-line no-await-in-loop
+
     const heights = await call('bcn_blocksWithAddress', [
       {address: MODERATION_CONTRACT, from, to},
     ])
     const found = []
     for (let i = 0; i < (heights || []).length; i += BLOCKS_PER_CALL) {
       if (stopped()) return cache
-      // eslint-disable-next-line no-await-in-loop
+
       const calls = await call('bcn_contractCalls', [
         {
           contract: MODERATION_CONTRACT,

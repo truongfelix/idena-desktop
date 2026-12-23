@@ -1,4 +1,3 @@
-/* eslint-disable react/prop-types */
 import {Flex, Badge} from '@chakra-ui/react'
 
 export function CountBadge(props) {

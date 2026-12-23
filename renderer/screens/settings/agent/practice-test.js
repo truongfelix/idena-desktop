@@ -56,7 +56,7 @@ export async function runPracticeTest(
     let answer = null
     try {
       // One at a time, as a validation shows them.
-      // eslint-disable-next-line no-await-in-loop
+
       answer = await testFlip(
         agentFlip(flip, {withWords}),
         TEST_FLIP_TIMEOUT_MS

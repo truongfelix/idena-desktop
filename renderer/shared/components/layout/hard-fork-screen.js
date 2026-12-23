@@ -63,7 +63,7 @@ export function HardForkScreen({
         onError: (_, {data: {message}}) => {
           toast({
             status: 'error',
-            // eslint-disable-next-line react/display-name
+
             render: () => <Toast title={message} status="error" />,
           })
         },
@@ -263,7 +263,6 @@ export function HardForkScreen({
           onChangeMode={(value) => {
             sendActivateMining({type: 'CHANGE_MODE', mode: value})
           }}
-          // eslint-disable-next-line no-shadow
           onActivate={({delegatee}) => {
             sendActivateMining('ACTIVATE', {delegatee})
           }}

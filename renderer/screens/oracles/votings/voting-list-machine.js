@@ -184,10 +184,7 @@ export const votingListMachine = createMachine(
         votings: ({epoch, address}, {data: {votings}}) =>
           votings.map((voting) => ({
             ...voting,
-            ref: spawn(
-              // eslint-disable-next-line no-use-before-define
-              votingMachine.withContext({...voting, epoch, address})
-            ),
+            ref: spawn(votingMachine.withContext({...voting, epoch, address})),
           })),
         continuationToken: (_, {data: {continuationToken}}) =>
           continuationToken,
@@ -198,7 +195,6 @@ export const votingListMachine = createMachine(
             nextVotings.map((voting) => ({
               ...voting,
               ref: spawn(
-                // eslint-disable-next-line no-use-before-define
                 votingMachine.withContext({
                   ...voting,
                   epoch,

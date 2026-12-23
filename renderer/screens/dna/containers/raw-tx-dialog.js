@@ -227,7 +227,6 @@ export function DnaRawDialog({
                   )
 
                   await handleCallbackUrl(callbackUrlWithHash, callbackFormat, {
-                    // eslint-disable-next-line no-shadow
                     onJson: ({success, error, url}) => {
                       if (success) {
                         onSendSuccess({hash, url})
@@ -242,7 +241,7 @@ export function DnaRawDialog({
                         })
                       }
                     },
-                    // eslint-disable-next-line no-shadow
+
                     onHtml: ({url}) => onSendSuccess({hash, url}),
                   })
                     .catch((error) => {

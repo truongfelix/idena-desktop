@@ -278,7 +278,7 @@ const titlesOf = (story) =>
 async function rewriteFailed(agent, deps, count) {
   const most = rewritesAllowed(agent)
   const deletes = heldFlipSteps(agent).includes('flipDelete')
-  // eslint-disable-next-line no-restricted-syntax
+
   for (const flip of draftsAt('flipRewrite', deps.store.getFlips())) {
     // eslint-disable-next-line no-continue
     if (deletes && !declinedNow(flip, 'flipDelete')) continue
@@ -290,7 +290,7 @@ async function rewriteFailed(agent, deps, count) {
     const line = `${keywordsLine(flip)} · written again (${
       done + 1
     } of ${most}) after its evaluation failed`
-    // eslint-disable-next-line no-await-in-loop
+
     const next = await act(agent, 'flipStory', deps, count, {
       key: flip.id,
       // Still the draft the judge failed: not judged again or reworked meanwhile.
@@ -363,7 +363,7 @@ async function rewriteFailed(agent, deps, count) {
 async function reportLeft(agent, deps, count) {
   const most = rewritesAllowed(agent)
   const deletes = heldFlipSteps(agent).includes('flipDelete')
-  // eslint-disable-next-line no-restricted-syntax
+
   for (const flip of draftsAt('flipRewrite', deps.store.getFlips())) {
     const done = rewritesOf(flip)
     if (
@@ -378,7 +378,7 @@ async function reportLeft(agent, deps, count) {
       agentFlip: {...flip.agentFlip, gaveUp: flip.agentVerdict.contents},
     })
     count.failed += 1
-    // eslint-disable-next-line no-await-in-loop
+
     await deps.call('didAction', {
       agentId: agent.id,
       action: 'flipStory',
@@ -458,12 +458,12 @@ const STEPS = {
   async flipStory(agent, ctx, deps, count, pass = 0) {
     if (!canMakeFlips(ctx.identity, ctx.epoch)) return
     // The new drafts first, as before B-284, and once a run: a later pass only writes failed drafts again.
-    // eslint-disable-next-line no-restricted-syntax
+
     for (const pair of pass === 0
       ? freePairs(ctx.identity, deps.store.getFlips())
       : []) {
       let words
-      // eslint-disable-next-line no-await-in-loop
+
       const next = await act(agent, 'flipStory', deps, count, {
         key: `pair ${pair.id}`,
         // The pair still free: no draft took it meanwhile (the person's in the editor).
@@ -524,9 +524,7 @@ const STEPS = {
 
   /** Make the pictures: the story's pictures drawn into the free slots, in the story's order. */
   async flipPictures(agent, ctx, deps, count) {
-    // eslint-disable-next-line no-restricted-syntax
     for (const flip of draftsAt('flipPictures', deps.store.getFlips())) {
-      // eslint-disable-next-line no-await-in-loop
       const next = await act(agent, 'flipPictures', deps, count, {
         key: flip.id,
         fresh: () => sameDraft(deps.store.getFlip(flip.id), flip),
@@ -538,7 +536,6 @@ const STEPS = {
           const images = Array.from({length: 4}, () => null)
           // One after the other: a service drawing one at a time is not asked for three at once.
           for (let i = 0; i < slots.length; i += 1)
-            // eslint-disable-next-line no-await-in-loop
             images[slots[i].slot] = await deps.draw(agent.id, one.prompts[i])
           return {images}
         },
@@ -561,9 +558,7 @@ const STEPS = {
 
   /** Draft the flip: protected as the editor's Protect step does it (its nonsense picture setting), then shuffled. */
   async flipDraft(agent, ctx, deps, count) {
-    // eslint-disable-next-line no-restricted-syntax
     for (const flip of draftsAt('flipDraft', deps.store.getFlips())) {
-      // eslint-disable-next-line no-await-in-loop
       const next = await act(agent, 'flipDraft', deps, count, {
         key: flip.id,
         fresh: () => sameDraft(deps.store.getFlip(flip.id), flip),
@@ -601,13 +596,11 @@ const STEPS = {
 
   /** Judge the flip: the validation's question on each draft protected and shuffled, its verdict kept with it. */
   async flipJudge(agent, ctx, deps, count) {
-    // eslint-disable-next-line no-restricted-syntax
     for (const flip of draftsAt(
       'flipJudge',
       deps.store.getFlips(),
       sentOf(ctx)
     )) {
-      // eslint-disable-next-line no-await-in-loop
       const next = await act(agent, 'flipJudge', deps, count, {
         key: flip.id,
         fresh: () => sameDraft(deps.store.getFlip(flip.id), flip),
@@ -632,9 +625,8 @@ const STEPS = {
   /** Submit the flip: a draft the judge passed, as it is, while the identity may still send flips. */
   async flipSubmit(agent, ctx, deps, count) {
     if (!canMakeFlips(ctx.identity, ctx.epoch)) return
-    // eslint-disable-next-line no-restricted-syntax
+
     for (const flip of draftsAt('flipSubmit', deps.store.getFlips())) {
-      // eslint-disable-next-line no-await-in-loop
       const next = await act(agent, 'flipSubmit', deps, count, {
         key: flip.id,
         fresh: () => sameDraft(deps.store.getFlip(flip.id), flip),
@@ -659,9 +651,7 @@ const STEPS = {
 
   /** Delete a draft: an agent's draft the judge failed. */
   async flipDelete(agent, ctx, deps, count) {
-    // eslint-disable-next-line no-restricted-syntax
     for (const flip of draftsAt('flipDelete', deps.store.getFlips())) {
-      // eslint-disable-next-line no-await-in-loop
       const next = await act(agent, 'flipDelete', deps, count, {
         key: flip.id,
         // Reworked since the judge failed it: not deleted.
@@ -692,13 +682,12 @@ const STEPS = {
    */
   async flipDeleteSent(agent, ctx, deps, count) {
     if (!canMakeFlips(ctx.identity, ctx.epoch)) return
-    // eslint-disable-next-line no-restricted-syntax
+
     for (const flip of draftsAt(
       'flipDeleteSent',
       deps.store.getFlips(),
       sentOf(ctx)
     )) {
-      // eslint-disable-next-line no-await-in-loop
       const next = await act(agent, 'flipDeleteSent', deps, count, {
         key: flip.id,
         fresh: () => sameDraft(deps.store.getFlip(flip.id), flip),
@@ -750,8 +739,7 @@ export async function runFlipsAgent(agent, ctx, deps) {
   const most = held.includes('flipStory') ? rewritesAllowed(agent) : 0
   for (let pass = 0; pass <= most; pass += 1) {
     const before = count.alone
-    // eslint-disable-next-line no-restricted-syntax
-    // eslint-disable-next-line no-await-in-loop
+
     for (const step of held) await STEPS[step](agent, ctx, deps, count, pass)
     if (
       count.alone === before ||

@@ -66,7 +66,6 @@ export function DnaSendSucceededDialog({hash, url, ...props}) {
               {t('Continue')}
             </PrimaryButton>
           ) : (
-            // eslint-disable-next-line react/destructuring-assignment
             <PrimaryButton onClick={props.onClose}>{t('Close')}</PrimaryButton>
           )}
         </DialogFooter>

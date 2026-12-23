@@ -28,7 +28,6 @@ export const getImageData = (image) => {
 
   // Special case, if all the pixel have the same value, we draw a solid gray.
   if (delta === 0) {
-    // eslint-disable-next-line no-plusplus
     for (let i = 0, j = 0; i < len; i++, j += 4) {
       outData[j] = 127
       outData[j + 1] = 127
@@ -45,7 +44,7 @@ export const getImageData = (image) => {
   const iDelta = 255 / (iVMax - iVMin)
 
   let gray
-  // eslint-disable-next-line no-plusplus
+
   for (let i = 0, j = 0; i < len; i++, j += 4) {
     gray = (inData[i] - iVMin) * iDelta
 

@@ -37,7 +37,6 @@ async function advance(ms) {
   for (let elapsed = 0; elapsed < ms; elapsed += 250) {
     jest.advanceTimersByTime(250)
     for (let i = 0; i < 30; i += 1) {
-      // eslint-disable-next-line no-await-in-loop
       await Promise.resolve()
     }
   }

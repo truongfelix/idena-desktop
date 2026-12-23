@@ -162,7 +162,6 @@ export function PublishFlipDrawer({isPending, flip, onSubmit, ...props}) {
       </DrawerBody>
       <DrawerFooter>
         <HStack>
-          {/* eslint-disable-next-line react/destructuring-assignment */}
           <SecondaryButton onClick={props.onClose}>
             {t('Not now')}
           </SecondaryButton>

@@ -45,7 +45,6 @@ const sample = JSON.parse(
 // Lets the promises behind the machine's services settle between timer steps.
 async function settle() {
   for (let i = 0; i < 20; i += 1) {
-    // eslint-disable-next-line no-await-in-loop
     await Promise.resolve()
   }
 }
@@ -53,7 +52,7 @@ async function settle() {
 async function advance(ms) {
   for (let elapsed = 0; elapsed < ms; elapsed += 1000) {
     jest.advanceTimersByTime(1000)
-    // eslint-disable-next-line no-await-in-loop
+
     await settle()
   }
 }
@@ -355,7 +354,7 @@ describe('a practice through the validation machine', () => {
       elapsed += 5000
     ) {
       service.send('RETRY_SUBMIT')
-      // eslint-disable-next-line no-await-in-loop
+
       await advance(5000)
     }
 

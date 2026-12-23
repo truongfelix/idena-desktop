@@ -279,7 +279,6 @@ describe('To approve', () => {
     agent = start([story('ask')])
     await expect(may()).resolves.toMatchObject({decision: 'ask'})
     for (let i = 0; i < MAX_PENDING_PER_AGENT; i += 1)
-      // eslint-disable-next-line no-await-in-loop
       await agent.handle('propose', proposal())
     await expect(may()).resolves.toMatchObject({
       decision: 'off',
@@ -289,7 +288,6 @@ describe('To approve', () => {
     // Full and past its limit: the limit is the reason (a run skips it).
     agent = start([story('alone', 0)])
     for (let i = 0; i < MAX_PENDING_PER_AGENT; i += 1)
-      // eslint-disable-next-line no-await-in-loop
       await agent.handle('propose', proposal())
     await expect(may()).resolves.toMatchObject({
       decision: 'ask',
@@ -300,7 +298,6 @@ describe('To approve', () => {
   test(`at most ${MAX_PENDING_PER_AGENT} actions of one agent wait: the others still can`, async () => {
     const agent = start([joke(), {...joke(), id: OTHER, name: 'Second'}])
     for (let i = 0; i < MAX_PENDING_PER_AGENT; i += 1)
-      // eslint-disable-next-line no-await-in-loop
       await agent.handle('propose', proposal())
     await expect(agent.handle('propose', proposal())).resolves.toMatchObject({
       decision: 'off',

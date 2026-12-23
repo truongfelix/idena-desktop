@@ -150,9 +150,8 @@ async function tabTo(page, name) {
       return element.getAttribute('aria-label') ?? element.textContent
     })
   for (let i = 0; i < 60; i += 1) {
-    // eslint-disable-next-line no-await-in-loop
     if (name.test(await focused())) return
-    // eslint-disable-next-line no-await-in-loop
+
     await page.keyboard.press('Tab')
   }
   throw new Error(`Tab does not reach ${name}`)
@@ -205,22 +204,18 @@ const steps = {
     await press('Enter')
     for (let i = 0; i < 6; i += 1) {
       const side = i % 2 === 0 ? 'Left' : 'Right'
-      // eslint-disable-next-line no-await-in-loop
+
       await page.getByText(`${i + 1} out of 6`).waitFor()
-      // eslint-disable-next-line no-await-in-loop
+
       await story(side).waitFor()
-      // eslint-disable-next-line no-await-in-loop
+
       await press(`Arrow${side}`)
-      // eslint-disable-next-line no-await-in-loop
+
       await press('Enter')
-      assert.equal(
-        // eslint-disable-next-line no-await-in-loop
-        await story(side).getAttribute('aria-pressed'),
-        'true'
-      )
-      // eslint-disable-next-line no-await-in-loop
+      assert.equal(await story(side).getAttribute('aria-pressed'), 'true')
+
       if (i === 0) await checkControls(page, 'short session')
-      // eslint-disable-next-line no-await-in-loop
+
       await press('PageDown')
     }
     // Back and forth: the answer stays.
@@ -236,15 +231,14 @@ const steps = {
     await tabTo(page, /let’s start/)
     await press('Enter')
     for (let i = 0; i < 9; i += 1) {
-      // eslint-disable-next-line no-await-in-loop
       await page.getByText(`${i + 1} out of 9`).waitFor()
-      // eslint-disable-next-line no-await-in-loop
+
       await story('Left').waitFor()
-      // eslint-disable-next-line no-await-in-loop
+
       await press('ArrowLeft')
-      // eslint-disable-next-line no-await-in-loop
+
       await press('Enter')
-      // eslint-disable-next-line no-await-in-loop
+
       await press('PageDown')
     }
     await tabTo(page, /^Start checking keywords$/)
@@ -259,26 +253,24 @@ const steps = {
     await page.getByText('1 out of 9').waitFor()
     await tabTo(page, /^Approve$/)
     for (let i = 0; i < 9; i += 1) {
-      // eslint-disable-next-line no-await-in-loop
       await page.getByText(`${i + 1} out of 9`).waitFor()
       // The focus stays on the button, from flip to flip.
-      // eslint-disable-next-line no-await-in-loop
+
       await tabTo(page, /^Approve$/)
-      // eslint-disable-next-line no-await-in-loop
+
       await press('Enter')
       if (i === 0) {
-        // eslint-disable-next-line no-await-in-loop
         await checkControls(page, 'keywords check')
-        // eslint-disable-next-line no-await-in-loop
+
         await tabTo(page, /^Mark as the best$/)
-        // eslint-disable-next-line no-await-in-loop
+
         await press('Enter')
-        // eslint-disable-next-line no-await-in-loop
+
         await page
           .getByRole('button', {name: /^Flip 1, .*Best flip$/})
           .waitFor()
       }
-      // eslint-disable-next-line no-await-in-loop
+
       await press('PageDown')
     }
     await tabTo(page, /^Submit answers$/)
@@ -304,9 +296,8 @@ const steps = {
       }
       await page.waitForURL(/\/validation$/, {timeout: 20 * 1000})
       for (const [i, side] of shortSides.entries()) {
-        // eslint-disable-next-line no-await-in-loop
         await answer(page, shortFlips[i], side)
-        // eslint-disable-next-line no-await-in-loop
+
         if (i < shortSides.length - 1) await next(page)
       }
       await button(page, 'Submit answers').click()

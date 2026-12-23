@@ -497,7 +497,7 @@ export function socialDigest(
   let {length} = own.join('\n')
   let leftOut = null
   let lastHeight = null
-  // eslint-disable-next-line no-restricted-syntax
+
   for (const item of candidates) {
     // Once an item is left out, the other kinds stop there (the next run reads them); a fixed window's posts, last
     // in the order, are still read (B-336).

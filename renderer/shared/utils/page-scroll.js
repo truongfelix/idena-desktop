@@ -53,7 +53,7 @@ export function usePageScroll(ref) {
     if (!element) return undefined
     const target = scrollTargetOf(lastHistoryMove(), asPath)
     if (target === null) return undefined
-    // eslint-disable-next-line no-param-reassign
+
     element.scrollTop = target
     if (target === 0) return undefined
     // The list may still be loading: try again each frame until it is long enough, or the user scrolls.
@@ -65,7 +65,7 @@ export function usePageScroll(ref) {
     element.addEventListener('wheel', stop, {passive: true})
     const retry = () => {
       if (stopped) return
-      // eslint-disable-next-line no-param-reassign
+
       element.scrollTop = target
       frame += 1
       if (Math.abs(element.scrollTop - target) > 1 && frame < RESTORE_FRAMES)

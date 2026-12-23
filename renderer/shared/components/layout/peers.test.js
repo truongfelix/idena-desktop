@@ -12,7 +12,6 @@ async function poll(fetchPeers, rounds) {
   const service = interpret(createPeersMachine(fetchPeers)).start()
   const seen = []
   for (let round = 0; round < rounds; round += 1) {
-    // eslint-disable-next-line no-await-in-loop
     await settle()
     seen.push(service.state.context.peers.length)
     if (round < rounds - 1) jest.advanceTimersByTime(PEERS_POLL_MS)

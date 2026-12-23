@@ -133,7 +133,6 @@ function NodeSettings() {
 
   const notify = () =>
     toast({
-      // eslint-disable-next-line react/display-name
       render: () => (
         <Toast
           title={t('Settings updated')}

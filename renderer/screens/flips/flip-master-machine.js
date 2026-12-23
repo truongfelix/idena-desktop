@@ -642,7 +642,6 @@ export const flipMasterMachine = Machine(
         },
       voteForKeywordTranslation: async (_, e) => voteForKeywordTranslation(e),
       suggestKeywordTranslation: async (
-        // eslint-disable-next-line no-shadow
         {keywords: {words}, locale},
         {name, desc, wordIdx}
       ) =>

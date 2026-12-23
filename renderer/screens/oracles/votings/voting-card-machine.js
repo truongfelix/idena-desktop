@@ -153,7 +153,7 @@ export const votingMachine = createMachine(
       clearMiningStatus: assign({
         miningStatus: null,
       }),
-      // eslint-disable-next-line no-shadow
+
       persist: (context) => {
         epochDb('votings').put(context)
       },

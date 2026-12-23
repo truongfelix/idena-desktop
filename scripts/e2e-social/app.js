@@ -18,9 +18,8 @@ const WAIT_MS = 10 * 1000
 async function until(check, what, limit = WAIT_MS) {
   const end = Date.now() + limit
   while (Date.now() < end) {
-    // eslint-disable-next-line no-await-in-loop
     if (await check()) return
-    // eslint-disable-next-line no-await-in-loop
+
     await new Promise((resolve) => {
       setTimeout(resolve, 100)
     })
@@ -89,7 +88,7 @@ async function runSteps(title, steps, {more = [], prepare = () => {}} = {}) {
         prefixes: [{name: 'social', options: {valueEncoding: 'json'}}],
       }
       const answers = []
-      // eslint-disable-next-line no-await-in-loop
+
       for (const [key, value] of entries)
         answers.push(await window.database.put(social, key, value))
       return answers.filter(({ok}) => !ok)
@@ -126,7 +125,7 @@ async function runSteps(title, steps, {more = [], prepare = () => {}} = {}) {
     for (const [name, step] of Object.entries(steps)) {
       failed = name
       const started = Date.now()
-      // eslint-disable-next-line no-await-in-loop
+
       await step(context)
       assert.equal(errors.join('\n'), '')
       console.log(`✓ ${name} (${((Date.now() - started) / 1000).toFixed(1)} s)`)

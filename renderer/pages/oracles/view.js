@@ -125,7 +125,7 @@ export default function ViewVotingPage() {
       onError: (context, {data: {message}}) => {
         toast({
           status: 'error',
-          // eslint-disable-next-line react/display-name
+
           render: () => (
             <Toast title={humanError(message, context)} status="error" />
           ),

@@ -36,7 +36,6 @@ describe('contract v7 messages in the website format', () => {
       const content = hexToBytes(v.content)
       const sender = addressOf(v.readers[0])
       for (let i = 0; i < v.readers.length; i += 1) {
-        // eslint-disable-next-line no-await-in-loop
         const message = await openPrivateMessage(
           content,
           sender,
@@ -86,7 +85,6 @@ describe('contract v7 messages in the website format', () => {
   it('makes messages each participant opens, of both kinds', async () => {
     const [a, b, c] = [person(), person(), person()]
     for (const kind of ['private', 'clear']) {
-      // eslint-disable-next-line no-await-in-loop
       const content = await encodePrivateMessage(kind, [a, b, c], {
         text: 'hi',
         replyToMessageId: '7',

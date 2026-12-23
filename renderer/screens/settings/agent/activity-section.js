@@ -307,7 +307,6 @@ function RunBlock({block, isOpen, onToggle}) {
             </Text>
           ) : (
             block.rows.map((row, i) => (
-              // eslint-disable-next-line react/no-array-index-key
               <ActivityRow key={`${row.at}-${i}`} row={row} />
             ))
           )}
@@ -343,7 +342,6 @@ export function ActivitySection({activity, onClear}) {
       ) : (
         <Stack spacing={0}>
           {rows.map((block, i) => (
-            // eslint-disable-next-line react/no-array-index-key
             <React.Fragment key={`${block.at}-${i}`}>
               {i > 0 && block.kind === 'row' && rows[i - 1].kind === 'row' && (
                 <HDivider />

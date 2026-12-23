@@ -131,11 +131,10 @@ async function main() {
   const deadline = Date.now() + timeoutMs
   let result = null
   while (!exited && Date.now() < deadline && !result) {
-    // eslint-disable-next-line no-await-in-loop
     await new Promise((resolve) => {
       setTimeout(resolve, 3000)
     })
-    // eslint-disable-next-line no-await-in-loop
+
     result = await nodeAnswers(dataDir)
   }
   stopApp(child)

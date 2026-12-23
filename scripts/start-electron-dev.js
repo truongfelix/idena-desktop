@@ -8,7 +8,7 @@ const {spawn} = require('child_process')
 
 const ROOT = path.join(__dirname, '..')
 const NEXT_BIN = path.join(ROOT, 'node_modules', 'next', 'dist', 'bin', 'next')
-// eslint-disable-next-line import/no-extraneous-dependencies
+
 const ELECTRON_BIN = require('electron')
 
 const DEV_PORT = Number.parseInt(

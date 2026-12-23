@@ -441,13 +441,12 @@ export const createNewVotingMachine = (epoch, address) =>
         }),
         setPending: setVotingStatus(VotingStatus.Pending),
         setRunning: setVotingStatus(VotingStatus.Open),
-        // eslint-disable-next-line no-shadow
+
         persist: (context) => {
           epochDb('votings').put(context)
         },
       },
       services: {
-        // eslint-disable-next-line no-shadow
         estimateDeployContract: async (voting, {from, balance, stake}) => {
           const {error, ...result} = await callRpc(
             'contract_estimateDeploy',

@@ -97,7 +97,6 @@ function NewVotingPage() {
       },
       onError: (context, {data: {message}}) => {
         toast({
-          // eslint-disable-next-line react/display-name
           render: () => (
             <Toast title={humanError(message, context)} status="error" />
           ),
@@ -105,7 +104,6 @@ function NewVotingPage() {
       },
       onInvalidForm: () => {
         toast({
-          // eslint-disable-next-line react/display-name
           render: () => (
             <Toast title={t('Please correct form fields')} status="error" />
           ),

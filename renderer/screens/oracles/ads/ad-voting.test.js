@@ -84,7 +84,7 @@ describe('ad voting', () => {
   it('neither approves nor rejects a voting whose options are not a list', async () => {
     for (const options of ['Approve', 5, {0: 'Approve'}, null]) {
       finished({...reviewFact, options}, 0)
-      // eslint-disable-next-line no-await-in-loop
+
       const voting = await getAdVoting(nextContract())
       expect(voting.options).toEqual([])
       expect(isApprovedVoting(voting)).toBe(false)

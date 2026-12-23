@@ -392,7 +392,6 @@ export function Editor({now, status, underThread = false}) {
     const notes = []
     for (const file of picked.slice(0, room)) {
       try {
-        // eslint-disable-next-line no-await-in-loop
         added.push(withKey(await pickMedia(file, {audio})))
       } catch (error) {
         notes.push(

@@ -157,7 +157,7 @@ export const humanError = (
   {
     startDate,
     balance,
-    // eslint-disable-next-line no-shadow
+
     minOracleReward,
     committeeSize,
     votingMinPayment,

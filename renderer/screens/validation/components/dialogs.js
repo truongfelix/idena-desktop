@@ -154,7 +154,6 @@ export function EncourageReportDialog({...props}) {
     <ValidationDialog
       title={t('The flip is reported')}
       submitText={t('Ok, I understand')}
-      // eslint-disable-next-line react/destructuring-assignment
       onSubmit={props.onClose}
       {...props}
     >

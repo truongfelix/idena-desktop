@@ -62,12 +62,10 @@ const steps = {
     })
     await visit('oracles/list')
     const shown = async (yes, no) => {
-      // eslint-disable-next-line no-await-in-loop
       for (const title of yes)
         await page.getByText(title, {exact: true}).waitFor()
       for (const title of no)
         assert.equal(
-          // eslint-disable-next-line no-await-in-loop
           await page.getByText(title, {exact: true}).count(),
           0,
           `${title} is not here`

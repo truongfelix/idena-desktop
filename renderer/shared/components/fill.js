@@ -1,4 +1,3 @@
-/* eslint-disable react/prop-types */
 import {Flex, Text} from '@chakra-ui/react'
 
 // minW: a FillCenter beside the sidebar shrinks with a narrow window instead of pushing the row wider (B-178).

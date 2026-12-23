@@ -273,7 +273,7 @@ export const createViewVotingMachine = (id, epoch, address) =>
         selectOption: assign({
           selectedOption: (_, {option}) => option,
         }),
-        // eslint-disable-next-line no-shadow
+
         persist: (context) => {
           epochDb('votings').put(context)
         },
@@ -450,7 +450,6 @@ export const createViewVotingMachine = (id, epoch, address) =>
             pollTransaction(txHash, cb),
       },
       guards: {
-        // eslint-disable-next-line no-use-before-define
         ...votingStatusGuards(),
       },
     }

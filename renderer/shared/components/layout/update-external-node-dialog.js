@@ -1,4 +1,3 @@
-/* eslint-disable react/prop-types */
 import {useTranslation} from 'react-i18next'
 import {Text, Link} from '@chakra-ui/react'
 import NextLink from 'next/link'

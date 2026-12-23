@@ -180,24 +180,20 @@ runSteps(
       })
       // The home page's first questions, answered once.
       await visit('home')
-      // eslint-disable-next-line no-await-in-loop
+
       for (const name of ['Not now', 'Later', 'Close'])
         await page.getByRole('button', {name, exact: true}).click()
       for (const colorScheme of ['light', 'dark']) {
-        // eslint-disable-next-line no-await-in-loop
         await page.emulateMedia({colorScheme})
         for (const [name, screen] of Object.entries(SCREENS)) {
-          // eslint-disable-next-line no-await-in-loop
           await visit(screen)
           // The pictures and names come after the page.
-          // eslint-disable-next-line no-await-in-loop
+
           await page.waitForTimeout(2500)
-          const {data} =
-            // eslint-disable-next-line no-await-in-loop
-            await session.send('Page.captureScreenshot', {
-              format: 'webp',
-              quality: 90,
-            })
+          const {data} = await session.send('Page.captureScreenshot', {
+            format: 'webp',
+            quality: 90,
+          })
           fs.writeFileSync(
             path.join(folder, `${name}-${colorScheme}.webp`),
             Buffer.from(data, 'base64')

@@ -340,7 +340,6 @@ export default function FlipEditor({
       // A picture the bridge cannot decode gives no URL: keep the slot's picture and say so.
       if (!url) {
         toast({
-          // eslint-disable-next-line react/display-name
           render: () => (
             <Toast
               title={t('This picture cannot be used, try another file')}
@@ -1162,7 +1161,6 @@ export default function FlipEditor({
         }}
         onError={(error) =>
           toast({
-            // eslint-disable-next-line react/display-name
             render: () => <Toast title={error} status="error" />,
           })
         }

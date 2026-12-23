@@ -71,7 +71,6 @@ export function SendDnaDrawer({address, onSend, onFail, ...props}) {
   const review = useTransferReview(transfer)
 
   const fail = (error) => {
-    // eslint-disable-next-line no-unused-expressions
     onFail?.(error.message)
   }
 
@@ -131,7 +130,7 @@ export function SendDnaDrawer({address, onSend, onFail, ...props}) {
         amount,
         payload,
       })
-      // eslint-disable-next-line no-unused-expressions
+
       onSend?.(result)
       dispatch({type: 'mine', hash: result})
     } catch (error) {

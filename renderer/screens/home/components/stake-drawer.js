@@ -269,7 +269,6 @@ export function ReplenishStakeDrawer({onSuccess, onMined, onError, ...props}) {
       </DrawerBody>
       <DrawerFooter>
         <Stack isInline>
-          {/* eslint-disable-next-line react/destructuring-assignment */}
           <SecondaryButton onClick={props.onClose}>
             {t('Not now')}
           </SecondaryButton>

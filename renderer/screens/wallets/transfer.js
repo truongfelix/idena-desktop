@@ -57,7 +57,6 @@ export async function earlierTransfers({from, to}, readPage) {
   let token
   let lookalike = null
   for (let page = 0; page < MAX_PAGES; page += 1) {
-    // eslint-disable-next-line no-await-in-loop
     const answer = await readPage({address: from, count: PAGE, token})
     for (const tx of answer?.transactions ?? []) {
       if (tx.to && same(tx.from, from)) {

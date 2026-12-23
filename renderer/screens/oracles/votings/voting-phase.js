@@ -54,29 +54,27 @@ export function VotingPhase({canFinish, canProlong, canTerminate, service}) {
 
   const didReachQuorum = hasQuorum({votesCount, quorum, committeeSize})
 
-  // eslint-disable-next-line no-nested-ternary
   const [nextPhaseLabel, nextPhaseDate] = eitherIdleState(
     VotingStatus.Deploying,
     VotingStatus.Pending,
     VotingStatus.Starting
   )
     ? [t('Start voting'), startDate]
-    : // eslint-disable-next-line no-nested-ternary
-    eitherIdleState(VotingStatus.Open, VotingStatus.Voting, VotingStatus.Voted)
+    : eitherIdleState(
+        VotingStatus.Open,
+        VotingStatus.Voting,
+        VotingStatus.Voted
+      )
     ? [t('End voting'), finishDate]
-    : // eslint-disable-next-line no-nested-ternary
-    eitherIdleState(
+    : eitherIdleState(
         VotingStatus.Counting,
         VotingStatus.Prolonging,
         VotingStatus.Finishing
       )
-    ? // eslint-disable-next-line no-nested-ternary
-      dayjs().isBefore(finishCountingDate)
+    ? dayjs().isBefore(finishCountingDate)
       ? [t('End counting'), finishCountingDate]
-      : // eslint-disable-next-line no-nested-ternary
-      didReachQuorum
+      : didReachQuorum
       ? [
-          // eslint-disable-next-line no-nested-ternary
           didDetermineWinner
             ? canTerminate
               ? t('Waiting for rewards distribution or termination')
@@ -86,8 +84,7 @@ export function VotingPhase({canFinish, canProlong, canTerminate, service}) {
             : t('Waiting for refunds'),
           null,
         ]
-      : // eslint-disable-next-line no-nested-ternary
-      canProlong
+      : canProlong
       ? [
           canTerminate
             ? t('Waiting for prolongation or termination')
@@ -97,11 +94,9 @@ export function VotingPhase({canFinish, canProlong, canTerminate, service}) {
       : canTerminate
       ? [t('Waiting for termination'), null]
       : []
-    : // eslint-disable-next-line no-nested-ternary
-    eitherIdleState(VotingStatus.CanBeProlonged)
+    : eitherIdleState(VotingStatus.CanBeProlonged)
     ? [canFinish ? t('End counting') : t('Waiting for prolongation'), null]
-    : // eslint-disable-next-line no-nested-ternary
-    eitherIdleState(VotingStatus.Archived, VotingStatus.Terminating)
+    : eitherIdleState(VotingStatus.Archived, VotingStatus.Terminating)
     ? [t('Waiting for termination'), estimatedTerminationTime]
     : eitherIdleState(VotingStatus.Terminated)
     ? [t('Terminated'), terminationTime]

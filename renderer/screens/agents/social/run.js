@@ -309,8 +309,7 @@ export async function runSocialAgent(agent, social, deps) {
     await tellPassed()
     await tellPostsPassed()
   }
-  // eslint-disable-next-line no-restricted-syntax
-  // eslint-disable-next-line no-await-in-loop
+
   for (const {action, reason} of plan.dropped.slice(0, DROPPED_LINES))
     await log(SOCIAL_ACTIONS.includes(action) ? action : held[0], {
       skipped: true,
@@ -328,7 +327,7 @@ export async function runSocialAgent(agent, social, deps) {
   const noted = (await call('actsDone', {agentId: agent.id})) || []
   const rules = actionRules(agent.actions, social, scanned, waiting, noted)
   const names = social.names || {}
-  // eslint-disable-next-line no-restricted-syntax
+
   for (const planned of plan.actions) {
     const {action} = planned
     // Whom it acts on (B-266): a target outside the action's criteria is refused, whatever the model asked.
@@ -354,7 +353,7 @@ export async function runSocialAgent(agent, social, deps) {
         ))
     ) {
       count.skipped += 1
-      // eslint-disable-next-line no-await-in-loop
+
       await log(action, {
         skipped: true,
         detail: t('not done: outside its criteria', {nsSeparator: '!!'}),
@@ -365,7 +364,7 @@ export async function runSocialAgent(agent, social, deps) {
     const refused = whom.length ? rules.allows(action, whom) : null
     if (refused) {
       count.skipped += 1
-      // eslint-disable-next-line no-await-in-loop
+
       await log(action, {
         skipped: true,
         detail:
@@ -382,11 +381,10 @@ export async function runSocialAgent(agent, social, deps) {
     const item = {action, body: planned.text, target: targetOf(planned), amount}
     let pending
     try {
-      // eslint-disable-next-line no-await-in-loop
       pending = await deps.prepare(item)
     } catch (error) {
       count.failed += 1
-      // eslint-disable-next-line no-await-in-loop
+
       await log(action, {ok: false, detail: String(error?.message || error)})
       // eslint-disable-next-line no-continue
       continue
@@ -397,7 +395,7 @@ export async function runSocialAgent(agent, social, deps) {
       {names: social.names, amount, fee: cost.toFixed(2)},
       t
     )
-    // eslint-disable-next-line no-await-in-loop
+
     const decision = await call('propose', {
       agentId: agent.id,
       action,
@@ -420,7 +418,7 @@ export async function runSocialAgent(agent, social, deps) {
     // A tip's amount changed by the person since it was prepared: not sent, its count given back.
     if (action === 'tip' && decision.amount !== amount) {
       count.failed += 1
-      // eslint-disable-next-line no-await-in-loop
+
       await log(action, {
         ok: false,
         release: true,
@@ -432,23 +430,22 @@ export async function runSocialAgent(agent, social, deps) {
       continue
     }
     try {
-      // eslint-disable-next-line no-await-in-loop
       const done = await deps.send(pending)
       count.alone += 1
       // Noted for once per author, until the chain shows it; a note that fails stops nothing.
-      // eslint-disable-next-line no-await-in-loop
+
       await call('noteActs', {
         agentId: agent.id,
         action,
         whom,
         height: scanned,
       }).catch(() => {})
-      // eslint-disable-next-line no-await-in-loop
+
       await log(action, {ok: true, cost, detail: `${detail} · ${done}`})
     } catch (error) {
       count.failed += 1
       // Never sent (refused before): its count and cost are given back; sent, they stay counted.
-      // eslint-disable-next-line no-await-in-loop
+
       await log(action, {
         ok: false,
         release: !error?.sent,

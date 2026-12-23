@@ -234,7 +234,7 @@ export function FinishDrawer({
   isLoading,
   from,
   available,
-  // eslint-disable-next-line no-shadow
+
   hasWinner,
   isVotingFailed,
   onFinish,

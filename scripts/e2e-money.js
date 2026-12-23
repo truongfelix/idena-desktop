@@ -115,11 +115,10 @@ const steps = {
       ],
     ]
     for (const [transfer, reason] of wrong) {
-      // eslint-disable-next-line no-await-in-loop
       const {review} = await fillTransfer(context, transfer)
-      // eslint-disable-next-line no-await-in-loop
+
       await review.click()
-      // eslint-disable-next-line no-await-in-loop
+
       await refused(page, reason)
     }
 
@@ -139,13 +138,12 @@ const steps = {
       ['@nobody_here', 'Nobody holds @nobody_here'],
       ['@stranger', 'neither validated nor vouched for'],
     ]) {
-      // eslint-disable-next-line no-await-in-loop
       const {drawer, review} = await fillTransfer(context, {to, amount: '1'})
-      // eslint-disable-next-line no-await-in-loop
+
       await drawer.getByText(reason).waitFor()
-      // eslint-disable-next-line no-await-in-loop
+
       await review.click()
-      // eslint-disable-next-line no-await-in-loop
+
       await refused(page, "Incorrect 'To' address")
     }
     assert.deepEqual(node.state.transfers, [])

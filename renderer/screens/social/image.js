@@ -73,7 +73,6 @@ export async function encodeImage(file) {
     const sides = imageSides(Math.max(bitmap.width, bitmap.height))
     const out = []
     for (const side of sides) {
-      // eslint-disable-next-line no-await-in-loop
       out.push({side, bytes: await toWebp(bitmap, side)})
     }
     return out
@@ -280,7 +279,6 @@ export async function encodePicture(file) {
   }
   try {
     for (const quality of PICTURE_QUALITIES) {
-      // eslint-disable-next-line no-await-in-loop
       const bytes = await pictureWebp(bitmap, quality)
       if (bytes.length <= MAX_PICTURE_BYTES) return bytes
     }

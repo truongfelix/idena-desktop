@@ -164,7 +164,6 @@ export function AdListItem({
                   icon={<DeleteIcon boxSize={5} />}
                   color="red.text"
                   onClick={() => {
-                    // eslint-disable-next-line no-unused-expressions
                     onRemove?.(ad)
                   }}
                 >

@@ -34,7 +34,6 @@ const {HASH_IN_MEMPOOL} = jest.requireActual('../../../shared/utils/utils')
 // Lets the promises behind the machine's services settle between timer steps.
 async function settle() {
   for (let i = 0; i < 20; i += 1) {
-    // eslint-disable-next-line no-await-in-loop
     await Promise.resolve()
   }
 }
@@ -43,7 +42,7 @@ async function settle() {
 async function advance(ms) {
   for (let elapsed = 0; elapsed < ms; elapsed += 1000) {
     jest.advanceTimersByTime(1000)
-    // eslint-disable-next-line no-await-in-loop
+
     await settle()
   }
 }

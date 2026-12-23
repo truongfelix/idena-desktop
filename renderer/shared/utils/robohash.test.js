@@ -23,7 +23,6 @@ const reference = {
 describe('robot avatars', () => {
   it('chooses as RoboHash', async () => {
     for (const [address, [color, parts]] of Object.entries(reference)) {
-      // eslint-disable-next-line no-await-in-loop
       expect(await robot(address)).toEqual({color, parts})
     }
   })

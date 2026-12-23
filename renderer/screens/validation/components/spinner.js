@@ -1,4 +1,3 @@
-/* eslint-disable react/prop-types */
 import {Spinner as SpinnerPrimitive} from '@chakra-ui/react'
 
 export function Spinner(props) {

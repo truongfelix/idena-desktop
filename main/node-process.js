@@ -69,7 +69,6 @@ function createNodeProcess({
       return 'node is not running'
     }
     stopping = (async () => {
-      // eslint-disable-next-line no-param-reassign
       child.stopRequested = true
       try {
         await signal(child, isWindows ? undefined : quitSignal || 'SIGINT')

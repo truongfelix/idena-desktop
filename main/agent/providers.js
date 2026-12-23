@@ -328,7 +328,7 @@ async function ask(
       ...(Array.isArray(response.data.content) ? response.data.content : []),
     ]
     const messages = [...body.messages, {role: 'assistant', content: turn}]
-    // eslint-disable-next-line no-await-in-loop
+
     response = await send({...body, messages})
     onUsage(usageOf(response.data))
     onSearches(searchesOf(response.data))

@@ -161,7 +161,6 @@ function createRouterNet({
   /** The first of the routers found before (`known`) that answers here, or null. */
   async function knownHere(known) {
     for (const gateway of known) {
-      // eslint-disable-next-line no-await-in-loop
       const here = gateway && (await gatewayAt(gateway.location, gateway.udn))
       if (here) return here
     }
@@ -256,7 +255,6 @@ function createRouterNet({
     const sockets = []
     for (const address of addresses()) {
       try {
-        // eslint-disable-next-line no-await-in-loop
         const socket = await bound(createSocket({type: 'udp4'}), 0, address)
         socket.setMulticastInterface(address)
         sockets.push(socket)

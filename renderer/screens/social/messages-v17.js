@@ -66,13 +66,13 @@ export async function readV17Messages(store, calls, me, openKeys) {
   }
   for (let i = 0; i < toOpen.length; i += OPEN_BATCH) {
     const chunk = toOpen.slice(i, i + OPEN_BATCH)
-    // eslint-disable-next-line no-await-in-loop
+
     const answers = await openKeys(chunk.map(({call}) => call))
     for (let j = 0; j < chunk.length; j += 1) {
       const answer = answers?.[j]
       if (answer) {
         const {call, content} = chunk[j]
-        // eslint-disable-next-line no-await-in-loop
+
         const decoded = await openPrivateMessage(content, call.from, me, answer)
         if (decoded) found.push(storedMessage(call, decoded))
       }

@@ -174,7 +174,6 @@ export async function iterateEntries(
   const seen = new Set()
   let token = null
   do {
-    // eslint-disable-next-line no-await-in-loop
     const page = await call('contract_iterateMap', [
       contract,
       prefix,

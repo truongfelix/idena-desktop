@@ -1,4 +1,3 @@
-/* eslint-disable react/prop-types */
 import React from 'react'
 import {useTranslation} from 'react-i18next'
 import {HStack, Stack, Text} from '@chakra-ui/react'

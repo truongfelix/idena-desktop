@@ -163,7 +163,6 @@ const StatusText = React.forwardRef((props, ref) => (
   <Text ref={ref} fontWeight={500} noOfLines={1} {...props} />
 ))
 
-// eslint-disable-next-line react/prop-types
 function ConnectionBandwidth({peers, status}) {
   const {t} = useTranslation()
 

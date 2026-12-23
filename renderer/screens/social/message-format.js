@@ -245,19 +245,18 @@ export async function encodePrivateMessage(kind, participants, body) {
       participantKey,
       true
     )
-    // eslint-disable-next-line no-await-in-loop
+
     const wrapKey = await wrappingKey(
       secret,
       throwawayKey,
       participantKey,
       index
     )
-    // eslint-disable-next-line no-await-in-loop
+
     const wrapped = await aesGcm('encrypt', wrapKey, WRAP_NONCE, messageKey)
     entries.push(
       kind === 'private'
-        ? // eslint-disable-next-line no-await-in-loop
-          concat(await viewTag(secret, throwawayKey, participantKey), wrapped)
+        ? concat(await viewTag(secret, throwawayKey, participantKey), wrapped)
         : wrapped
     )
   }

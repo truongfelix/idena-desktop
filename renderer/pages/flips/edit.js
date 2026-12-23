@@ -232,7 +232,7 @@ export default function EditFlipPage() {
               if (images.some((x) => x))
                 toast({
                   status: 'success',
-                  // eslint-disable-next-line react/display-name
+
                   render: () => (
                     <Toast title={t('Flip has been saved to drafts')} />
                   ),

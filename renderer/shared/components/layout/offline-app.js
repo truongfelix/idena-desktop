@@ -1,4 +1,3 @@
-/* eslint-disable react/prop-types */
 import {Trans, useTranslation} from 'react-i18next'
 import {Flex, Text, Stack, Image, Heading} from '@chakra-ui/react'
 import {useAutoUpdateState} from '../../providers/update-context'

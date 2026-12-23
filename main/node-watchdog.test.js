@@ -43,7 +43,7 @@ function setup({
     const end = clock + ms
     while (clock < end) {
       clock += READ_INTERVAL_MS
-      // eslint-disable-next-line no-await-in-loop
+
       await watchdog.read()
     }
   }

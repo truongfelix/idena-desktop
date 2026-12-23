@@ -138,7 +138,6 @@ describe('renderer storage values', () => {
 
   it('keeps primitive keys as they are', async () => {
     for (const key of ['official-draft-1', 7, '', 0]) {
-      // eslint-disable-next-line no-await-in-loop
       expect(await roundTrip(key)).toBe(key)
     }
   })
@@ -439,7 +438,7 @@ describe('renderer storage migration', () => {
         const createWindow = hiddenWindows({
           steps: {[step]: fail(`${step} failed`)},
         })
-        // eslint-disable-next-line no-await-in-loop
+
         const result = await run({createWindow})
         expect(result).toEqual({
           status: 'failed',

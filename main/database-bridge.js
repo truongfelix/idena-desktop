@@ -147,7 +147,7 @@ function createDatabaseBridge({
   const run = (descriptor, operation) =>
     runOperation(async () => {
       const {name} = validatedDescriptor(descriptor)
-      // eslint-disable-next-line no-await-in-loop
+
       while (closing.has(name)) await closing.get(name)
       const result = Promise.resolve(operation())
       if (!running.has(name)) running.set(name, new Set())

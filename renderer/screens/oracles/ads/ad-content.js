@@ -12,7 +12,6 @@ export const adImageThumbSrc = (ad) =>
 export const AD_MEDIA_SIZE = 320
 
 export async function compressAdImage(
-  // eslint-disable-next-line no-shadow
   bytes,
   {width = 80, height = 80, type} = {width: 80, height: 80, type: 'image/jpeg'}
 ) {

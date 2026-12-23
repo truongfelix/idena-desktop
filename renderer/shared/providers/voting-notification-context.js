@@ -74,7 +74,6 @@ export function createVotingNotificationMachine({fetchUnreadCount}) {
     {
       services: {fetchUnreadCount},
       actions: {
-        // eslint-disable-next-line no-shadow
         setStartParams: assign((context, {epoch, address}) => ({
           ...context,
           epoch,
@@ -88,7 +87,6 @@ export function createVotingNotificationMachine({fetchUnreadCount}) {
   )
 }
 
-// eslint-disable-next-line no-shadow
 async function readUnreadVotings({address}) {
   const lastVotings = (await fetchLastOpenVotings({oracle: address})) ?? []
 

@@ -91,7 +91,6 @@ export default function ViewFlipPage() {
       onDeleted: () => router.replace('/flips/list'),
       onDeleteFailed: ({error}) =>
         toast({
-          // eslint-disable-next-line react/display-name
           render: () => <Toast title={error} status="error" />,
         }),
     },

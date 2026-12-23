@@ -294,7 +294,7 @@ export function ImportPrivateKeyDialog(props) {
 
   // Closing the dialog or leaving the page ends the import under way: its answer is dropped.
   const [attempts] = React.useState(createImportAttempts)
-  // eslint-disable-next-line react/destructuring-assignment
+
   const {isOpen} = props
   React.useEffect(() => {
     if (!isOpen) {
@@ -320,7 +320,6 @@ export function ImportPrivateKeyDialog(props) {
     if (result.ok) {
       importNodeKey(shouldResetNode)
       toast({
-        // eslint-disable-next-line react/display-name
         render: () => (
           <Toast
             title={t('Success')}
@@ -335,7 +334,7 @@ export function ImportPrivateKeyDialog(props) {
     } else if (result.reason !== 'cancelled') {
       toast({
         status: 'error',
-        // eslint-disable-next-line react/display-name
+
         render: () => (
           <Toast
             title={t('Error while importing key')}

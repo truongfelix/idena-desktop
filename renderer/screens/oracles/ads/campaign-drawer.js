@@ -58,7 +58,6 @@ export function CreateCampaignDrawer({ad, onSuccess, ...props}) {
     onMined: React.useCallback(() => {
       forceUpdateIdentity()
 
-      // eslint-disable-next-line no-unused-expressions
       onSuccess?.()
       setIsPendingOff()
     }, [forceUpdateIdentity, onSuccess, setIsPendingOff]),

@@ -1,4 +1,3 @@
-/* eslint-disable no-use-before-define */
 import React from 'react'
 import {useQuery} from 'react-query'
 import {useIdentityState} from '../providers/identity-context'
@@ -13,10 +12,9 @@ export function useTrackTx(hash, {onMined, ...options} = {}) {
 
   return useLiveRpc('bcn_transaction', [hash], {
     enabled,
-    // eslint-disable-next-line no-shadow
+
     onSuccess: (data) => {
       if (data.blockHash !== HASH_IN_MEMPOOL) {
-        // eslint-disable-next-line no-unused-expressions
         onMined?.(data)
         setEnabled(false)
       }

@@ -101,7 +101,6 @@ export const flipsMachine = Machine(
                     persistedFlips.map((flip) => ({
                       ...flip,
                       ref: spawn(
-                        // eslint-disable-next-line no-use-before-define
                         flipMachine.withContext(flip),
                         `flip-${flip.id}`
                       ),
@@ -111,7 +110,6 @@ export const flipsMachine = Machine(
                       ...flip,
                       isMissing: true,
                       ref: spawn(
-                        // eslint-disable-next-line no-use-before-define
                         flipMachine.withContext({...flip, isMissing: true}),
                         `flip-${flip.id}`
                       ),
