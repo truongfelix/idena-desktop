@@ -25,17 +25,28 @@ export function playAlone(element) {
   playing = element
 }
 
+/** Gives the keyboard's place to `element` when the button it was on is gone: the ▶ the player takes the place of. */
+export function takeLostFocus(element) {
+  if (document.activeElement === document.body)
+    element?.focus({preventScroll: true})
+}
+
 const SPEEDS = [1, 1.5, 2]
 
-/** A sound: play or pause, where it is (moved with the pointer or the arrows), its length and its speed. */
-export function AudioPlayer({src}) {
+/**
+ * A sound: play or pause, where it is (moved with the pointer or the arrows), its length and its speed. `autoPlay`: it
+ * was asked for by a click, it starts once its length is known.
+ */
+export function AudioPlayer({src, autoPlay = false}) {
   const {t} = useTranslation()
   const ref = React.useRef()
+  const buttonRef = React.useRef()
   const [isPlaying, setIsPlaying] = React.useState(false)
   const [refused, setRefused] = React.useState(false)
   const [at, setAt] = React.useState(0)
   const [length, setLength] = React.useState(0)
   const [speed, setSpeed] = React.useState(1)
+  const [isMeasured, setIsMeasured] = React.useState(false)
 
   // A recording has no length written in it (Infinity): asked for its far end, the browser finds it.
   const measuring = React.useRef(false)
@@ -43,6 +54,7 @@ export function AudioPlayer({src}) {
     const {duration} = ref.current
     if (Number.isFinite(duration)) {
       setLength(duration)
+      setIsMeasured(true)
       if (measuring.current) {
         measuring.current = false
         ref.current.currentTime = 0
@@ -52,6 +64,14 @@ export function AudioPlayer({src}) {
       ref.current.currentTime = Number.MAX_SAFE_INTEGER
     }
   }
+  React.useEffect(() => {
+    if (!autoPlay || !isMeasured) return
+    takeLostFocus(buttonRef.current)
+    ref.current.play()?.catch((error) => {
+      // Paused at once by another player: it can still be played.
+      if (error?.name !== 'AbortError') setRefused(true)
+    })
+  }, [autoPlay, isMeasured])
   React.useEffect(() => {
     if (ref.current) ref.current.playbackRate = speed
   }, [speed, isPlaying])
@@ -101,6 +121,7 @@ export function AudioPlayer({src}) {
         onError={() => setRefused(true)}
       />
       <IconButton
+        ref={buttonRef}
         isRound
         size="sm"
         colorScheme="blue"

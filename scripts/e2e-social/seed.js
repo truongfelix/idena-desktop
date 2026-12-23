@@ -69,10 +69,15 @@ function socialSeed({me, alice, bob, stranger}, node) {
     return posts.length
   }
   const mine = post(me, 'My first post', 9000)
-  post(alice, 'Three pictures', 300, [wide, tall, wide])
+  post(alice, 'Three pictures, as on idena.io/guide', 300, [wide, tall, wide])
   const video = post(bob, 'A short video', 400, [clip])
-  const named = post(bob, 'Thanks @me_tester for the help', 500)
-  post(alice, 'Good answer, @me_tester', 600, [], mine)
+  const named = post(
+    bob,
+    `Thanks @me_tester for the help, and @${alice.address}`,
+    500
+  )
+  const answer = post(alice, 'Good answer, @me_tester', 600, [], mine)
+  const linking = post(bob, `See https://idena.social/post/${answer}`, 700)
 
   const message = (from, to, words, ago, id, more = null) => ({
     ...at(ago),
@@ -104,7 +109,7 @@ function socialSeed({me, alice, bob, stranger}, node) {
   ]
 
   return {
-    ids: {mine, video, named},
+    ids: {mine, video, named, answer, linking},
     files: {clip: clip.media, cover: clip.cover},
     db: {
       cacheV17: {

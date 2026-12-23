@@ -22,9 +22,9 @@ import {useSocial} from '../provider'
 import {displayName, person} from '../people'
 import {topicChannel, topicOf} from '../topics'
 import {useTrust} from '../profile-hooks'
-import {ProfileCall, profilesEnabled} from '../profiles'
+import {ProfileCall} from '../profiles'
 import {activeBan} from '../moderation'
-import {GearIcon, MoreIcon} from './icons'
+import {BookmarkIcon, GearIcon, MoreIcon} from './icons'
 import {ReportDialog} from './moderation-dialogs'
 import {ModeratorDialog, useModerator} from './moderator-actions'
 
@@ -221,35 +221,33 @@ export function ProfileMenu({address, onRename}) {
   )
 }
 
-/**
- * ⚙ on one's own profile: Edit your public profile (`onEdit`) and Social settings (`openSettings`), as the phone app's
- * (B-79); no private name for one's own address (B-72: its claimed name shows).
- */
-export function OwnProfileMenu({onEdit, openSettings}) {
+/** The bookmark on one's own profile: the posts saved (`onClick`), which nobody else sees. */
+export function SavedPostsButton({onClick}) {
   const {t} = useTranslation()
   return (
-    <Box onClick={stop}>
-      <Menu autoSelect={false} placement="bottom-end">
-        <MenuButton
-          as={IconButton}
-          variant="ghost"
-          size="md"
-          aria-label={t('Profile and settings')}
-          title={t('Profile and settings')}
-          icon={<GearIcon boxSize={6} color="gray.900" />}
-        />
-        <MenuList zIndex="popover">
-          {profilesEnabled && (
-            <MenuItem isDisabled={!onEdit} onClick={onEdit}>
-              {t('Edit your public profile')}
-            </MenuItem>
-          )}
-          {openSettings && (
-            <MenuItem onClick={openSettings}>{t('Social settings')}</MenuItem>
-          )}
-        </MenuList>
-      </Menu>
-    </Box>
+    <IconButton
+      variant="ghost"
+      size="md"
+      aria-label={t('Saved posts')}
+      title={t('Saved posts')}
+      icon={<BookmarkIcon boxSize={6} color="gray.900" />}
+      onClick={onClick}
+    />
+  )
+}
+
+/** ⚙ on one's own profile: Social settings (`onClick`); Edit profile is the button beside it. */
+export function SettingsButton({onClick}) {
+  const {t} = useTranslation()
+  return (
+    <IconButton
+      variant="ghost"
+      size="md"
+      aria-label={t('Social settings')}
+      title={t('Social settings')}
+      icon={<GearIcon boxSize={6} color="gray.900" />}
+      onClick={onClick}
+    />
   )
 }
 

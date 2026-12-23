@@ -15,21 +15,32 @@ import {StatusDot, useScanLabel} from './identity'
 import {MUTED} from './theme'
 import {HISTORY_START} from '../versions'
 import {historyDone, scannedShare} from '../scan'
-import {ListsBackup} from './lists-backup'
 
 /** The dialog to name (or rename) an address, as the phone app's. */
 export function NameDialog({address, onClose}) {
-  const {t} = useTranslation()
   const {people, setPerson} = useSocial()
   const current = people[address] || person(address)
-  const [name, setName] = React.useState(current.name)
+  return (
+    <NameForm
+      address={address}
+      current={current.name}
+      onSave={(name) => setPerson({...current, name})}
+      onClose={onClose}
+    />
+  )
+}
+
+/** The name `current` of an address, to change; `onSave(name)` gets the new one, empty to remove it. */
+export function NameForm({address, current, onSave, onClose}) {
+  const {t} = useTranslation()
+  const [name, setName] = React.useState(current)
   const cleaned = cleanName(name)
-  const removes = cleaned === '' && current.name !== ''
+  const removes = cleaned === '' && current !== ''
   return (
     <Dialog
       title={
-        current.name
-          ? t('Rename {{name}}', {name: current.name})
+        current
+          ? t('Rename {{name}}', {name: current})
           : t('Name {{address}}', {address: shortAddress(address)})
       }
       isOpen
@@ -55,9 +66,9 @@ export function NameDialog({address, onClose}) {
       <DialogFooter>
         <SecondaryButton onClick={onClose}>{t('Cancel')}</SecondaryButton>
         <PrimaryButton
-          isDisabled={cleaned === current.name}
+          isDisabled={cleaned === current}
           onClick={() => {
-            setPerson({...current, name: cleaned})
+            onSave(cleaned)
             onClose()
           }}
         >
@@ -138,8 +149,6 @@ export function SocialInfoDialog({state, onClose}) {
               'On, the app reads the new blocks, then the older posts once, then each new block (also with this page closed, once the history is read). Off, nothing is read and the posts already read stay.'
             )}
           </SmallText>
-          <Divider />
-          <ListsBackup />
           <Divider />
           {[
             ['good', t('Up to date')],

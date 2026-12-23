@@ -245,8 +245,10 @@ describe('the search', () => {
 })
 
 describe('the identity colors', () => {
-  it('follow the phone app', () => {
-    expect(identityColor('Human')).toBe('#B8860B')
+  it('follow the phone app, but no color too pale to read', () => {
+    expect(identityColor('Human')).toBe('#8F6608')
+    expect(identityColor('Candidate')).toBe('#00737D')
+    expect(identityColor('Suspended')).toBe('#BF4300')
     expect(identityColor('Verified')).toBe('#1565C0')
     expect(identityColor('Newbie')).toBe('#2E7D32')
     expect(identityColor('Undefined')).toBeNull()

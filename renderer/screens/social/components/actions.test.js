@@ -9,6 +9,7 @@ jest.mock('../provider', () => ({
   useSocial: () => ({
     me: '0xme',
     names: {},
+    savedPosts: ['0xsaved'],
     targets: new Map(
       ['p1', 'sent', 'taken back'].map((id) => [id, {level: 'post'}])
     ),
@@ -65,6 +66,20 @@ describe('the counters of a post', () => {
     const untipped = render({node: node({author: ME})})
     expect(buttonsLabelled(untipped, 'Tip')).toBe(0)
     expect(buttonsLabelled(untipped, 'Who liked and tipped')).toBe(0)
+  })
+})
+
+describe('the link and the bookmark', () => {
+  it('are under a post the website has, the bookmark saying whether it is saved', () => {
+    const post = {...node({author: OTHER}), id: 5}
+    const html = render({node: {...post, call: {...post.call, hash: '0xAB'}}})
+    expect(buttonsLabelled(html, 'Copy the link')).toBe(1)
+    expect(buttonsLabelled(html, 'Save the post')).toBe(1)
+    const saved = render({
+      node: {...post, call: {...post.call, hash: '0xSAVED'}},
+    })
+    expect(buttonsLabelled(saved, 'Remove from saved')).toBe(1)
+    expect(buttonsLabelled(saved, 'Save the post')).toBe(0)
   })
 })
 

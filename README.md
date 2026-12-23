@@ -40,7 +40,7 @@ What changed in each version: [CHANGELOG.md](CHANGELOG.md).
   [truongfelix/idena-go](https://github.com/truongfelix/idena-go). It tells you when the node stops, and mines.
 - **Validate.** The validation ceremony, saved across a restart, and a practice validation with sample flips.
 - **Make flips** with the built-in picture editor and an optional picture search.
-- **Wallet and identity**: send, receive, stake, invitations and contacts.
+- **Wallet and identity**: send, receive, stake, invitations.
 - **Idena Social**: [idena.social](https://idena.social) read from your own node, with the feed, profiles and names,
   likes, replies, tips, posts and private messages.
 - **Oracle votings and ads**: vote, create votings, and send ads to review.

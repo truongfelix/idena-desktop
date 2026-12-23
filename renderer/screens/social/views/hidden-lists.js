@@ -103,15 +103,21 @@ export function MutedList({openProfile}) {
   )
 }
 
-/** "Pictures in posts": Show, Click to show, or Hide posts with pictures (PicturesMode); one's own posts never change. */
-export function PicturesSetting() {
+/** The choices of "Pictures in posts" as they read, by PicturesMode. */
+export function usePicturesTitles() {
   const {t} = useTranslation()
-  const {picturesInPosts, setPicturesInPosts} = useSocial()
-  const titles = {
+  return {
     [PicturesMode.Show]: t('Show'),
     [PicturesMode.TapToShow]: t('Click to show'),
     [PicturesMode.Hide]: t('Hide posts with pictures'),
   }
+}
+
+/** "Pictures in posts": Show, Click to show, or Hide posts with pictures (PicturesMode); one's own posts never change. */
+export function PicturesSetting() {
+  const {t} = useTranslation()
+  const {picturesInPosts, setPicturesInPosts} = useSocial()
+  const titles = usePicturesTitles()
   const lines = {
     [PicturesMode.Show]: t('Pictures show in the posts.'),
     [PicturesMode.TapToShow]: t(

@@ -29,7 +29,11 @@ import {
   ProfilePicture,
   TrustButton,
 } from '../components/profile-public'
-import {OwnProfileMenu, ProfileMenu} from '../components/hide-menu'
+import {
+  ProfileMenu,
+  SavedPostsButton,
+  SettingsButton,
+} from '../components/hide-menu'
 import {useKeptState} from '../kept-state'
 
 // The top of a profile: the picture; beside it the name with what one does here (Follow first, Message, Trust, the
@@ -493,10 +497,8 @@ export function ProfileHeader({
                       {t('Edit profile')}
                     </Chip>
                   )}
-                  <OwnProfileMenu
-                    onEdit={onEdit}
-                    openSettings={() => openSettings()}
-                  />
+                  <SavedPostsButton onClick={() => openSettings('saved')} />
+                  <SettingsButton onClick={() => openSettings()} />
                 </>
               )}
               {isBlocked && (

@@ -304,7 +304,8 @@ function TopicField({value, onChange}) {
 /**
  * The editor of a post, a reply or a comment, as the phone app's: the text, up to MAX_POST_MEDIA media (an image in
  * WebP, size to choose, a video, a sound; B-311), the text on IPFS if wanted, where the files are kept (the network,
- * with a fee, or this node alone), and Post, which shows the fees before anything is sent. Cancel keeps the draft.
+ * with a fee, or this node alone), and Post, which shows the fees before anything is sent. Cancel keeps the draft, also
+ * after the app is closed (draft-storage.js).
  */
 /** The editor of the open draft; `underThread`: pinned under the thread it answers, so it starts smaller. */
 export function Editor({now, status, underThread = false}) {
@@ -328,6 +329,10 @@ export function Editor({now, status, underThread = false}) {
     draftTopic,
     setDraftTopic,
   } = sending
+  // Opened on a draft left unfinished, before the app was closed or since: said, with a way to start afresh.
+  const [isKept, setIsKept] = React.useState(
+    draftText.trim() !== '' || draftMedia.length > 0
+  )
   const [preparing, setPreparing] = React.useState(false)
   const [imageNote, setImageNote] = React.useState(null)
   const fileRef = React.useRef()
@@ -458,6 +463,22 @@ export function Editor({now, status, underThread = false}) {
           <PostText message={answered.message} lines={3} />
           <MediaHint call={answered} />
         </Box>
+      )}
+      {isKept && (
+        <HStack spacing={3}>
+          <SmallText>{t('This is your unfinished draft.')}</SmallText>
+          <Chip
+            isDisabled={preparing || voice.recording}
+            onClick={() => {
+              setIsKept(false)
+              setImageNote(null)
+              sending.discardDraft()
+              textRef.current?.focus()
+            }}
+          >
+            {t('Discard it')}
+          </Chip>
+        </HStack>
       )}
       {isPost && <TopicField value={draftTopic} onChange={setDraftTopic} />}
       <MentionTextarea

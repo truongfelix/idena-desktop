@@ -26,13 +26,13 @@ import {
 import {MediaKind, playableKind} from '../media-type'
 import {videoFrame} from '../image'
 import {scrollingParent} from '../scrolling'
-import {AudioPlayer, playAlone} from './audio-player'
+import {AudioPlayer, playAlone, takeLostFocus} from './audio-player'
 import {PictureIcon, PlayIcon, SoundIcon, VideoIcon} from './icons'
 import {Lightbox} from './lightbox'
 import {MUTED} from './theme'
 
 // The pictures, videos and sounds of posts and messages. A picture opens over the window (lightbox.js); a video or a
-// sound plays where the post or the message is open, never by itself.
+// sound plays where it is, in the lists too, and is fetched there only once clicked; never by itself.
 
 const stop = (e) => e.stopPropagation()
 
@@ -327,13 +327,36 @@ const playMark = {
   justifyContent: 'center',
 }
 
+/** Pauses the video of `ref` once it is scrolled out of view, but in its own little window; not unless `enabled`. */
+function usePausedOutOfView(ref, enabled) {
+  React.useEffect(() => {
+    const video = ref.current
+    if (!enabled || !video || typeof IntersectionObserver === 'undefined')
+      return undefined
+    const observer = new IntersectionObserver((entries) => {
+      if (
+        !entries[entries.length - 1].isIntersecting &&
+        document.pictureInPictureElement !== video
+      )
+        video.pause()
+    })
+    observer.observe(video)
+    return () => observer.disconnect()
+  }, [enabled, ref])
+}
+
 /**
  * A video (B-229): its first frame (loaded at once: the file is already in memory) with a round ▶ in its middle until
- * it starts; the browser's controls stay for the bar, the volume and the full screen.
+ * it starts; the browser's controls stay for the bar, the volume and the full screen. `inList`: ▶ was clicked on its
+ * card, it starts at once, and pauses when it is scrolled away.
  */
-function VideoPlayer({item, src, maxH}) {
+function VideoPlayer({item, src, maxH, inList = false}) {
   const {t} = useTranslation()
   const ref = React.useRef()
+  usePausedOutOfView(ref, inList)
+  React.useEffect(() => {
+    if (inList) takeLostFocus(ref.current)
+  }, [inList])
   const [paused, setPaused] = React.useState(true)
   const [refused, setRefused] = React.useState(false)
   // A still of it for its card in the lists, when the post brings none: the first picture, then one a second later.
@@ -369,6 +392,7 @@ function VideoPlayer({item, src, maxH}) {
         src={src}
         controls
         preload="auto"
+        autoPlay={inList}
         playsInline
         display="block"
         maxH={`${maxH}px`}
@@ -404,10 +428,10 @@ function VideoPlayer({item, src, maxH}) {
 }
 
 /**
- * A video in a list: its cover when the post brings one (or when it was played here), else a plain card; the video
- * itself is not fetched. A click opens the post, where it plays. `isLoading`: in its thread, while it is fetched.
+ * A video not played yet: its cover when the post brings one (or when it was played here), else a plain card; the
+ * video itself is not fetched. A click calls `onPlay`. `isLoading`: while it is fetched.
  */
-function VideoCard({item, maxH, isLoading = false}) {
+function VideoCard({item, maxH, onPlay, isLoading = false}) {
   const {t} = useTranslation()
   const ref = React.useRef()
   const near = useNear(ref, false)
@@ -422,24 +446,33 @@ function VideoCard({item, maxH, isLoading = false}) {
   return (
     <Box
       ref={ref}
+      as={isLoading ? 'div' : 'button'}
+      type={isLoading ? undefined : 'button'}
       position="relative"
+      display="block"
       alignSelf="flex-start"
       w={still && size ? `${coverWidth(size, maxH)}px` : 'full'}
-      maxW={still && size ? 'full' : '360px'}
-      h={still && size ? undefined : '200px'}
-      sx={
-        still && size
-          ? {aspectRatio: `${size.width} / ${size.height}`}
-          : undefined
-      }
+      maxW={still && size ? 'full' : `${COVER_WIDTH}px`}
+      sx={{
+        aspectRatio:
+          still && size ? `${size.width} / ${size.height}` : '16 / 9',
+        '&:hover > [data-play]': {bg: 'blue.solid'},
+      }}
       overflow="hidden"
       rounded="xl"
       bg="panel"
-      title={
+      role={isLoading ? 'status' : undefined}
+      aria-label={
         isLoading
           ? t('Loading from IPFS through the node…')
-          : t('A video: open the post to play it.', {nsSeparator: '|'})
+          : t('Play the video')
       }
+      title={isLoading ? t('Loading from IPFS through the node…') : undefined}
+      _focusVisible={{boxShadow: 'outline'}}
+      onClick={(e) => {
+        e.stopPropagation()
+        if (!isLoading) onPlay()
+      }}
     >
       {still && (
         <Image
@@ -454,7 +487,7 @@ function VideoCard({item, maxH, isLoading = false}) {
           onError={() => setBroken(true)}
         />
       )}
-      <Box {...playMark}>
+      <Box {...playMark} data-play={isLoading ? undefined : ''}>
         {isLoading ? <Spinner /> : <PlayIcon boxSize={8} />}
       </Box>
       <HStack
@@ -476,12 +509,15 @@ function VideoCard({item, maxH, isLoading = false}) {
   )
 }
 
-/** A video or a sound to play, only when its file is what the post declares (B-222). */
-function Playable({item, maxH}) {
+/** A video or a sound to play, only when its file is what the post declares (B-222); `inList`: it starts at once. */
+function Playable({item, maxH, inList = false}) {
   const {t} = useTranslation()
   const kind = shownKind(item)
   const source = useMediaSource(item, true)
-  if (source.state === 'loading' && item.cover)
+  if (
+    source.state === 'loading' &&
+    (item.cover || (inList && kind === MediaKind.Video))
+  )
     return <VideoCard item={item} maxH={maxH} isLoading />
   if (source.state === 'loading')
     return (
@@ -501,25 +537,71 @@ function Playable({item, maxH}) {
       </MediaNotice>
     )
   return kind === MediaKind.Video ? (
-    <VideoPlayer item={item} src={source.url} maxH={maxH} />
+    <VideoPlayer item={item} src={source.url} maxH={maxH} inList={inList} />
   ) : (
-    <AudioPlayer src={source.url} />
+    <AudioPlayer src={source.url} autoPlay={inList} />
   )
 }
 
-/** One media that is not a picture. */
+/** A sound in a list, not fetched yet: ▶ and what it is. */
+function SoundCard({onPlay}) {
+  const {t} = useTranslation()
+  return (
+    <HStack
+      as="button"
+      type="button"
+      alignSelf="flex-start"
+      spacing={3}
+      minW="280px"
+      pl={1.5}
+      pr={4}
+      py={1.5}
+      bg="gray.50"
+      borderWidth={1}
+      borderColor="gray.300"
+      rounded="full"
+      color={MUTED}
+      fontSize="sm"
+      _hover={{borderColor: 'blue.500'}}
+      _focusVisible={{boxShadow: 'outline'}}
+      onClick={(e) => {
+        e.stopPropagation()
+        onPlay()
+      }}
+    >
+      <Flex
+        align="center"
+        justify="center"
+        boxSize={8}
+        rounded="full"
+        bg="blue.solid"
+        color="white"
+      >
+        <PlayIcon />
+      </Flex>
+      <Text flex={1} textAlign="start">
+        {t('Play the sound')}
+      </Text>
+      <SoundIcon />
+    </HStack>
+  )
+}
+
+/** One media that is not a picture. In a list, a video or a sound is fetched and played where it is once clicked. */
 function OtherMedia({item, maxH, inThread}) {
   const {t} = useTranslation()
+  const [isPlayed, setIsPlayed] = React.useState(false)
   const kind = shownKind(item)
   if (kind === 'svg')
     return <MediaNotice>{t('SVG image, not shown here.')}</MediaNotice>
   if (kind === null) return <MediaNotice>{t('Media')}</MediaNotice>
   if (inThread) return <Playable item={item} maxH={maxH} />
-  if (kind === MediaKind.Video) return <VideoCard item={item} maxH={maxH} />
-  return (
-    <MediaNotice kind={kind}>
-      {t('A sound: open the post to play it.', {nsSeparator: '|'})}
-    </MediaNotice>
+  if (isPlayed) return <Playable item={item} maxH={maxH} inList />
+  const play = () => setIsPlayed(true)
+  return kind === MediaKind.Video ? (
+    <VideoCard item={item} maxH={maxH} onPlay={play} />
+  ) : (
+    <SoundCard onPlay={play} />
   )
 }
 
@@ -560,7 +642,7 @@ export const mediaItems = (call) =>
 
 /**
  * All of a post's media (B-311), at most `maxH` pixels high. In a list, the first pictures (each fetched as it comes
- * near the screen), and nothing fetched for a video or a sound; in its thread (`inThread`) all of them, and how many
+ * near the screen), and a video or a sound only once clicked; in its thread (`inThread`) all of them, and how many
  * the post holds past those read.
  */
 export function PostMediaList({call, maxH, inThread = false}) {

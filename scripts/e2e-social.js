@@ -4,6 +4,7 @@
 
 const assert = require('assert')
 const fs = require('fs')
+const os = require('os')
 const path = require('path')
 const {runSteps, until} = require('./e2e-social/app')
 const {media} = require('./e2e-social/seed')
@@ -27,7 +28,6 @@ const SCREENS = [
   'home',
   'wallets',
   'flips/list',
-  'contacts',
   'agents',
   'oracles/list',
   'oracles/new',
@@ -36,7 +36,20 @@ const SCREENS = [
   'settings/general',
   'settings/node',
   'social',
+  'social?view=settings',
+  'social?view=contacts',
+  'social?view=settings&tab=saved',
 ]
+
+// On Linux the app opens an address with xdg-open: this one writes it down instead.
+const toolsFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'idena-e2e-tools-'))
+const openedFile = path.join(toolsFolder, 'opened')
+fs.writeFileSync(
+  path.join(toolsFolder, 'xdg-open'),
+  `#!/bin/sh\necho "$1" >> '${openedFile}'\n`,
+  {mode: 0o755}
+)
+process.env.PATH = `${toolsFolder}${path.delimiter}${process.env.PATH}`
 
 /** Each step: what must work, and how it is checked, in this order. */
 const steps = {
@@ -85,6 +98,209 @@ const steps = {
       await page.keyboard.press('Escape')
       await page.getByText('2 / 3').waitFor({state: 'detached'})
     },
+
+  'a video plays in the feed once clicked, and stops out of view': async ({
+    page,
+    node,
+    seed,
+    open,
+  }) => {
+    await open('')
+    const post = page.getByText('A short video')
+    await post.scrollIntoViewIfNeeded()
+    await page.getByLabel('Play the video').click()
+    const plays = () =>
+      page.evaluate(() => {
+        const video = document.querySelector('video')
+        return Boolean(video) && video.currentTime > 0
+      })
+    await until(plays, 'the video moves')
+    assert(node.state.fetched.some((cid) => seed.files.clip.endsWith(cid)))
+    assert(!page.url().includes('post='), 'the post itself is not opened')
+    await page.evaluate(() => {
+      const video = document.querySelector('video')
+      video.loop = true
+      video.play()
+      video.style.marginTop = '5000px'
+    })
+    await until(
+      () => page.evaluate(() => document.querySelector('video').paused),
+      'the video is paused'
+    )
+  },
+
+  'an address in a post opens the browser, not the post': async ({
+    page,
+    open,
+  }) => {
+    await open('')
+    const link = page.getByRole('link', {name: 'idena.io/guide'})
+    assert.equal(await link.getAttribute('href'), 'https://idena.io/guide')
+    // Elsewhere than on Linux the browser itself would open.
+    if (process.platform !== 'linux') return
+    await link.click()
+    await until(() => fs.existsSync(openedFile), 'the browser is asked')
+    await until(
+      () => fs.readFileSync(openedFile, 'utf8') === 'https://idena.io/guide\n',
+      'the address is the one written'
+    )
+    assert(!page.url().includes('post='))
+  },
+
+  "an account's address in a post opens its profile": async ({
+    page,
+    open,
+    people,
+  }) => {
+    await open('')
+    const {address} = people.alice
+    const link = page.locator(`button[title="${address.toLowerCase()}"]`)
+    // By the name it claimed.
+    await link.filter({hasText: '@alice'}).waitFor()
+    await link.click()
+    await page.waitForURL(new RegExp(`address=${address}`, 'i'))
+    await page.getByRole('heading', {name: '@alice'}).waitFor()
+  },
+
+  'the contacts are in Social, and an invitation is sent from there': async ({
+    page,
+    node,
+    open,
+    people,
+  }) => {
+    const {alice, stranger} = people
+    await page.evaluate(
+      (receiver) =>
+        window.invitesDb.addInvite({
+          receiver,
+          firstName: 'Ada',
+          lastName: 'Lovelace',
+          activated: true,
+        }),
+      alice.address
+    )
+    const identity = node.methods.dna_identity
+    node.methods.dna_identity = (params) => ({
+      ...identity(params),
+      invites: 1,
+    })
+    node.methods.dna_sendInvite = () => ({
+      hash: `0x${'9'.repeat(64)}`,
+      receiver: stranger.address,
+      key: 'the-code',
+    })
+    await open('?view=contacts')
+    // The feed shows first, for a moment, with the same name on the posts.
+    await page.getByRole('button', {name: 'Invite people'}).waitFor()
+    // One name, kept in Social: moved from the invitation, and renamed from the contact.
+    await page.getByRole('button', {name: 'Ada Lovelace'}).click()
+    await page.getByRole('button', {name: 'Rename', exact: true}).click()
+    await page.getByPlaceholder('Name', {exact: true}).fill('Countess')
+    await page.getByRole('button', {name: 'Save', exact: true}).click()
+    await page.getByText('@alice · Countess').first().waitFor()
+    assert.equal(await page.getByText('Ada Lovelace').count(), 0)
+    await page.getByRole('button', {name: 'Profile', exact: true}).click()
+    await page.getByRole('heading', {name: '@alice'}).waitFor()
+    await page.getByText('Countess').first().waitFor()
+    const back = page.getByRole('button', {name: 'Back', exact: true})
+    await back.click()
+    await page.getByText('Delete contact').waitFor()
+    await back.click()
+
+    await page.getByRole('button', {name: 'Invite people'}).click()
+    await page.getByLabel('Name', {exact: true}).fill('Grace')
+    await page.getByRole('button', {name: 'Create invitation'}).click()
+    await page.getByText('Delete contact').waitFor()
+    await page.getByText('Grace').waitFor()
+    // Back is the list, without the drawer.
+    await back.click()
+    await page.getByRole('button', {name: 'Grace'}).waitFor()
+    assert.equal(await page.getByText('Create invitation').count(), 0)
+    node.methods.dna_identity = identity
+  },
+
+  'the settings of Social open from the profile, and Back returns': async ({
+    page,
+    open,
+  }) => {
+    await open('?view=profile')
+    await page.getByRole('button', {name: 'Social settings'}).click()
+    await page.getByRole('button', {name: 'Hidden words 0'}).click()
+    await page.getByPlaceholder('A word or phrase').fill('spam')
+    await page.keyboard.press('Enter')
+    await page.getByLabel('Remove spam').waitFor()
+    await page.getByRole('button', {name: 'Back', exact: true}).click()
+    await page.getByRole('button', {name: 'Hidden words 1'}).click()
+    await page.getByLabel('Remove spam').click()
+    await page.getByRole('button', {name: 'Back', exact: true}).click()
+    await page.getByRole('button', {name: 'Export or import'}).click()
+    await page.getByRole('button', {name: 'Export', exact: true}).waitFor()
+    await page.getByRole('button', {name: 'Back', exact: true}).click()
+    await page.getByRole('button', {name: 'Back', exact: true}).click()
+    await page.getByText('(you)').waitFor()
+  },
+
+  'a post is saved, its link copied, and such a link opens it in the app':
+    async ({app, page, node, open, seed}) => {
+      await open(`?post=${seed.ids.named}`)
+      await page.getByRole('button', {name: 'Back', exact: true}).waitFor()
+      await page.getByText('Thanks @me_tester').waitFor()
+      await page.getByRole('button', {name: 'Copy the link'}).click()
+      await page.getByText('Copied', {exact: true}).waitFor()
+      assert.equal(
+        await app.evaluate(({clipboard}) => clipboard.readText()),
+        `https://idena.social/post/${seed.ids.named}`
+      )
+      await page.getByRole('button', {name: 'Save the post'}).click()
+      await page.getByRole('button', {name: 'Remove from saved'}).waitFor()
+      // Kept after a reload, and opened from the profile.
+      await open('?view=profile')
+      await page.getByRole('button', {name: 'Saved posts'}).click()
+      await page.getByText('Thanks @me_tester').click()
+      await page.waitForURL(new RegExp(`post=${seed.ids.named}`))
+      await page.getByRole('button', {name: 'Remove from saved'}).click()
+      await page.getByRole('button', {name: 'Back', exact: true}).click()
+      await page.getByText('Nothing is saved yet').waitFor()
+
+      // The link to an answer, in a post: its thread opens, not the browser.
+      const {answer, linking} = seed.ids
+      await open(`?post=${linking}`)
+      await page.getByRole('button', {name: 'Back', exact: true}).waitFor()
+      await page.getByText(`idena.social/post/${answer}`).click()
+      await page.waitForURL(new RegExp(`post=${seed.ids.mine}&focus=${answer}`))
+      await page.getByText('Good answer').waitFor()
+      assert.equal(node.state.unknown.size, 0)
+    },
+
+  'a draft is still there after the app starts again': async ({page, open}) => {
+    const newPost = page.getByRole('button', {name: 'Post', exact: true})
+    const box = page.locator('textarea')
+    await open('')
+    await newPost.click()
+    await box.fill('Not finished')
+    await page
+      .locator('input[type=file][accept="image/*,video/*"]')
+      .setInputFiles({
+        name: 'tall.png',
+        mimeType: 'image/png',
+        buffer: media('tall.png'),
+      })
+    await page.getByText('Remove the image').waitFor()
+    // Left at once: the last words are saved too.
+    await box.fill('Not finished yet')
+    await open('')
+    await newPost.click()
+    await page.getByText('This is your unfinished draft.').waitFor()
+    assert.equal(await box.inputValue(), 'Not finished yet')
+    await page.getByText('Remove the image').waitFor()
+    await page.getByRole('button', {name: 'Discard it'}).click()
+    assert.equal(await box.inputValue(), '')
+    assert.equal(await page.getByText('Remove the image').count(), 0)
+    await open('')
+    await newPost.click()
+    await box.waitFor()
+    assert.equal(await page.getByText('unfinished draft').count(), 0)
+  },
 
   'a video plays in its thread': async ({page, open, seed}) => {
     await open(`?post=${seed.ids.video}`)
@@ -379,4 +595,6 @@ const steps = {
     },
 }
 
-runSteps('Social', steps)
+runSteps('Social', steps).finally(() =>
+  fs.rmSync(toolsFolder, {recursive: true, force: true})
+)

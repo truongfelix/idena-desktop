@@ -48,18 +48,27 @@ export function withMention(text, caret, {from}, name) {
   }
 }
 
-const MENTION = /(^|[^\p{L}\p{N}_@./])@([a-z0-9_]{3,20})(?![\p{L}\p{N}_@])/giu
+// "@name", "@0x…" or an address alone (40 digits: a transaction's hash has 64).
+const MENTION =
+  /(^|[^\p{L}\p{N}_@./])(?:(@?)(0x[0-9a-f]{40})|@([a-z0-9_]{3,20}))(?![\p{L}\p{N}_@])/giu
 
-/** `text` in parts, in order: {text} or {text, address} for an "@name" of `addressOf` (a Map by lowercase name). */
+/**
+ * `text` in parts, in order: {text} or {text, address} for an "@name" of `addressOf` (a Map by lowercase name) and for
+ * an address, after an "@" or not (`address` in lowercase).
+ */
 export function mentionParts(text, addressOf) {
   const parts = []
   let from = 0
-  for (const {1: before, 2: name, index} of text.matchAll(MENTION)) {
-    const address = addressOf.get(name.toLowerCase())
+  for (const {0: found, 1: before, 3: written, 4: name, index} of text.matchAll(
+    MENTION
+  )) {
+    const address = (
+      written ?? addressOf.get(name.toLowerCase())
+    )?.toLowerCase()
     const start = index + before.length
     if (address) {
       if (start > from) parts.push({text: text.slice(from, start)})
-      from = start + name.length + 1
+      from = index + found.length
       parts.push({text: text.slice(start, from), address})
     }
   }
@@ -67,8 +76,21 @@ export function mentionParts(text, addressOf) {
   return parts
 }
 
-/** Whether `text` names the holder of `name` ("@name"). */
-export const mentionsName = (text, name) =>
-  mentionParts(text, new Map([[name.slice(1), true]])).some(
-    ({address}) => address
+/** Whether `text` calls the account `me`: "@name" (`name`: "@…", its claimed one, or null) or "@" and its address. */
+export const mentionsAccount = (text, me, name) =>
+  text.includes('@') &&
+  mentionParts(text, new Map(name ? [[name.slice(1), me]] : [])).some(
+    (part) => part.address === me && part.text.startsWith('@')
   )
+
+/** The most accounts of one text whose profile is read: a text can hold thousands of addresses. */
+const MAX_CALLED = 10
+
+/** The accounts `text` calls by their address ("@0x…"), in lowercase, the first ones. */
+export const calledAddresses = (text) =>
+  text?.includes('@0x')
+    ? mentionParts(text, new Map())
+        .filter((part) => part.address && part.text.startsWith('@'))
+        .slice(0, MAX_CALLED)
+        .map(({address}) => address)
+    : []

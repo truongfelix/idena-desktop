@@ -37,6 +37,15 @@ export const HeartIcon = lineIcon('HeartIcon', [HEART])
 export const HeartFilledIcon = lineIcon('HeartFilledIcon', [HEART], {
   filled: true,
 })
+const BOOKMARK = 'M6.5 4.5h11V20L12 15.8 6.5 20z'
+export const BookmarkIcon = lineIcon('BookmarkIcon', [BOOKMARK])
+export const BookmarkFilledIcon = lineIcon('BookmarkFilledIcon', [BOOKMARK], {
+  filled: true,
+})
+export const LinkIcon = lineIcon('LinkIcon', [
+  'M10 14a4 4 0 0 0 5.7 0l3.1-3.1a4 4 0 0 0-5.7-5.7L12 6.3',
+  'M14 10a4 4 0 0 0-5.7 0l-3.1 3.1a4 4 0 0 0 5.7 5.7l1.1-1.1',
+])
 export const CommentIcon = lineIcon('CommentIcon', [
   'M4 12a8 7.5 0 1 1 4.2 6.6L4 20l1.3-3.8A7 7 0 0 1 4 12z',
 ])
@@ -150,4 +159,30 @@ export const VideoIcon = lineIcon('VideoIcon', [
 export const MentionIcon = lineIcon('MentionIcon', [
   'M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6z',
   'M15.8 8.2V13a2.6 2.6 0 0 0 5.2 0v-1a9 9 0 1 0-3.6 7.2',
+])
+export const NextIcon = lineIcon('NextIcon', ['m9.5 6 6 6-6 6'])
+export const TopicIcon = lineIcon('TopicIcon', [
+  'M9.5 4.5 7.5 19.5',
+  'M16.5 4.5l-2 15',
+  'M5 9.5h14.5',
+  'M4.5 14.5H19',
+])
+export const MutedIcon = lineIcon('MutedIcon', [
+  'M4 9.5h3.5L12 5.5v13l-4.5-4H4z',
+  'm15.5 9.5 5 5',
+  'm20.5 9.5-5 5',
+])
+export const BlockedIcon = lineIcon('BlockedIcon', [
+  circle(12, 12, 8.5),
+  'm6 6 12 12',
+])
+export const WordsIcon = lineIcon('WordsIcon', [
+  'M4.5 7h15',
+  'M4.5 12h5',
+  'M13.5 12h6',
+  'M4.5 17h10',
+])
+export const HiddenIcon = lineIcon('HiddenIcon', [
+  'M3.5 12c2-3.8 5-5.7 8.5-5.7s6.5 1.9 8.5 5.7c-2 3.8-5 5.7-8.5 5.7S5.5 15.8 3.5 12z',
+  'M4.5 19.5l15-15',
 ])

@@ -9,6 +9,24 @@ and its text goes in the release's "What's new".
 ### New
 - **Oracle votings and ads are one section.** Ads are reviewed by oracle votings: one link in the sidebar, Oracles, now
   opens both, side by side.
+- **Contacts are in Social.** The people you invited, and the button to invite, are a tab of Social: each contact has its
+  page, with their profile and Message. Nothing is sent while the node syncs.
+- **One private name per person.** The name you give someone is the same in Contacts and in the rest of Social. The names
+  of people who joined move there by themselves; where the two differed, the one given in Social stays.
+- **Social: addresses in a text.** @ and an account's address, or the address alone, open its profile, as @name does.
+  Someone who writes @ and your address notifies you.
+- **Social: links.** An address written without https://, such as idena.io/guide or www.idena.io, is a link too. A long
+  one shows on one line; the whole address is under the pointer.
+- **Social: videos and sounds play in the feed.** A click on ▶ plays them where they are, without opening the post. A
+  video pauses when you scroll past it. Nothing is downloaded before the click. Small pictures show larger.
+- **Social: drafts are kept.** A post or answer you have not finished, with its pictures, videos and sounds, is still in
+  the editor after you close the app. Discard it starts afresh.
+- **Social: links to posts.** The link under a post copies its page on the Idena Social website, for anyone to open. A
+  click on such a link in a text opens the post in the app.
+- **Social: saved posts.** The bookmark under a post saves it for later, for you alone. Your saved posts open from the
+  bookmark on your profile or in Social settings, and are in the export of your lists.
+- **Social settings on one page.** The ⚙ of your profile opens them in groups, as on the phone: who you follow, what is
+  muted and hidden, how posts show, and the export and import of your lists, which was behind ⓘ.
 
 ### Fixed
 - **Ads.** Sending an ad to review could start its voting twice, and send the deposit twice.
@@ -23,6 +41,8 @@ and its text goes in the release's "What's new".
   some, forget which ones you had seen, or skip its first page.
 - **Colours easier to read.** Red, green, orange and purple texts are darker on the light theme and lighter on the dark
   one, and white text on a red or orange bar or button is readable.
+- **Social.** The Human, Candidate and Suspended labels are darker on the light theme, and the scroll bar is softer on
+  the dark one.
 - **Red buttons.** Terminate, Delete, Remove and Reject are red as they were meant to be, not blue.
 - **Votings.** The fee of a transaction with a tip is their sum, not the two numbers one after the other.
 - The last English texts in the node download and update windows follow your language.

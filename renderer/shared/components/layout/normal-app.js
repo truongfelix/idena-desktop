@@ -49,7 +49,10 @@ export function NormalApp({skipBanner, children}) {
 
   useDnaLinkRedirect(
     DnaLinkMethod.Invite,
-    ({address}) => `/contacts?new&address=${address}`
+    ({address}) =>
+      `/social?view=contacts&new=1${
+        address ? `&invitee=${encodeURIComponent(address)}` : ''
+      }`
   )
 
   useDnaLinkRedirect(DnaLinkMethod.Vote, ({address}) => viewVotingHref(address))

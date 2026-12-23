@@ -20,7 +20,6 @@ import {usePendingActions} from '../../../screens/agents/pending-api'
 import {
   AgentIcon,
   CommunityIcon,
-  ContactsIcon,
   GalleryIcon,
   OracleIcon,
   ProfileIcon,
@@ -47,9 +46,6 @@ export function Navbar() {
       </NavItem>
       <NavItem href="/flips/list" icon={GalleryIcon}>
         {t('Flips')}
-      </NavItem>
-      <NavItem href="/contacts" icon={ContactsIcon}>
-        {t('Contacts')}
       </NavItem>
       <NavItem href="/social" icon={CommunityIcon}>
         {socialNews > 0 ? (

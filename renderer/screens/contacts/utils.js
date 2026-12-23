@@ -1,5 +1,6 @@
 import {IdentityStatus} from '../../shared/types'
 import {HASH_IN_MEMPOOL, TX_UNKNOWN_POLLS} from '../../shared/utils/utils'
+import {cleanName, person, withPerson} from '../social/people'
 
 export const canKill = (knownIdentity, persistedIdentity) =>
   persistedIdentity?.state === IdentityStatus.Invite ||
@@ -192,16 +193,65 @@ export async function checkActivation(hash, unknownPolls, {callRpc}) {
     : {status: 'mining', unknownPolls: unknownPolls + 1}
 }
 
+/** The name given to an invitation before its person had an account (once two fields, first and last name). */
+const invitationName = ({firstName, lastName, nameInSocial}) =>
+  nameInSocial ? '' : cleanName(`${firstName ?? ''} ${lastName ?? ''}`)
+
 /**
- * What the contact list shows: the contacts that are not deleted and whose name or address holds `filter`
+ * Whether a contact's address is someone's account: the invitation was accepted, or the node knows an identity there.
+ * Until then it is the invitation's own address, which nobody keeps.
+ */
+export const isAccount = ({receiver, activated, mining, identity}) =>
+  Boolean(receiver) &&
+  (Boolean(activated) ||
+    (!mining &&
+      Boolean(identity?.state) &&
+      ![IdentityStatus.Undefined, IdentityStatus.Invite].includes(
+        identity.state
+      )))
+
+/**
+ * A contact's one name: the one Social shows (`names`) when a private name was given there (`people`), else the
+ * invitation's, else the name the account claimed; '' without any.
+ */
+export function contactName(contact, people, names) {
+  const address = contact.receiver?.toLowerCase()
+  const shown = names[address] || ''
+  return people[address]?.name ? shown : invitationName(contact) || shown
+}
+
+/** The private name alone, the one Rename changes. */
+export const givenName = (contact, people) =>
+  people[contact.receiver?.toLowerCase()]?.name || invitationName(contact)
+
+/**
+ * The invitations' names moved to Social, the one place an account's private name is kept: {people: the Social list
+ * with them, moved: the ids of the contacts whose name is now there}. A name already given in Social stays.
+ */
+export function moveNamesToSocial(invites, people) {
+  let next = people
+  const moved = []
+  invites.forEach((contact) => {
+    const name = invitationName(contact)
+    if (contact.deletedAt || !name || !isAccount(contact)) return
+    const current =
+      next[contact.receiver.toLowerCase()] || person(contact.receiver)
+    if (!current.name) next = withPerson(next, {...current, name})
+    moved.push(contact.id)
+  })
+  return {people: next, moved}
+}
+
+/**
+ * What the contact list shows: the contacts that are not deleted and whose name (`nameOf`) or address holds `filter`
  * (any case), with `status` `list`, or why there are none: `empty` (no contacts) or `notFound` (none matches).
  */
-export function contactListView(invites, filter) {
+export function contactListView(invites, filter, nameOf = invitationName) {
   const kept = invites.filter(({deletedAt}) => !deletedAt)
   const term = filter?.toLowerCase()
   const contacts = term
-    ? kept.filter(({firstName, lastName, receiver}) =>
-        [firstName, lastName, receiver].some((x) =>
+    ? kept.filter((contact) =>
+        [nameOf(contact), contact.receiver].some((x) =>
           x?.toLowerCase().includes(term)
         )
       )

@@ -5,10 +5,15 @@ import {
   checkMining,
   checkTerminations,
   contactListView,
+  contactName,
+  givenName,
+  isAccount,
   isTerminatedInvite,
   loadInvites,
+  moveNamesToSocial,
   savedContacts,
 } from './utils'
+import {person} from '../social/people'
 
 const alice = {
   id: 'a',
@@ -446,5 +451,78 @@ describe('what the contact list shows', () => {
     })
     expect(contactListView(invites, 'zzz').status).toBe('notFound')
     expect(contactListView([], 'zzz').status).toBe('notFound')
+  })
+})
+
+it('finds a contact by its name in Social', () => {
+  const invites = [
+    {id: '1', firstName: '', lastName: '', receiver: '0xAB'},
+    {id: '2', firstName: 'Ada', lastName: ''},
+  ]
+  const {contacts} = contactListView(invites, 'bob', ({receiver}) =>
+    receiver === '0xAB' ? '@bob' : ''
+  )
+  expect(contacts.map(({id}) => id)).toEqual(['1'])
+})
+
+describe('one name for a contact', () => {
+  const ada = {
+    id: '1',
+    firstName: 'Ada',
+    lastName: 'Lovelace',
+    receiver: '0xAB',
+    activated: true,
+  }
+  const inSocial = (name, marks) => ({
+    '0xab': {...person('0xab', marks), name},
+  })
+
+  it('moves to Social once the person has an account, and keeps the marks there', () => {
+    const {people, moved} = moveNamesToSocial(
+      [ada],
+      inSocial('', {following: true})
+    )
+    expect(people['0xab']).toMatchObject({
+      name: 'Ada Lovelace',
+      following: true,
+    })
+    expect(moved).toEqual(['1'])
+  })
+
+  it('keeps the name given in Social when they differ', () => {
+    const people = inSocial('Countess')
+    expect(moveNamesToSocial([ada], people)).toEqual({people, moved: ['1']})
+    expect(givenName(ada, people)).toBe('Countess')
+    expect(contactName(ada, people, {'0xab': 'Countess'})).toBe('Countess')
+  })
+
+  it('does not move the name of an invitation, of a deleted contact, or one moved before', () => {
+    const pending = {
+      ...ada,
+      activated: false,
+      identity: {state: IdentityStatus.Invite},
+    }
+    const none = {people: {}, moved: []}
+    expect(moveNamesToSocial([pending], {})).toEqual(none)
+    expect(moveNamesToSocial([{...ada, deletedAt: 1}], {})).toEqual(none)
+    expect(moveNamesToSocial([{...ada, nameInSocial: true}], {})).toEqual(none)
+    expect(contactName(pending, {}, {'0xab': '@bob'})).toBe('Ada Lovelace')
+  })
+
+  it('shows the claimed name once the private one is removed in Social', () => {
+    const moved = {...ada, nameInSocial: true}
+    expect(givenName(moved, {})).toBe('')
+    expect(contactName(moved, {}, {'0xab': '@bob'})).toBe('@bob')
+  })
+
+  it('knows an account from an invitation still open, unsent or ended', () => {
+    const at = (state, rest) =>
+      isAccount({receiver: '0xab', identity: {state}, ...rest})
+    expect(at(IdentityStatus.Newbie)).toBe(true)
+    expect(at(IdentityStatus.Undefined, {activated: true})).toBe(true)
+    expect(at(IdentityStatus.Invite)).toBe(false)
+    expect(at(IdentityStatus.Undefined)).toBe(false)
+    expect(at(IdentityStatus.Killed, {mining: true})).toBe(false)
+    expect(isAccount({receiver: '0xab'})).toBe(false)
   })
 })

@@ -1,4 +1,4 @@
-import {textParts} from './links'
+import {linkLabel, textParts} from './links'
 
 const urls = (text) =>
   textParts(text)
@@ -43,7 +43,62 @@ describe('textParts', () => {
     expect(urls('https://bank.com@evil.site/login')).toEqual([])
   })
 
+  it('links a site written without https://', () => {
+    expect(textParts('On www.idena.io, or idena.io/guide.')).toEqual([
+      {text: 'On '},
+      {text: 'www.idena.io', url: 'https://www.idena.io'},
+      {text: ', or '},
+      {text: 'idena.io/guide', url: 'https://idena.io/guide'},
+      {text: '.'},
+    ])
+    expect(
+      urls('(github.com/idena-network) Idena.Social a.co.uk:8080/x')
+    ).toEqual([
+      'https://github.com/idena-network',
+      'https://Idena.Social',
+      'https://a.co.uk:8080/x',
+    ])
+    expect(urls('t.me/idena youtu.be/abc?t=1')).toEqual([
+      'https://t.me/idena',
+      'https://youtu.be/abc?t=1',
+    ])
+  })
+
+  it('leaves alone what only looks like a site', () => {
+    expect(
+      urls(
+        'thanks.it works, casa.es grande, fin.de l, node.js, README.md, v1.1.2, e.g. 3.5, bob@idena.io, bank.com@evil.site a.common ../x.com/y idena.io.exe @idena.io'
+      )
+    ).toEqual([])
+    // Cyrillic letters before Latin ones: not the site of its end.
+    expect(urls('\u0440\u0430ypal.com')).toEqual([])
+  })
+
+  it('reads a long text without a link at once', () => {
+    const started = Date.now()
+    expect(urls('a-'.repeat(20000))).toEqual([])
+    expect(urls('a.'.repeat(20000))).toEqual([])
+    expect(Date.now() - started).toBeLessThan(2000)
+  })
+
   it('ends a link before a mark that would reorder it', () => {
     expect(urls('https://a.io/\u202Egnp.exe')).toEqual(['https://a.io/'])
+  })
+})
+
+describe('linkLabel', () => {
+  const label = (text) => linkLabel(...Object.values(textParts(text)[0]))
+  it('leaves out https:// and a lone /, not http://', () => {
+    expect(label('https://idena.io/').label).toBe('idena.io')
+    expect(label('www.idena.io/a?b=1').label).toBe('www.idena.io/a?b=1')
+    expect(label('http://idena.io/a').label).toBe('http://idena.io/a')
+  })
+
+  it('shows the site that opens, and never cuts a long one', () => {
+    expect(label('https://p\u0430ypal.com/x').label).toMatch(/^xn--.*\/x$/)
+    expect(label('https://idena.io/a').canCut).toBe(true)
+    expect(
+      label('https://idena.io.a-very-long-name.of-another.site/a').canCut
+    ).toBe(false)
   })
 })

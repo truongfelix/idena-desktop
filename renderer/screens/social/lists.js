@@ -3,12 +3,12 @@ import {cleanTopics} from './topics'
 import {MAX_HIDDEN_WORDS, cleanHiddenWord, txHashOf} from './hiding'
 
 // What Social keeps on this computer for the user alone: the names given to people, the people followed, muted and
-// blocked, the topics followed and blocked, the hidden words and the posts hidden. Exported and imported as one file
+// blocked, the topics followed and blocked, the hidden words, the posts hidden and the posts saved. Exported and imported as one file
 // (Social's ⓘ), to keep it or move it to another computer or to the phone app: the phone's format (SocialLists.kt).
-// Version 1 files (the Contacts export: names and people only), version 2 (no blocks nor hidden things) and version
-// 3 (nobody muted) still import. The "Pictures in posts" setting is not in the file: it is this computer's.
+// Version 1 files (the Contacts export: names and people only), version 2 (no blocks nor hidden things), version
+// 3 (nobody muted) and version 4 (no post saved) still import. The "Pictures in posts" setting is not in the file: it is this computer's.
 
-const LISTS_VERSION = 4
+const LISTS_VERSION = 5
 
 /** The people followed, in name order. */
 export const followedPeople = (people) =>
@@ -26,9 +26,14 @@ export const cleanHiddenWords = (list) => cleanList(list, cleanHiddenWord)
 /** The posts hidden as kept: transaction hashes, lowercase, sorted, each once. */
 export const cleanHiddenPosts = (list) => cleanList(list, txHashOf)
 
+/** The posts saved as kept: transaction hashes, lowercase, each once, the last saved last. */
+export const cleanSavedPosts = (list) => [
+  ...new Set((Array.isArray(list) ? list : []).map(txHashOf).filter(Boolean)),
+]
+
 /**
  * The export file: the people (peopleToJson), the topics followed, the hidden words, the posts hidden and the topics
- * blocked, sorted.
+ * blocked, sorted, and the posts saved, in the order they were.
  */
 export const socialListsToJson = ({
   people,
@@ -36,6 +41,7 @@ export const socialListsToJson = ({
   words = [],
   hiddenPosts = [],
   blockedTopics = [],
+  savedPosts = [],
 }) => ({
   ...peopleToJson(people),
   version: LISTS_VERSION,
@@ -43,10 +49,11 @@ export const socialListsToJson = ({
   hiddenWords: cleanHiddenWords(words),
   hiddenPosts: cleanHiddenPosts(hiddenPosts),
   blockedTopics: cleanTopics(blockedTopics),
+  savedPosts: cleanSavedPosts(savedPosts),
 })
 
 /**
- * A file's lists {people, topics, words, hiddenPosts, blockedTopics}; entries that are not valid are left out.
+ * A file's lists {people, topics, words, hiddenPosts, blockedTopics, savedPosts}; entries that are not valid are left out.
  * Null when it is not an export.
  */
 export function socialListsFromJson(json) {
@@ -57,13 +64,14 @@ export function socialListsFromJson(json) {
     words: cleanHiddenWords(json.hiddenWords),
     hiddenPosts: cleanHiddenPosts(json.hiddenPosts),
     blockedTopics: cleanTopics(json.blockedTopics),
+    savedPosts: cleanSavedPosts(json.savedPosts),
   }
 }
 
 /**
  * `current` with `imported` merged in, without losing anything (mergePeople; a topic followed, a word hidden, a post
  * hidden or a topic blocked on either side stays, up to MAX_HIDDEN_WORDS words): {added, changed, topicsAdded,
- * wordsAdded, othersAdded (posts hidden and topics blocked), lists}.
+ * wordsAdded, othersAdded (posts hidden and topics blocked), savedAdded, lists}.
  */
 export function mergeLists(current, imported) {
   const {added, changed, people} = mergePeople(current.people, imported.people)
@@ -80,6 +88,7 @@ export function mergeLists(current, imported) {
   ])
   const hiddenPosts = merged('hiddenPosts', cleanHiddenPosts)
   const blockedTopics = merged('blockedTopics', cleanTopics)
+  const savedPosts = merged('savedPosts', cleanSavedPosts)
   const count = (key, clean) => clean(current[key]).length
   return {
     added,
@@ -91,6 +100,14 @@ export function mergeLists(current, imported) {
       count('hiddenPosts', cleanHiddenPosts) +
       blockedTopics.length -
       count('blockedTopics', cleanTopics),
-    lists: {people, topics, words: allWords, hiddenPosts, blockedTopics},
+    savedAdded: savedPosts.length - count('savedPosts', cleanSavedPosts),
+    lists: {
+      people,
+      topics,
+      words: allWords,
+      hiddenPosts,
+      blockedTopics,
+      savedPosts,
+    },
   }
 }

@@ -26,7 +26,8 @@ jest.mock('../profile-hooks', () => ({
 }))
 jest.mock('../hooks', () => ({useIpfsContent: () => ({})}))
 jest.mock('../components/hide-menu', () => ({
-  OwnProfileMenu: () => null,
+  SavedPostsButton: () => null,
+  SettingsButton: () => null,
   ProfileMenu: () => null,
 }))
 

@@ -2,7 +2,7 @@ import {requestDb, subDb} from '../../shared/utils/db'
 import {readCache} from './scan'
 import {cleanTopics} from './topics'
 import {firstChatStore, readChatStore} from './messages'
-import {cleanHiddenPosts, cleanHiddenWords} from './lists'
+import {cleanHiddenPosts, cleanHiddenWords, cleanSavedPosts} from './lists'
 import {picturesMode} from './hiding'
 import {readModerationCache} from './moderation-sync'
 
@@ -38,7 +38,7 @@ async function getOr(db, key, fallback) {
 
 /**
  * The Social settings kept on this computer: the contacts (the phone's people.json format, blocks included), the
- * topics followed and blocked (names), the hidden words, the posts hidden (transaction hashes), the block through
+ * topics followed and blocked (names), the hidden words, the posts hidden and saved (transaction hashes), the block through
  * which the notifications were seen, the kinds switched off, whether the scan is off, "Pictures in posts", and
  * whether Community moderation is on (off unless turned on).
  */
@@ -51,6 +51,7 @@ export async function loadSocialSettings(db = socialDb()) {
     scanOff,
     hiddenWords,
     hiddenPosts,
+    savedPosts,
     blockedTopics,
     picturesInPosts,
     communityModeration,
@@ -62,6 +63,7 @@ export async function loadSocialSettings(db = socialDb()) {
     getOr(db, 'scanOff', false),
     getOr(db, 'hiddenWords', []),
     getOr(db, 'hiddenPosts', []),
+    getOr(db, 'savedPosts', []),
     getOr(db, 'blockedTopics', []),
     getOr(db, 'picturesInPosts', null),
     getOr(db, 'communityModeration', false),
@@ -74,10 +76,36 @@ export async function loadSocialSettings(db = socialDb()) {
     scanOff: scanOff === true,
     hiddenWords: cleanHiddenWords(hiddenWords),
     hiddenPosts: cleanHiddenPosts(hiddenPosts),
+    savedPosts: cleanSavedPosts(savedPosts),
     blockedTopics: cleanTopics(blockedTopics),
     picturesInPosts: picturesMode(picturesInPosts),
     communityModeration: communityModeration === true,
   }
+}
+
+/** The text and choices of the editor's draft saved on this computer (draft-storage.js), empty when there is none. */
+export async function loadDraft(db = socialDb()) {
+  const saved = await getOr(db, 'draft', null)
+  const textOf = (value) => (typeof value === 'string' ? value : '')
+  return {
+    text: textOf(saved?.text),
+    topic: textOf(saved?.topic),
+    textOnIpfs: saved?.textOnIpfs === true,
+    selfHosted: saved?.selfHosted === true,
+  }
+}
+
+export function saveDraft(draft, db = socialDb()) {
+  return db.put('draft', draft)
+}
+
+/** The draft's media as saved (draft-storage.js, packMedia). */
+export function loadDraftMedia(db = socialDb()) {
+  return getOr(db, 'draftMedia', [])
+}
+
+export function saveDraftMedia(media, db = socialDb()) {
+  return db.put('draftMedia', media)
 }
 
 /** What the app has read of the moderation contract (moderation-sync.js); a new cache when there is none. */

@@ -57,16 +57,10 @@ export function ContactCardBadge(props) {
   )
 }
 
-/** The card's place while no contact is chosen: how to choose one, or what a contact is while there is none. */
-export function NoContactDataPlaceholder({hasContacts}) {
+/** The list's place while there is no contact: what one is. */
+export function NoContacts() {
   const {t} = useTranslation()
-  return hasContacts ? (
-    <EmptyState
-      icon={ContactsIcon}
-      title={t('No contact selected')}
-      description={t('Choose a contact in the list to see their status.')}
-    />
-  ) : (
+  return (
     <EmptyState
       icon={ContactsIcon}
       title={t('No contacts yet')}

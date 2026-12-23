@@ -102,13 +102,13 @@ export function InviteProvider({children}) {
   )
 
   const addInvite = useCallback(
-    async (to, amount, firstName = '', lastName = '') => {
+    async (to, amount, name = '') => {
       const {result, error} = await sendInvite({to, amount})
       if (result) {
         const issuedInvite = {
           amount,
-          firstName,
-          lastName,
+          firstName: name,
+          lastName: '',
           ...result,
           activated: false,
           canKill: true,
@@ -125,30 +125,13 @@ export function InviteProvider({children}) {
     [invites]
   )
 
-  const updateInvite = useCallback(
-    async (id, firstName, lastName) => {
-      const key = id
-      const newFirstName = firstName || ''
-      const newLastName = lastName || ''
-
-      setInvites(
-        invites.map((inv) => {
-          if (inv.id === id) {
-            return {
-              ...inv,
-              firstName: newFirstName,
-              lastName: newLastName,
-            }
-          }
-          return inv
-        })
-      )
-
-      const invite = {id: key, firstName: newFirstName, lastName: newLastName}
-      db.updateInvite(id, invite)
-    },
-    [invites]
-  )
+  // Changes fields of a saved contact, such as its name.
+  const updateInvite = useCallback((id, changes) => {
+    setInvites((current) =>
+      current.map((inv) => (inv.id === id ? {...inv, ...changes} : inv))
+    )
+    db.updateInvite(id, changes)
+  }, [])
 
   const deleteInvite = useCallback(
     async (id) => {

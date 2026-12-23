@@ -100,9 +100,15 @@ const COVER_FORMATS = [MediaFormat.Webp, MediaFormat.Jpeg, MediaFormat.Png]
 /** Whether the file `bytes` may be a video's cover: a still picture. */
 export const isCover = (bytes) => COVER_FORMATS.includes(sniffFormat(bytes))
 
-/** The width (pixels) a picture takes to be at most `maxHeight` high, never larger than it is. */
+/** How many times its size a small picture is shown at most: larger, it would be a blur. */
+const MOST_ENLARGED = 2
+
+/** The width (pixels) a picture takes to be at most `maxHeight` high, a small one enlarged up to twice. */
 export const fittedWidth = ({width, height}, maxHeight) =>
-  Math.max(1, Math.round(Math.min(width, (maxHeight * width) / height)))
+  Math.max(
+    1,
+    Math.round(Math.min(width * MOST_ENLARGED, (maxHeight * width) / height))
+  )
 
 const EXTENSIONS = {
   [MediaFormat.Jpeg]: 'jpg',
