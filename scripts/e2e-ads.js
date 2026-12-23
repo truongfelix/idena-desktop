@@ -119,6 +119,21 @@ const steps = {
     await openAds(context, 'Drafts')
     await page.getByRole('button', {name: 'Review', exact: true}).click()
     await send.click()
+    const sent = async (count) => {
+      await until(
+        () => node.state.votingTxs.length === count,
+        `transaction ${count} is sent`,
+        BLOCK_WAIT_MS
+      )
+      // The app gets its hash, and keeps it.
+      await page.waitForTimeout(1000)
+    }
+    // Loaded again before a block holds the deployment, as after a restart: Send waits for it, and deploys nothing.
+    await sent(1)
+    await openAds(context, 'Drafts')
+    await page.getByRole('button', {name: 'Review', exact: true}).click()
+    await send.click()
+    await drawer.getByText('Mining...').first().waitFor()
     const deploy = await mineVotingTx(node, 1)
     assert.equal(deploy.kind, 'deploy')
     const fact = JSON.parse(
@@ -128,6 +143,12 @@ const steps = {
     assert.equal(fact.desc, TITLE)
     assert.equal(fact.adCid, node.state.stored.at(-1), 'the stored ad')
 
+    // The same for its start, which carries the deposit.
+    await sent(2)
+    await openAds(context, 'Drafts')
+    await page.getByRole('button', {name: 'Start review'}).click()
+    await send.click()
+    await drawer.getByText('Mining...').first().waitFor()
     const start = await mineVotingTx(node, 2)
     assert.equal(start.method, 'startVoting')
     // The deposit of 300 seats among 1,000 identities, and 100 for the oracles.

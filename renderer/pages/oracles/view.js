@@ -173,6 +173,8 @@ export default function ViewVotingPage() {
     epochWithoutGrowth,
     adCid,
     issuer,
+    prevStatus,
+    isResumed,
   } = current.context
 
   const isLoaded = !current.matches('loading')
@@ -181,7 +183,15 @@ export default function ViewVotingPage() {
 
   const eitherIdleState = (...states) =>
     eitherState(current, ...states.map((s) => `idle.${s}`.toLowerCase())) ||
-    states.some(sameString(status))
+    states.some(sameString(status)) ||
+    (current.matches(`mining.${VotingStatus.Funding}`) &&
+      states.some(sameString(prevStatus)))
+
+  const isMining = current.matches('mining')
+
+  // What was sent before the app was closed is only waited for: its drawer would cover the page until a block.
+  const isOpenDrawer = (...states) =>
+    !isResumed && eitherState(current, ...states)
 
   const isClosed = eitherIdleState(
     VotingStatus.Archived,
@@ -522,6 +532,7 @@ export default function ViewVotingPage() {
                       <Stack isInline spacing={2}>
                         {eitherIdleState(VotingStatus.Pending) && (
                           <PrimaryButton
+                            isDisabled={isMining}
                             loadingText={t('Launching')}
                             onClick={() => {
                               send('REVIEW_START_VOTING', {
@@ -535,7 +546,10 @@ export default function ViewVotingPage() {
 
                         {eitherIdleState(VotingStatus.Open) &&
                           (isOracle ? (
-                            <PrimaryButton onClick={() => send('REVIEW')}>
+                            <PrimaryButton
+                              isDisabled={isMining}
+                              onClick={() => send('REVIEW')}
+                            >
                               {t('Vote')}
                             </PrimaryButton>
                           ) : (
@@ -564,6 +578,7 @@ export default function ViewVotingPage() {
                               isLoading={current.matches(
                                 `mining.${VotingStatus.Finishing}`
                               )}
+                              isDisabled={isMining}
                               loadingText={t('Claiming')}
                               onClick={() =>
                                 send('REVIEW_FINISH_VOTING', {
@@ -586,6 +601,7 @@ export default function ViewVotingPage() {
                         ) &&
                           canProlong && (
                             <PrimaryButton
+                              isDisabled={isMining}
                               onClick={() => send('REVIEW_PROLONG_VOTING')}
                             >
                               {t('Prolong voting')}
@@ -612,6 +628,7 @@ export default function ViewVotingPage() {
                           canTerminate && (
                             <PrimaryButton
                               colorScheme="red"
+                              isDisabled={isMining}
                               onClick={() => send('TERMINATE')}
                             >
                               {t('Terminate', {context: 'voting'})}
@@ -723,7 +740,7 @@ export default function ViewVotingPage() {
       </Layout>
 
       <VoteDrawer
-        isOpen={eitherState(current, 'review', `mining.${VotingStatus.Voting}`)}
+        isOpen={isOpenDrawer('review', `mining.${VotingStatus.Voting}`)}
         onClose={() => {
           send('CANCEL')
         }}
@@ -742,11 +759,7 @@ export default function ViewVotingPage() {
       />
 
       <AddFundDrawer
-        isOpen={eitherState(
-          current,
-          'funding',
-          `mining.${VotingStatus.Funding}`
-        )}
+        isOpen={isOpenDrawer('funding', `mining.${VotingStatus.Funding}`)}
         onClose={() => {
           send('CANCEL')
         }}
@@ -764,8 +777,7 @@ export default function ViewVotingPage() {
       />
 
       <LaunchDrawer
-        isOpen={eitherState(
-          current,
+        isOpen={isOpenDrawer(
           `idle.${VotingStatus.Pending}.review`,
           `mining.${VotingStatus.Starting}`
         )}
@@ -786,11 +798,7 @@ export default function ViewVotingPage() {
       />
 
       <FinishDrawer
-        isOpen={eitherState(
-          current,
-          `finish`,
-          `mining.${VotingStatus.Finishing}`
-        )}
+        isOpen={isOpenDrawer(`finish`, `mining.${VotingStatus.Finishing}`)}
         onClose={() => {
           send('CANCEL')
         }}
@@ -805,11 +813,7 @@ export default function ViewVotingPage() {
       />
 
       <ProlongDrawer
-        isOpen={eitherState(
-          current,
-          'prolong',
-          `mining.${VotingStatus.Prolonging}`
-        )}
+        isOpen={isOpenDrawer('prolong', `mining.${VotingStatus.Prolonging}`)}
         onClose={() => {
           send('CANCEL')
         }}
@@ -822,8 +826,7 @@ export default function ViewVotingPage() {
       />
 
       <TerminateDrawer
-        isOpen={eitherState(
-          current,
+        isOpen={isOpenDrawer(
           `idle.terminating`,
           `mining.${VotingStatus.Terminating}`
         )}

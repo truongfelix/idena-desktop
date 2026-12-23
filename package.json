@@ -39,6 +39,7 @@
     "e2e:safety": "node scripts/e2e-safety.js",
     "e2e:votings": "node scripts/e2e-votings.js",
     "e2e:ads": "node scripts/e2e-ads.js",
+    "e2e:flips": "node scripts/e2e-flips.js",
     "e2e:validation": "node scripts/e2e-validation.js",
     "screenshots": "node scripts/readme-screenshots.js",
     "setup:sources": "node scripts/setup-sources.js",

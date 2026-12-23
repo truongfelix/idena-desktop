@@ -6,6 +6,7 @@ import {useIdentityState} from './identity-context'
 import {useEpochState} from './epoch-context'
 import {requestDb, subDb} from '../utils/db'
 import {IdentityStatus} from '../types'
+import {useKeptSecretVotes} from '../../screens/oracles/votings/secret-vote'
 import {fetchLastOpenVotings} from '../../screens/oracles/votings/contract-calls'
 
 const VotingNotificationStateContext = React.createContext()
@@ -110,6 +111,8 @@ async function readUnreadVotings({address}) {
 export function VotingNotificationProvider(props) {
   const {address, state} = useIdentityState()
   const {epoch} = useEpochState() ?? {epoch: -1}
+
+  useKeptSecretVotes(address)
 
   const [current, send] = useMachine(() =>
     createVotingNotificationMachine({fetchUnreadCount: readUnreadVotings})

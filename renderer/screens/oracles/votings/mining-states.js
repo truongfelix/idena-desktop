@@ -1,6 +1,16 @@
 import {assign} from 'xstate'
 import {log} from 'xstate/lib/actions'
 import {VotingStatus} from '../../../shared/types'
+import {savePendingTx} from './pending-tx'
+
+/** The transaction is sent: it is kept, so that the app still waits for it after a restart. */
+const waitForTx = (status) => [
+  assign({miningStatus: 'mining'}),
+  ({id, txHash}) => {
+    savePendingTx(id, {txHash, status})
+  },
+  'persist',
+]
 
 export function votingMiningStates(machineId) {
   return {
@@ -28,6 +38,14 @@ export function votingMiningStates(machineId) {
             {
               target: VotingStatus.Finishing,
               cond: 'isFinishing',
+            },
+            {
+              target: VotingStatus.Prolonging,
+              cond: 'isProlonging',
+            },
+            {
+              target: VotingStatus.Terminating,
+              cond: 'isTerminating',
             },
           ],
         },
@@ -78,12 +96,7 @@ export function votingMiningStates(machineId) {
             },
           },
           mining: {
-            entry: [
-              assign({
-                miningStatus: 'mining',
-              }),
-              'persist',
-            ],
+            entry: waitForTx(VotingStatus.Funding),
             invoke: {
               src: 'pollStatus',
             },
@@ -136,12 +149,7 @@ export function votingMiningStates(machineId) {
             },
           },
           mining: {
-            entry: [
-              assign({
-                miningStatus: 'mining',
-              }),
-              'persist',
-            ],
+            entry: waitForTx(VotingStatus.Starting),
             invoke: {
               src: 'pollStatus',
             },
@@ -189,12 +197,7 @@ export function votingMiningStates(machineId) {
             },
           },
           mining: {
-            entry: [
-              assign({
-                miningStatus: 'mining',
-              }),
-              'persist',
-            ],
+            entry: waitForTx(VotingStatus.Voting),
             invoke: {
               src: 'pollStatus',
             },
@@ -242,12 +245,7 @@ export function votingMiningStates(machineId) {
             },
           },
           mining: {
-            entry: [
-              assign({
-                miningStatus: 'mining',
-              }),
-              'persist',
-            ],
+            entry: waitForTx(VotingStatus.Prolonging),
             invoke: {
               src: 'pollStatus',
             },
@@ -295,12 +293,7 @@ export function votingMiningStates(machineId) {
             },
           },
           mining: {
-            entry: [
-              assign({
-                miningStatus: 'mining',
-              }),
-              'persist',
-            ],
+            entry: waitForTx(VotingStatus.Finishing),
             invoke: {
               src: 'pollStatus',
             },
@@ -348,12 +341,7 @@ export function votingMiningStates(machineId) {
             },
           },
           mining: {
-            entry: [
-              assign({
-                miningStatus: 'mining',
-              }),
-              'persist',
-            ],
+            entry: waitForTx(VotingStatus.Terminating),
             invoke: {
               src: 'pollStatus',
             },

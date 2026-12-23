@@ -5,6 +5,7 @@ import {epochDb, requestDb, subDb} from '../../../shared/utils/db'
 import {VotingListFilter} from './types'
 import {fetchVotings, fetchLastOpenVotings} from './contract-calls'
 import {RETRY_AFTER_MS, withNodeTimeout} from './machine-helpers'
+import {withPendingTx} from './pending-tx'
 import {votingMachine} from './voting-card-machine'
 
 /** The time of the newest voting this computer has shown in To Do. */
@@ -48,6 +49,11 @@ export const votingListMachine = createMachine(
     initial: 'preload',
     states: {
       preload: {
+        on: {
+          // A tab clicked before the list is there: that one is loaded instead. What is new stays new, as
+          // nothing was shown.
+          FILTER: {target: 'loading', actions: ['setFilter', 'persistFilter']},
+        },
         invoke: {
           src: 'preload',
           onDone: {
@@ -61,6 +67,15 @@ export const votingListMachine = createMachine(
         },
       },
       loading: {
+        on: {
+          // A tab clicked before the list is there: that one is loaded instead. What is new stays new, as
+          // nothing was shown.
+          FILTER: {target: 'loading', actions: ['setFilter', 'persistFilter']},
+          TOGGLE_STATUS: {
+            target: 'loading',
+            actions: ['applyStatuses', 'persistFilter'],
+          },
+        },
         invoke: {
           src: 'loadVotings',
           onDone: {
@@ -88,6 +103,7 @@ export const votingListMachine = createMachine(
             target: 'loading',
             actions: [
               'setFilter',
+              'forgetSeenBefore',
               'persistFilter',
               choose([
                 {
@@ -179,7 +195,10 @@ export const votingListMachine = createMachine(
           },
         },
         on: {
-          FILTER: {target: 'loading', actions: ['setFilter', 'persistFilter']},
+          FILTER: {
+            target: 'loading',
+            actions: ['setFilter', 'forgetSeenBefore', 'persistFilter'],
+          },
           TOGGLE_STATUS: {
             target: 'loading',
             actions: ['applyStatuses', 'persistFilter', log()],
@@ -226,7 +245,6 @@ export const votingListMachine = createMachine(
         filter: (_, {value}) => value,
         statuses: [],
         continuationToken: null,
-        seenBefore: null,
       }),
       // What was already seen when the list opened: a list that starts again must not take what it has just shown
       // for seen.
@@ -297,15 +315,13 @@ export const votingListMachine = createMachine(
           const createTime = lastVotings?.[0]?.createTime ?? new Date(0)
 
           await votingDb.put('lastVotingTimestamp', createTime)
-          await votingDb.put('prevLastVotingTimestamp', seenBefore)
         }
 
         return {
           votings: await Promise.all(
             knownVotings.map(async ({id, ...voting}) => ({
               ...(await db.load(id)),
-              id,
-              ...voting,
+              ...(await withPendingTx({...voting, id})),
               isNew:
                 filter === VotingListFilter.Todo &&
                 new Date(voting.createDate) > new Date(seenBefore),

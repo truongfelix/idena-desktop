@@ -21,6 +21,8 @@ import {
   loadOwnerDeposit,
   votingStatusGuards,
 } from './machine-helpers'
+import {savePendingTx, withPendingTx} from './pending-tx'
+import {keepSecretVote, sendSecretVote, voteSalt} from './secret-vote'
 import {votingMiningStates} from './mining-states'
 
 export const createViewVotingMachine = (id, epoch, address) =>
@@ -62,10 +64,17 @@ export const createViewVotingMachine = (id, epoch, address) =>
         loadOwnerDeposit: {
           invoke: {
             src: 'loadOwnerDeposit',
-            onDone: {
-              target: 'idle',
-              actions: ['applyOwnerDeposit', log()],
-            },
+            onDone: [
+              {
+                target: 'mining',
+                cond: 'isMining',
+                actions: ['applyOwnerDeposit', log()],
+              },
+              {
+                target: 'idle',
+                actions: ['applyOwnerDeposit', log()],
+              },
+            ],
             onError: {
               target: 'invalid',
               actions: [log()],
@@ -199,7 +208,7 @@ export const createViewVotingMachine = (id, epoch, address) =>
           on: {
             ADD_FUND: {
               target: `mining.${VotingStatus.Funding}`,
-              actions: ['applyFundingAmount', 'persist'],
+              actions: ['setFunding', 'persist'],
             },
             CANCEL: 'idle',
           },
@@ -232,7 +241,9 @@ export const createViewVotingMachine = (id, epoch, address) =>
           ...context,
           ...data,
         })),
-        applyFundingAmount: assign({
+        setFunding: assign({
+          prevStatus: ({status}) => status,
+          status: VotingStatus.Funding,
           balance: ({balance = 0}, {amount}) =>
             Number(balance) + Number(amount),
         }),
@@ -269,6 +280,7 @@ export const createViewVotingMachine = (id, epoch, address) =>
         }),
         clearMiningStatus: assign({
           miningStatus: null,
+          isResumed: false,
         }),
         selectOption: assign({
           selectedOption: (_, {option}) => option,
@@ -287,8 +299,10 @@ export const createViewVotingMachine = (id, epoch, address) =>
           ...(await epochDb('votings')
             .load(id)
             .catch(() => null)),
-          ...mapVoting(await fetchVoting({id, address})),
-          id,
+          ...(await withPendingTx({
+            ...mapVoting(await fetchVoting({id, address})),
+            id,
+          })),
           balanceUpdates: await fetchContractBalanceUpdates({
             address,
             contractAddress: id,
@@ -313,10 +327,7 @@ export const createViewVotingMachine = (id, epoch, address) =>
           const {error} = proof
           if (error) throw new Error(error)
 
-          const salt = await callRpc(
-            'dna_sign',
-            `salt-${contractHash}-${epoch}`
-          )
+          const salt = await voteSalt({contractHash, epoch})
 
           const voteHash = await readonlyCallContract(
             'voteHash',
@@ -361,7 +372,19 @@ export const createViewVotingMachine = (id, epoch, address) =>
             txFee: Number(callTxFee),
           })
 
-          const voteProofResp = await callContract(
+          const secretVote = {
+            contractHash,
+            from,
+            epoch,
+            option: selectedOption,
+            broadcastBlock: voteBlock,
+            gasCost: Number(callGasCost),
+            txFee: Number(callTxFee),
+          }
+          // Kept before anything is paid: the app can be closed at any moment from here.
+          await keepSecretVote(secretVote)
+
+          const proofHash = await callContract(
             'sendVoteProof',
             ContractRpcMode.Call,
             {
@@ -369,14 +392,22 @@ export const createViewVotingMachine = (id, epoch, address) =>
             }
           )
 
-          await callContract(
-            'sendVote',
-            ContractRpcMode.Call,
-            {value: selectedOption.toString(), format: 'byte'},
-            {value: salt}
-          )
+          await Promise.all([
+            keepSecretVote({...secretVote, proofHash}),
+            savePendingTx(contractHash, {
+              txHash: proofHash,
+              status: VotingStatus.Voting,
+            }),
+          ])
 
-          return voteProofResp
+          try {
+            await sendSecretVote(secretVote)
+          } catch (error) {
+            // The proof and its deposit are sent: no second one. The app sends the secret vote again by itself.
+            console.error('The secret vote is not sent yet', error)
+          }
+
+          return proofHash
         },
         prolongVoting: async ({contractHash}, {from}) => {
           let callContract = createContractCaller({
