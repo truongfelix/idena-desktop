@@ -2,6 +2,7 @@
 import {TxType} from '../../../shared/types'
 import {ContractRpcMode} from '../votings/types'
 import {fromWei, storeToIpfsPayload, toHex, toWei} from '../../social/posting'
+import {buildContractDeploymentArgs} from '../votings/contract-calls'
 import {buildAdReviewVoting} from './review-voting'
 import {AD_MEDIA_SIZE, compressAdImage} from './ad-content'
 

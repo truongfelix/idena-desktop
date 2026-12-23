@@ -80,6 +80,23 @@ import {useIpfsAd} from '../../screens/oracles/ads/use-saved-ads'
 import {AdPreview} from '../../screens/oracles/ads/preview'
 import {CreateCampaignDrawer} from '../../screens/oracles/ads/campaign-drawer'
 
+import {createViewVotingMachine} from '../../screens/oracles/votings/view-voting-machine'
+import {VotingResult} from '../../screens/oracles/votings/voting-result'
+import {VotingPhase} from '../../screens/oracles/votings/voting-phase'
+import {
+  Linkify,
+  MaliciousAdOverlay,
+  OracleAdDescription,
+} from '../../screens/oracles/votings/voting-description'
+import {LaunchDrawer} from '../../screens/oracles/votings/launch-drawers'
+import {
+  AddFundDrawer,
+  VoteDrawer,
+  ProlongDrawer,
+  TerminateDrawer,
+  FinishDrawer,
+} from '../../screens/oracles/votings/voting-drawers'
+
 dayjs.extend(relativeTime)
 dayjs.extend(duration)
 
