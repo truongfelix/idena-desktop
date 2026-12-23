@@ -38,6 +38,7 @@ const SCREENS = [
   'social',
   'social?view=settings',
   'social?view=contacts',
+  'social?view=settings&tab=saved',
 ]
 
 // On Linux the app opens an address with xdg-open: this one writes it down instead.
@@ -237,6 +238,68 @@ const steps = {
     await page.getByRole('button', {name: 'Back', exact: true}).click()
     await page.getByRole('button', {name: 'Back', exact: true}).click()
     await page.getByText('(you)').waitFor()
+  },
+
+  'a post is saved, its link copied, and such a link opens it in the app':
+    async ({app, page, node, open, seed}) => {
+      await open(`?post=${seed.ids.named}`)
+      await page.getByRole('button', {name: 'Back', exact: true}).waitFor()
+      await page.getByText('Thanks @me_tester').waitFor()
+      await page.getByRole('button', {name: 'Copy the link'}).click()
+      await page.getByText('Copied', {exact: true}).waitFor()
+      assert.equal(
+        await app.evaluate(({clipboard}) => clipboard.readText()),
+        `https://idena.social/post/${seed.ids.named}`
+      )
+      await page.getByRole('button', {name: 'Save the post'}).click()
+      await page.getByRole('button', {name: 'Remove from saved'}).waitFor()
+      // Kept after a reload, and opened from the profile.
+      await open('?view=profile')
+      await page.getByRole('button', {name: 'Saved posts'}).click()
+      await page.getByText('Thanks @me_tester').click()
+      await page.waitForURL(new RegExp(`post=${seed.ids.named}`))
+      await page.getByRole('button', {name: 'Remove from saved'}).click()
+      await page.getByRole('button', {name: 'Back', exact: true}).click()
+      await page.getByText('Nothing is saved yet').waitFor()
+
+      // The link to an answer, in a post: its thread opens, not the browser.
+      const {answer, linking} = seed.ids
+      await open(`?post=${linking}`)
+      await page.getByRole('button', {name: 'Back', exact: true}).waitFor()
+      await page.getByText(`idena.social/post/${answer}`).click()
+      await page.waitForURL(new RegExp(`post=${seed.ids.mine}&focus=${answer}`))
+      await page.getByText('Good answer').waitFor()
+      assert.equal(node.state.unknown.size, 0)
+    },
+
+  'a draft is still there after the app starts again': async ({page, open}) => {
+    const newPost = page.getByRole('button', {name: 'Post', exact: true})
+    const box = page.locator('textarea')
+    await open('')
+    await newPost.click()
+    await box.fill('Not finished')
+    await page
+      .locator('input[type=file][accept="image/*,video/*"]')
+      .setInputFiles({
+        name: 'tall.png',
+        mimeType: 'image/png',
+        buffer: media('tall.png'),
+      })
+    await page.getByText('Remove the image').waitFor()
+    // Left at once: the last words are saved too.
+    await box.fill('Not finished yet')
+    await open('')
+    await newPost.click()
+    await page.getByText('This is your unfinished draft.').waitFor()
+    assert.equal(await box.inputValue(), 'Not finished yet')
+    await page.getByText('Remove the image').waitFor()
+    await page.getByRole('button', {name: 'Discard it'}).click()
+    assert.equal(await box.inputValue(), '')
+    assert.equal(await page.getByText('Remove the image').count(), 0)
+    await open('')
+    await newPost.click()
+    await box.waitFor()
+    assert.equal(await page.getByText('unfinished draft').count(), 0)
   },
 
   'a video plays in its thread': async ({page, open, seed}) => {

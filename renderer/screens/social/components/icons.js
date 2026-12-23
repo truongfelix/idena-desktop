@@ -37,6 +37,15 @@ export const HeartIcon = lineIcon('HeartIcon', [HEART])
 export const HeartFilledIcon = lineIcon('HeartFilledIcon', [HEART], {
   filled: true,
 })
+const BOOKMARK = 'M6.5 4.5h11V20L12 15.8 6.5 20z'
+export const BookmarkIcon = lineIcon('BookmarkIcon', [BOOKMARK])
+export const BookmarkFilledIcon = lineIcon('BookmarkFilledIcon', [BOOKMARK], {
+  filled: true,
+})
+export const LinkIcon = lineIcon('LinkIcon', [
+  'M10 14a4 4 0 0 0 5.7 0l3.1-3.1a4 4 0 0 0-5.7-5.7L12 6.3',
+  'M14 10a4 4 0 0 0-5.7 0l-3.1 3.1a4 4 0 0 0 5.7 5.7l1.1-1.1',
+])
 export const CommentIcon = lineIcon('CommentIcon', [
   'M4 12a8 7.5 0 1 1 4.2 6.6L4 20l1.3-3.8A7 7 0 0 1 4 12z',
 ])

@@ -19,6 +19,12 @@ and its text goes in the release's "What's new".
   one shows on one line; the whole address is under the pointer.
 - **Social: videos and sounds play in the feed.** A click on ▶ plays them where they are, without opening the post. A
   video pauses when you scroll past it. Nothing is downloaded before the click. Small pictures show larger.
+- **Social: drafts are kept.** A post or answer you have not finished, with its pictures, videos and sounds, is still in
+  the editor after you close the app. Discard it starts afresh.
+- **Social: links to posts.** The link under a post copies its page on the Idena Social website, for anyone to open. A
+  click on such a link in a text opens the post in the app.
+- **Social: saved posts.** The bookmark under a post saves it for later, for you alone. Your saved posts open from the
+  bookmark on your profile or in Social settings, and are in the export of your lists.
 - **Social settings on one page.** The ⚙ of your profile opens them in groups, as on the phone: who you follow, what is
   muted and hidden, how posts show, and the export and import of your lists, which was behind ⓘ.
 

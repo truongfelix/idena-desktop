@@ -21,9 +21,11 @@ describe('the Social lists file', () => {
       words: ['spam', 'free coins'],
       hiddenPosts: [`0x${'ab'.repeat(32)}`],
       blockedTopics: ['scam_topic'],
+      // In the order saved.
+      savedPosts: [`0x${'cd'.repeat(32)}`, `0x${'ab'.repeat(32)}`],
     }
     const json = socialListsToJson(lists)
-    expect(json.version).toBe(4)
+    expect(json.version).toBe(5)
     // Sorted.
     expect(json.hiddenWords).toEqual(['free coins', 'spam'])
     expect(json.topics).toEqual(['flips', 'idena'])
@@ -60,11 +62,12 @@ describe('the Social lists file', () => {
       words: ['free coins'],
       hiddenPosts: [hash],
       blockedTopics: ['scam_topic'],
+      savedPosts: [],
     })
-    // And writes the same keys.
+    // And writes the same keys, with the posts saved.
     expect(
       Object.keys(socialListsToJson(socialListsFromJson(phone))).sort()
-    ).toEqual(Object.keys(phone).sort())
+    ).toEqual([...Object.keys(phone), 'savedPosts'].sort())
   })
 
   it('imports a version 3 file with nobody muted, and adds mutes on import', () => {
@@ -114,6 +117,7 @@ describe('the Social lists file', () => {
       words: [],
       hiddenPosts: [],
       blockedTopics: [],
+      savedPosts: [],
     })
   })
 
@@ -198,6 +202,7 @@ describe('the Social lists file', () => {
       words: [],
       hiddenPosts: [],
       blockedTopics: [],
+      savedPosts: [],
     })
     // Not an export.
     expect(socialListsFromJson({topics: ['idena']})).toBeNull()
@@ -247,4 +252,18 @@ describe('the Social lists file', () => {
     }
     expect(followedPeople(people).map(({address}) => address)).toEqual([a, c])
   })
+})
+
+it('adds the posts saved elsewhere after those saved here, each once', () => {
+  const [one, two, three] = ['11', '22', '33'].map((x) => `0x${x.repeat(32)}`)
+  const {savedAdded, lists} = mergeLists(
+    {people: {}, topics: [], savedPosts: [two, one]},
+    socialListsFromJson({
+      version: 5,
+      people: [],
+      savedPosts: [one, three, 'x', three],
+    })
+  )
+  expect(lists.savedPosts).toEqual([two, one, three])
+  expect(savedAdded).toBe(1)
 })

@@ -1,7 +1,7 @@
 /* eslint-disable react/prop-types */
 import React from 'react'
 import {useTranslation} from 'react-i18next'
-import {Box, Flex, HStack, Stack, Text} from '@chakra-ui/react'
+import {Box, Flex, HStack, Stack, Text, useClipboard} from '@chakra-ui/react'
 import {
   Dialog,
   DialogBody,
@@ -15,15 +15,20 @@ import {TipDialog} from './send-dialogs'
 import {PersonAvatar} from './profile-public'
 import {TimeAgo} from './rich-text'
 import {
+  BookmarkFilledIcon,
+  BookmarkIcon,
+  CheckIcon,
   CoinIcon,
   CommentIcon,
   HeartFilledIcon,
   HeartIcon,
+  LinkIcon,
   ReplyIcon,
 } from './icons'
 import {LIKED, LINK, MUTED, TIPPED} from './theme'
 import {likeCount, replyCount, tipTotal} from '../feed'
 import {tipText} from '../format'
+import {postLink} from '../post-links'
 import {displayName} from '../people'
 
 const stop = (e) => e.stopPropagation()
@@ -86,11 +91,45 @@ export function likeState(node, me, {pendingLikes, pendingUnlikes}) {
   return {liked, count: Math.max(0, count), waits: liking || unliking}
 }
 
+/** Copies the post's page on the website, `link`: anyone can open it. */
+function CopyLinkButton({link}) {
+  const {t} = useTranslation()
+  const {hasCopied, onCopy} = useClipboard(link)
+  return (
+    <ActionButton
+      icon={hasCopied ? CheckIcon : LinkIcon}
+      label={t('Copy the link')}
+      tint={LINK}
+      isDone={hasCopied}
+      onClick={onCopy}
+    >
+      {hasCopied ? t('Copied') : null}
+    </ActionButton>
+  )
+}
+
+/** Saves the post for later, on this computer alone, or takes it out of the saved ones. */
+function SaveButton({hash}) {
+  const {t} = useTranslation()
+  const {savedPosts, setPostSaved} = useSocial()
+  const isSaved = savedPosts.includes(String(hash).toLowerCase())
+  return (
+    <ActionButton
+      icon={isSaved ? BookmarkFilledIcon : BookmarkIcon}
+      label={isSaved ? t('Remove from saved') : t('Save the post')}
+      tint={LINK}
+      isDone={isSaved}
+      onClick={() => setPostSaved(hash, !isSaved)}
+    />
+  )
+}
+
 /**
  * The counters and actions of a post, reply or comment: the likes (the heart filled once liked, by the scan or a like
  * still on its way), the answers (in a thread: answer it), Tip and the iDNA tipped. A count shows once it is not zero.
  * A click on the count of the likes or the tips opens who liked and tipped; one's own post has no Tip, only its tipped
- * total. Each action shows its fee before anything is sent. `onAnswers` opens the thread.
+ * total. Each of these actions shows its fee before anything is sent. At the end, Copy the link and Save, which send
+ * nothing. `onAnswers` opens the thread.
  */
 export function ActionBar({node, onAnswers, onProfile, showAnswers = true}) {
   const {t} = useTranslation()
@@ -105,6 +144,7 @@ export function ActionBar({node, onAnswers, onProfile, showAnswers = true}) {
   const {author: postAuthor} = node.call
   const isOwn = postAuthor === me
   const openWho = () => setIsWhoOpen(true)
+  const link = postLink(node.id)
   return (
     // A click here, or in the dialogs opened from here, is not one on the post.
     <HStack
@@ -198,6 +238,11 @@ export function ActionBar({node, onAnswers, onProfile, showAnswers = true}) {
           )}
         </Flex>
       )}
+      <Box flex={1} />
+      <Flex>
+        {link && <CopyLinkButton link={link} />}
+        <SaveButton hash={node.call.hash} />
+      </Flex>
       {isTipOpen && (
         <TipDialog
           name={displayName(postAuthor, names)}

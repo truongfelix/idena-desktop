@@ -2596,5 +2596,15 @@
   "Hidden words": "Parole nascoste",
   "Blocked topics": "Argomenti bloccati",
   "Export or import your lists": "Esporta o importa i tuoi elenchi",
-  "Play the sound": "Riproduci l'audio"
+  "Play the sound": "Riproduci l'audio",
+  "Copy the link": "Copia il link",
+  "Save the post": "Salva il post",
+  "Remove from saved": "Rimuovi dai salvati",
+  "Saved posts": "Post salvati",
+  "For you alone: kept on this computer, never published.": "Solo per te: conservato su questo computer, mai pubblicato.",
+  "Nothing is saved yet. To save a post: the bookmark under it.": "Ancora niente di salvato. Per salvare un post: il segnalibro sotto di esso.",
+  "This is your unfinished draft.": "Questa è la tua bozza non finita.",
+  "Discard it": "Eliminala",
+  "Saved posts added: {{number}}.": "Post salvati aggiunti: {{number}}.",
+  "The posts you saved are in the file too.": "Anche i post che hai salvato sono nel file."
 }

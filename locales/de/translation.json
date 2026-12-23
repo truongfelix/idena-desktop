@@ -2567,5 +2567,15 @@
   "Hidden words": "Ausgeblendete Wörter",
   "Blocked topics": "Blockierte Themen",
   "Export or import your lists": "Deine Listen exportieren oder importieren",
-  "Play the sound": "Ton abspielen"
+  "Play the sound": "Ton abspielen",
+  "Copy the link": "Link kopieren",
+  "Save the post": "Beitrag speichern",
+  "Remove from saved": "Aus Gespeicherten entfernen",
+  "Saved posts": "Gespeicherte Beiträge",
+  "For you alone: kept on this computer, never published.": "Nur für dich: auf diesem Computer gespeichert, nie veröffentlicht.",
+  "Nothing is saved yet. To save a post: the bookmark under it.": "Noch nichts gespeichert. Um einen Beitrag zu speichern: das Lesezeichen darunter.",
+  "This is your unfinished draft.": "Das ist dein unfertiger Entwurf.",
+  "Discard it": "Verwerfen",
+  "Saved posts added: {{number}}.": "Gespeicherte Beiträge hinzugefügt: {{number}}.",
+  "The posts you saved are in the file too.": "Auch deine gespeicherten Beiträge sind in der Datei."
 }

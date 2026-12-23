@@ -2569,5 +2569,15 @@
   "Hidden words": "Hidden words",
   "Blocked topics": "Blocked topics",
   "Export or import your lists": "Export or import your lists",
-  "Play the sound": "Play the sound"
+  "Play the sound": "Play the sound",
+  "Copy the link": "Copy the link",
+  "Save the post": "Save the post",
+  "Remove from saved": "Remove from saved",
+  "Saved posts": "Saved posts",
+  "For you alone: kept on this computer, never published.": "For you alone: kept on this computer, never published.",
+  "Nothing is saved yet. To save a post: the bookmark under it.": "Nothing is saved yet. To save a post: the bookmark under it.",
+  "This is your unfinished draft.": "This is your unfinished draft.",
+  "Discard it": "Discard it",
+  "Saved posts added: {{number}}.": "Saved posts added: {{number}}.",
+  "The posts you saved are in the file too.": "The posts you saved are in the file too."
 }

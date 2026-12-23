@@ -2538,5 +2538,15 @@
   "Hidden words": "숨긴 단어",
   "Blocked topics": "차단한 주제",
   "Export or import your lists": "내 목록 내보내기 또는 가져오기",
-  "Play the sound": "소리 재생"
+  "Play the sound": "소리 재생",
+  "Copy the link": "링크 복사",
+  "Save the post": "게시물 저장",
+  "Remove from saved": "저장됨에서 제거",
+  "Saved posts": "저장한 게시물",
+  "For you alone: kept on this computer, never published.": "나만 볼 수 있음: 이 컴퓨터에 보관되며 공개되지 않습니다.",
+  "Nothing is saved yet. To save a post: the bookmark under it.": "아직 저장한 것이 없습니다. 게시물을 저장하려면: 게시물 아래의 북마크.",
+  "This is your unfinished draft.": "작성 중이던 초안입니다.",
+  "Discard it": "버리기",
+  "Saved posts added: {{number}}.": "추가된 저장 게시물: {{number}}.",
+  "The posts you saved are in the file too.": "저장한 게시물도 파일에 들어 있습니다."
 }

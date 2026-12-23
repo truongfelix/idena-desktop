@@ -2570,5 +2570,15 @@
   "Hidden words": "Gizli kelimeler",
   "Blocked topics": "Engellenen konular",
   "Export or import your lists": "Listelerinizi dışa veya içe aktarın",
-  "Play the sound": "Sesi oynat"
+  "Play the sound": "Sesi oynat",
+  "Copy the link": "Bağlantıyı kopyala",
+  "Save the post": "Gönderiyi kaydet",
+  "Remove from saved": "Kaydedilenlerden çıkar",
+  "Saved posts": "Kaydedilen gönderiler",
+  "For you alone: kept on this computer, never published.": "Yalnızca sizin için: bu bilgisayarda tutulur, asla yayımlanmaz.",
+  "Nothing is saved yet. To save a post: the bookmark under it.": "Henüz kaydedilen bir şey yok. Gönderi kaydetmek için: altındaki yer imi.",
+  "This is your unfinished draft.": "Bu, bitmemiş taslağınız.",
+  "Discard it": "Sil",
+  "Saved posts added: {{number}}.": "Eklenen kayıtlı gönderiler: {{number}}.",
+  "The posts you saved are in the file too.": "Kaydettiğiniz gönderiler de dosyadadır."
 }

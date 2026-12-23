@@ -2596,5 +2596,15 @@
   "Hidden words": "Skrivene riječi",
   "Blocked topics": "Blokirane teme",
   "Export or import your lists": "Izvezite ili uvezite svoje popise",
-  "Play the sound": "Reproduciraj zvuk"
+  "Play the sound": "Reproduciraj zvuk",
+  "Copy the link": "Kopiraj poveznicu",
+  "Save the post": "Spremi objavu",
+  "Remove from saved": "Ukloni iz spremljenih",
+  "Saved posts": "Spremljene objave",
+  "For you alone: kept on this computer, never published.": "Samo za vas: čuva se na ovom računalu, nikad se ne objavljuje.",
+  "Nothing is saved yet. To save a post: the bookmark under it.": "Još ništa nije spremljeno. Za spremanje objave: oznaka ispod nje.",
+  "This is your unfinished draft.": "Ovo je vaša nedovršena skica.",
+  "Discard it": "Odbaci",
+  "Saved posts added: {{number}}.": "Dodane spremljene objave: {{number}}.",
+  "The posts you saved are in the file too.": "I objave koje ste spremili nalaze se u datoteci."
 }

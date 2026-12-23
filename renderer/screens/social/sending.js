@@ -28,6 +28,7 @@ import {
 import {memberExtraFor} from './vouching'
 import {withSizedCallbacks} from './moderation-calls'
 import {mediaWhat} from './media-type'
+import {useSavedDraft} from './draft-storage'
 import {
   IMAGE_TYPE,
   prepareFile,
@@ -215,6 +216,30 @@ export function useSocialSending({
   React.useEffect(() => {
     editorRef.current = {text: draftText, media: draftMedia}
   }, [draftText, draftMedia])
+  // Puts the draft `back` in the editor (draftToPutBack).
+  const fillEditor = (back) => {
+    setDraftText(back.text)
+    setDraftMedia(back.media)
+    setTextOnIpfs(back.textOnIpfs)
+    setSelfHosted(Boolean(back.selfHosted))
+    setDraftTopic(back.topic ?? '')
+    editorRef.current = {text: back.text, media: back.media}
+  }
+  const emptyEditor = (topic = '') =>
+    fillEditor({text: '', media: [], textOnIpfs: false, topic})
+  useSavedDraft(
+    {
+      text: draftText,
+      topic: draftTopic,
+      textOnIpfs,
+      selfHosted,
+      media: draftMedia,
+    },
+    (saved) => {
+      const back = draftToPutBack(saved, editorRef.current)
+      if (back) fillEditor(back)
+    }
+  )
   const aliveRef = React.useRef(true)
   React.useEffect(
     () => () => {
@@ -646,12 +671,7 @@ export function useSocialSending({
       setWaiting((current) => current.filter((item) => item.hash !== hash))
       const back = draftToPutBack(sentDraft, editorRef.current)
       if (back) {
-        setDraftText(back.text)
-        setDraftMedia(back.media)
-        setTextOnIpfs(back.textOnIpfs)
-        setSelfHosted(Boolean(back.selfHosted))
-        setDraftTopic(back.topic ?? '')
-        editorRef.current = {text: back.text, media: back.media}
+        fillEditor(back)
         draftNote = t('The draft is back in the editor.')
       } else if (sentDraft)
         draftNote = t(
@@ -747,11 +767,7 @@ export function useSocialSending({
     if (pending.sentDraft) {
       sentDraftsRef.current.set(hash, pending.sentDraft)
       setDraft(null)
-      setDraftText('')
-      setDraftMedia([])
-      setTextOnIpfs(false)
-      setSelfHosted(false)
-      setDraftTopic('')
+      emptyEditor()
     }
     if (key !== null)
       setInFlight((current) => [...current, {key, kind: pending.kind, hash}])
@@ -869,8 +885,10 @@ export function useSocialSending({
     // A new post opened from a topic's page starts in that topic.
     startDraft: (target, answered = null, topic = null) => {
       if (topic !== null) setDraftTopic(topic)
-      setDraft({kind: draftKindOf(target), target, answered})
+      setDraft({kind: draftKindOf(target), target, answered, topic})
     },
+    // Empties the open editor; a post opened from a topic's page stays in it.
+    discardDraft: () => emptyEditor(draft?.topic ?? ''),
     cancelDraft: () => setDraft(null),
     draftText,
     setDraftText,

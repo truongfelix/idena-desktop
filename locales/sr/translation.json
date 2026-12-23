@@ -2596,5 +2596,15 @@
   "Hidden words": "Сакривене речи",
   "Blocked topics": "Блокиране теме",
   "Export or import your lists": "Извезите или увезите своје спискове",
-  "Play the sound": "Пусти звук"
+  "Play the sound": "Пусти звук",
+  "Copy the link": "Копирај везу",
+  "Save the post": "Сачувај објаву",
+  "Remove from saved": "Уклони из сачуваних",
+  "Saved posts": "Сачуване објаве",
+  "For you alone: kept on this computer, never published.": "Само за вас: чува се на овом рачунару, никад се не објављује.",
+  "Nothing is saved yet. To save a post: the bookmark under it.": "Још ништа није сачувано. Да сачувате објаву: обележивач испод ње.",
+  "This is your unfinished draft.": "Ово је ваш недовршени нацрт.",
+  "Discard it": "Одбаци",
+  "Saved posts added: {{number}}.": "Додате сачуване објаве: {{number}}.",
+  "The posts you saved are in the file too.": "И објаве које сте сачували су у датотеци."
 }

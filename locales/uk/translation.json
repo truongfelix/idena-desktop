@@ -2625,5 +2625,15 @@
   "Hidden words": "Приховані слова",
   "Blocked topics": "Заблоковані теми",
   "Export or import your lists": "Експортувати або імпортувати ваші списки",
-  "Play the sound": "Відтворити звук"
+  "Play the sound": "Відтворити звук",
+  "Copy the link": "Скопіювати посилання",
+  "Save the post": "Зберегти допис",
+  "Remove from saved": "Прибрати зі збережених",
+  "Saved posts": "Збережені дописи",
+  "For you alone: kept on this computer, never published.": "Лише для вас: зберігається на цьому комп’ютері, ніколи не публікується.",
+  "Nothing is saved yet. To save a post: the bookmark under it.": "Ще нічого не збережено. Щоб зберегти допис: закладка під ним.",
+  "This is your unfinished draft.": "Це ваша незавершена чернетка.",
+  "Discard it": "Видалити",
+  "Saved posts added: {{number}}.": "Додано збережених дописів: {{number}}.",
+  "The posts you saved are in the file too.": "Збережені вами дописи теж є у файлі."
 }

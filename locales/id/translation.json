@@ -2538,5 +2538,15 @@
   "Hidden words": "Kata tersembunyi",
   "Blocked topics": "Topik diblokir",
   "Export or import your lists": "Ekspor atau impor daftar Anda",
-  "Play the sound": "Putar suara"
+  "Play the sound": "Putar suara",
+  "Copy the link": "Salin tautan",
+  "Save the post": "Simpan postingan",
+  "Remove from saved": "Hapus dari yang disimpan",
+  "Saved posts": "Postingan tersimpan",
+  "For you alone: kept on this computer, never published.": "Hanya untuk Anda: disimpan di komputer ini, tidak pernah dipublikasikan.",
+  "Nothing is saved yet. To save a post: the bookmark under it.": "Belum ada yang disimpan. Untuk menyimpan postingan: penanda di bawahnya.",
+  "This is your unfinished draft.": "Ini draf Anda yang belum selesai.",
+  "Discard it": "Buang",
+  "Saved posts added: {{number}}.": "Postingan tersimpan yang ditambahkan: {{number}}.",
+  "The posts you saved are in the file too.": "Postingan yang Anda simpan juga ada di file."
 }

@@ -2596,5 +2596,15 @@
   "Hidden words": "Cuvinte ascunse",
   "Blocked topics": "Subiecte blocate",
   "Export or import your lists": "Exportați sau importați listele dvs.",
-  "Play the sound": "Redă sunetul"
+  "Play the sound": "Redă sunetul",
+  "Copy the link": "Copiați linkul",
+  "Save the post": "Salvați postarea",
+  "Remove from saved": "Eliminați din salvate",
+  "Saved posts": "Postări salvate",
+  "For you alone: kept on this computer, never published.": "Doar pentru dvs.: păstrat pe acest computer, niciodată publicat.",
+  "Nothing is saved yet. To save a post: the bookmark under it.": "Nimic salvat încă. Pentru a salva o postare: semnul de carte de sub ea.",
+  "This is your unfinished draft.": "Aceasta este ciorna dvs. neterminată.",
+  "Discard it": "Renunțați la ea",
+  "Saved posts added: {{number}}.": "Postări salvate adăugate: {{number}}.",
+  "The posts you saved are in the file too.": "Și postările pe care le-ați salvat sunt în fișier."
 }

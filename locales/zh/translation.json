@@ -2538,5 +2538,15 @@
   "Hidden words": "隐藏的词",
   "Blocked topics": "屏蔽的话题",
   "Export or import your lists": "导出或导入您的列表",
-  "Play the sound": "播放音频"
+  "Play the sound": "播放音频",
+  "Copy the link": "复制链接",
+  "Save the post": "保存帖子",
+  "Remove from saved": "从已保存中移除",
+  "Saved posts": "已保存的帖子",
+  "For you alone: kept on this computer, never published.": "仅供您自己查看：保存在这台电脑上，绝不公开。",
+  "Nothing is saved yet. To save a post: the bookmark under it.": "还没有保存任何内容。要保存帖子：点帖子下方的书签。",
+  "This is your unfinished draft.": "这是您未完成的草稿。",
+  "Discard it": "丢弃",
+  "Saved posts added: {{number}}.": "已添加的保存帖子：{{number}}。",
+  "The posts you saved are in the file too.": "您保存的帖子也在文件中。"
 }

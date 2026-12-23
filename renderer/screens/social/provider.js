@@ -87,6 +87,7 @@ export function SocialProvider({children}) {
         scanOff: false,
         hiddenWords: [],
         hiddenPosts: [],
+        savedPosts: [],
         blockedTopics: [],
         picturesInPosts: picturesMode(null),
         communityModeration: false,
@@ -160,6 +161,7 @@ export function SocialProvider({children}) {
     () => settings?.blockedTopics || [],
     [settings]
   )
+  const savedPosts = React.useMemo(() => settings?.savedPosts || [], [settings])
   // Everything hidden on this computer (hiding.js), and the feed as shown with it.
   const hidden = React.useMemo(
     () =>
@@ -370,6 +372,16 @@ export function SocialProvider({children}) {
     [hiddenPosts, updateSettings]
   )
 
+  // Saves one post, reply or comment for later by its transaction hash, or takes it out: the last saved last.
+  const setPostSaved = React.useCallback(
+    (hash, save) => {
+      const key = String(hash).toLowerCase()
+      const others = savedPosts.filter((one) => one !== key)
+      updateSettings('savedPosts', save ? [...others, key] : others)
+    },
+    [savedPosts, updateSettings]
+  )
+
   // Blocks a topic (no longer followed), or unblocks it.
   const setTopicBlocked = React.useCallback(
     (name, block) => {
@@ -498,6 +510,9 @@ export function SocialProvider({children}) {
       setHiddenWords: (list) => updateSettings('hiddenWords', list),
       hiddenPosts,
       setPostHidden,
+      savedPosts,
+      setPostSaved,
+      setSavedPosts: (list) => updateSettings('savedPosts', list),
       setHiddenPosts: (list) => updateSettings('hiddenPosts', list),
       blockedTopics,
       setTopicBlocked,
@@ -576,6 +591,8 @@ export function SocialProvider({children}) {
       setPeople,
       setPerson,
       setPostHidden,
+      savedPosts,
+      setPostSaved,
       setTopicBlocked,
       setTopicFollowed,
       shownFeed,

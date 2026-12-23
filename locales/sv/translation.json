@@ -2567,5 +2567,15 @@
   "Hidden words": "Dolda ord",
   "Blocked topics": "Blockerade ämnen",
   "Export or import your lists": "Exportera eller importera dina listor",
-  "Play the sound": "Spela ljudet"
+  "Play the sound": "Spela ljudet",
+  "Copy the link": "Kopiera länken",
+  "Save the post": "Spara inlägget",
+  "Remove from saved": "Ta bort från sparade",
+  "Saved posts": "Sparade inlägg",
+  "For you alone: kept on this computer, never published.": "Bara för dig: finns på den här datorn, publiceras aldrig.",
+  "Nothing is saved yet. To save a post: the bookmark under it.": "Inget sparat än. För att spara ett inlägg: bokmärket under det.",
+  "This is your unfinished draft.": "Det här är ditt ofärdiga utkast.",
+  "Discard it": "Släng det",
+  "Saved posts added: {{number}}.": "Sparade inlägg tillagda: {{number}}.",
+  "The posts you saved are in the file too.": "Inläggen du har sparat finns också i filen."
 }

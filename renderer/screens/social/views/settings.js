@@ -11,6 +11,7 @@ import {useProfile} from '../profile-hooks'
 import {Chip} from '../components/chips'
 import {
   BlockedIcon,
+  BookmarkIcon,
   HiddenIcon,
   MutedIcon,
   NextIcon,
@@ -33,6 +34,7 @@ import {
   PicturesSetting,
   usePicturesTitles,
 } from './hidden-lists'
+import {SavedPosts} from './saved-posts'
 import {CommunityModerationSetting} from './moderation-setting'
 
 export const SettingsTab = {
@@ -45,6 +47,7 @@ export const SettingsTab = {
   BlockedTopics: 'blocked-topics',
   Pictures: 'pictures',
   Moderation: 'moderation',
+  Saved: 'saved',
   Lists: 'lists',
 }
 
@@ -56,6 +59,7 @@ function useSettingsGroups() {
     followedTopics,
     hiddenWords,
     hiddenPosts,
+    savedPosts,
     blockedTopics,
     picturesInPosts,
     communityModeration,
@@ -135,6 +139,12 @@ function useSettingsGroups() {
     {
       title: t('Your lists'),
       rows: [
+        {
+          tab: SettingsTab.Saved,
+          icon: BookmarkIcon,
+          title: t('Saved posts'),
+          value: savedPosts.length,
+        },
         {
           tab: SettingsTab.Lists,
           icon: SaveIcon,
@@ -232,7 +242,7 @@ function SettingsRow({icon: RowIcon, title, value, onOpen}) {
 /**
  * Social settings (the ⚙ of one's own profile), as the phone app's: the account, then in groups the people and the
  * topics followed, what is muted, blocked and hidden (all kept on this computer only, each undone here), "Pictures in
- * posts", "Community moderation" and the lists' export and import. `tab`: the setting open, null for the page of all
+ * posts", "Community moderation", the posts saved and the lists' export and import. `tab`: the setting open, null for the page of all
  * of them; `setTab(tab)` opens one.
  */
 export function SocialSettingsView({
@@ -290,6 +300,13 @@ export function SocialSettingsView({
       {tab === SettingsTab.BlockedTopics && <BlockedTopicsList />}
       {tab === SettingsTab.Pictures && <PicturesSetting />}
       {tab === SettingsTab.Moderation && <CommunityModerationSetting />}
+      {tab === SettingsTab.Saved && (
+        <SavedPosts
+          now={now}
+          openThread={openThread}
+          openProfile={openProfile}
+        />
+      )}
       {tab === SettingsTab.Lists && <ListsBackup />}
     </Stack>
   )

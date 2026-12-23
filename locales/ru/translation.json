@@ -2625,5 +2625,15 @@
   "Hidden words": "Скрытые слова",
   "Blocked topics": "Заблокированные темы",
   "Export or import your lists": "Экспорт или импорт ваших списков",
-  "Play the sound": "Воспроизвести аудио"
+  "Play the sound": "Воспроизвести аудио",
+  "Copy the link": "Скопировать ссылку",
+  "Save the post": "Сохранить публикацию",
+  "Remove from saved": "Убрать из сохранённых",
+  "Saved posts": "Сохранённые публикации",
+  "For you alone: kept on this computer, never published.": "Только для вас: хранится на этом компьютере, никогда не публикуется.",
+  "Nothing is saved yet. To save a post: the bookmark under it.": "Пока ничего не сохранено. Чтобы сохранить публикацию: закладка под ней.",
+  "This is your unfinished draft.": "Это ваш незаконченный черновик.",
+  "Discard it": "Удалить",
+  "Saved posts added: {{number}}.": "Добавлено сохранённых публикаций: {{number}}.",
+  "The posts you saved are in the file too.": "Сохранённые вами публикации тоже есть в файле."
 }

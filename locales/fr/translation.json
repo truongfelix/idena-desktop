@@ -2598,5 +2598,15 @@
   "Hidden words": "Mots cachés",
   "Blocked topics": "Sujets bloqués",
   "Export or import your lists": "Exporter ou importer vos listes",
-  "Play the sound": "Lire le son"
+  "Play the sound": "Lire le son",
+  "Copy the link": "Copier le lien",
+  "Save the post": "Enregistrer la publication",
+  "Remove from saved": "Retirer des enregistrements",
+  "Saved posts": "Publications enregistrées",
+  "For you alone: kept on this computer, never published.": "Pour vous seul : gardé sur cet ordinateur, jamais publié.",
+  "Nothing is saved yet. To save a post: the bookmark under it.": "Rien n’est encore enregistré. Pour enregistrer une publication : le signet en dessous.",
+  "This is your unfinished draft.": "Voici votre brouillon inachevé.",
+  "Discard it": "Le supprimer",
+  "Saved posts added: {{number}}.": "Publications enregistrées ajoutées : {{number}}.",
+  "The posts you saved are in the file too.": "Les publications que vous avez enregistrées sont aussi dans le fichier."
 }

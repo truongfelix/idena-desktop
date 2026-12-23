@@ -6,6 +6,7 @@ import {linkLabel, textParts} from '../links'
 import {mentionParts} from '../mentions'
 import {fullTime, timeAgo} from '../format'
 import {LINK, MUTED} from './theme'
+import {linkedPost} from '../post-links'
 
 /** The claimed names and what opens a profile, for the mentions of the texts: {addressOf (a Map), names, open}. */
 export const MentionContext = React.createContext({
@@ -13,6 +14,9 @@ export const MentionContext = React.createContext({
   names: {},
   open: null,
 })
+
+/** Opens the post `id` in the app, for the links to the website's posts; false when it is not read yet. */
+export const OpenPostContext = React.createContext(() => false)
 
 /**
  * A text without web addresses, its "@name" and its account addresses leading to the profile. "@0x…" shows the name
@@ -55,9 +59,13 @@ const CUT = {
   verticalAlign: 'bottom',
 }
 
-/** A web address: a click opens the browser, not the post it is in; the whole address under the pointer. */
+/**
+ * A web address: a click opens the browser, not the post it is in; the whole address under the pointer. A link to a post
+ * that the app has read opens it here.
+ */
 function WebLink({text, url, linkProps}) {
   const {label, canCut} = linkLabel(text, url)
+  const openPost = React.useContext(OpenPostContext)
   return (
     <Link
       href={url}
@@ -69,7 +77,8 @@ function WebLink({text, url, linkProps}) {
       onClick={(e) => {
         e.preventDefault()
         e.stopPropagation()
-        global.openExternal(url)
+        const post = linkedPost(url)
+        if (post === null || !openPost(post)) global.openExternal(url)
       }}
     >
       {label}

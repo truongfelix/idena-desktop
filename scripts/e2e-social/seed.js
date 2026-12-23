@@ -76,7 +76,8 @@ function socialSeed({me, alice, bob, stranger}, node) {
     `Thanks @me_tester for the help, and @${alice.address}`,
     500
   )
-  post(alice, 'Good answer, @me_tester', 600, [], mine)
+  const answer = post(alice, 'Good answer, @me_tester', 600, [], mine)
+  const linking = post(bob, `See https://idena.social/post/${answer}`, 700)
 
   const message = (from, to, words, ago, id, more = null) => ({
     ...at(ago),
@@ -108,7 +109,7 @@ function socialSeed({me, alice, bob, stranger}, node) {
   ]
 
   return {
-    ids: {mine, video, named},
+    ids: {mine, video, named, answer, linking},
     files: {clip: clip.media, cover: clip.cover},
     db: {
       cacheV17: {

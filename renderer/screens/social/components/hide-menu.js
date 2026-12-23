@@ -24,7 +24,7 @@ import {topicChannel, topicOf} from '../topics'
 import {useTrust} from '../profile-hooks'
 import {ProfileCall} from '../profiles'
 import {activeBan} from '../moderation'
-import {GearIcon, MoreIcon} from './icons'
+import {BookmarkIcon, GearIcon, MoreIcon} from './icons'
 import {ReportDialog} from './moderation-dialogs'
 import {ModeratorDialog, useModerator} from './moderator-actions'
 
@@ -218,6 +218,21 @@ export function ProfileMenu({address, onRename}) {
       )}
       {reportDialog}
     </Box>
+  )
+}
+
+/** The bookmark on one's own profile: the posts saved (`onClick`), which nobody else sees. */
+export function SavedPostsButton({onClick}) {
+  const {t} = useTranslation()
+  return (
+    <IconButton
+      variant="ghost"
+      size="md"
+      aria-label={t('Saved posts')}
+      title={t('Saved posts')}
+      icon={<BookmarkIcon boxSize={6} color="gray.900" />}
+      onClick={onClick}
+    />
   )
 }
 

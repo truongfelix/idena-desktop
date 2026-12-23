@@ -2625,5 +2625,15 @@
   "Hidden words": "Ukryte słowa",
   "Blocked topics": "Zablokowane tematy",
   "Export or import your lists": "Eksportuj lub importuj swoje listy",
-  "Play the sound": "Odtwórz dźwięk"
+  "Play the sound": "Odtwórz dźwięk",
+  "Copy the link": "Kopiuj link",
+  "Save the post": "Zapisz wpis",
+  "Remove from saved": "Usuń z zapisanych",
+  "Saved posts": "Zapisane wpisy",
+  "For you alone: kept on this computer, never published.": "Tylko dla Ciebie: przechowywane na tym komputerze, nigdy niepublikowane.",
+  "Nothing is saved yet. To save a post: the bookmark under it.": "Nic jeszcze nie zapisano. Aby zapisać wpis: zakładka pod nim.",
+  "This is your unfinished draft.": "To Twój niedokończony szkic.",
+  "Discard it": "Odrzuć",
+  "Saved posts added: {{number}}.": "Dodane zapisane wpisy: {{number}}.",
+  "The posts you saved are in the file too.": "Zapisane wpisy też są w pliku."
 }

@@ -2567,5 +2567,15 @@
   "Hidden words": "छिपाए गए शब्द",
   "Blocked topics": "ब्लॉक किए विषय",
   "Export or import your lists": "अपनी सूचियाँ निर्यात या आयात करें",
-  "Play the sound": "ऑडियो चलाएँ"
+  "Play the sound": "ऑडियो चलाएँ",
+  "Copy the link": "लिंक कॉपी करें",
+  "Save the post": "पोस्ट सहेजें",
+  "Remove from saved": "सहेजे गए से हटाएँ",
+  "Saved posts": "सहेजी गई पोस्ट",
+  "For you alone: kept on this computer, never published.": "केवल आपके लिए: इसी कंप्यूटर पर रखा जाता है, कभी प्रकाशित नहीं होता।",
+  "Nothing is saved yet. To save a post: the bookmark under it.": "अभी कुछ सहेजा नहीं गया है। पोस्ट सहेजने के लिए: उसके नीचे का बुकमार्क।",
+  "This is your unfinished draft.": "यह आपका अधूरा ड्राफ़्ट है।",
+  "Discard it": "इसे हटाएँ",
+  "Saved posts added: {{number}}.": "जोड़ी गई सहेजी पोस्ट: {{number}}।",
+  "The posts you saved are in the file too.": "आपकी सहेजी गई पोस्ट भी फ़ाइल में हैं।"
 }

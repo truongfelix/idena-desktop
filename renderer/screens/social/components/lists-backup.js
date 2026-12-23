@@ -10,7 +10,7 @@ const MAX_IMPORT_BYTES = 2000000
 
 /**
  * Export and import of the names, the people followed, muted and blocked, the topics followed and blocked, the hidden
- * words and the posts hidden, as one file (the phone app's format): an import adds to the lists, never removes.
+ * words, the posts hidden and saved, as one file (the phone app's format): an import adds to the lists, never removes.
  */
 export function ListsBackup() {
   const {t} = useTranslation()
@@ -25,6 +25,8 @@ export function ListsBackup() {
     setHiddenPosts,
     blockedTopics,
     setBlockedTopics,
+    savedPosts,
+    setSavedPosts,
   } = useSocial()
   const [note, setNote] = React.useState(null)
   const fileRef = React.useRef()
@@ -34,10 +36,11 @@ export function ListsBackup() {
     words: hiddenWords,
     hiddenPosts,
     blockedTopics,
+    savedPosts,
   }
   const isEmpty =
     Object.keys(people).length === 0 &&
-    [followedTopics, hiddenWords, hiddenPosts, blockedTopics].every(
+    [followedTopics, hiddenWords, hiddenPosts, blockedTopics, savedPosts].every(
       (list) => list.length === 0
     )
 
@@ -68,8 +71,16 @@ export function ListsBackup() {
       setHiddenWords(result.lists.words)
       setHiddenPosts(result.lists.hiddenPosts)
       setBlockedTopics(result.lists.blockedTopics)
+      setSavedPosts(result.lists.savedPosts)
+      const savedNote =
+        result.savedAdded > 0
+          ? ` ${t('Saved posts added: {{number}}.', {
+              number: result.savedAdded,
+              nsSeparator: '|',
+            })}`
+          : ''
       setNote(
-        t(
+        `${t(
           'Imported: {{added}} people added, {{changed}} changed; {{topics}} topics, {{words}} hidden words and {{others}} hidden posts or blocked topics added.',
           {
             added: result.added,
@@ -79,7 +90,7 @@ export function ListsBackup() {
             others: result.othersAdded,
             nsSeparator: '|',
           }
-        )
+        )}${savedNote}`
       )
     } catch (error) {
       setNote(t('Import failed ({{message}}).', {message: error.message}))
@@ -92,7 +103,8 @@ export function ListsBackup() {
         {t(
           'The names you gave, the people and the topics you follow, the accounts you muted, the accounts and topics you blocked, the hidden words and posts: kept on this computer only. Export saves them to a file; Import adds a file (from this computer or the phone app) without removing anything.',
           {nsSeparator: '|'}
-        )}
+        )}{' '}
+        {t('The posts you saved are in the file too.')}
       </SmallText>
       <HStack spacing={2}>
         <Chip isDisabled={isEmpty} onClick={exportLists}>

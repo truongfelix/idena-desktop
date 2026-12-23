@@ -2567,5 +2567,15 @@
   "Hidden words": "Скрити думи",
   "Blocked topics": "Блокирани теми",
   "Export or import your lists": "Експортиране или импортиране на списъците",
-  "Play the sound": "Пусни звука"
+  "Play the sound": "Пусни звука",
+  "Copy the link": "Копиране на връзката",
+  "Save the post": "Запазване на публикацията",
+  "Remove from saved": "Премахване от запазените",
+  "Saved posts": "Запазени публикации",
+  "For you alone: kept on this computer, never published.": "Само за вас: пази се на този компютър, никога не се публикува.",
+  "Nothing is saved yet. To save a post: the bookmark under it.": "Още нищо не е запазено. За да запазите публикация: отметката под нея.",
+  "This is your unfinished draft.": "Това е вашата недовършена чернова.",
+  "Discard it": "Изтриване",
+  "Saved posts added: {{number}}.": "Добавени запазени публикации: {{number}}.",
+  "The posts you saved are in the file too.": "Запазените публикации също са във файла."
 }

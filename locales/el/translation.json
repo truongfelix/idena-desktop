@@ -2567,5 +2567,15 @@
   "Hidden words": "Κρυφές λέξεις",
   "Blocked topics": "Αποκλεισμένα θέματα",
   "Export or import your lists": "Εξαγωγή ή εισαγωγή των λιστών σας",
-  "Play the sound": "Αναπαραγωγή του ήχου"
+  "Play the sound": "Αναπαραγωγή του ήχου",
+  "Copy the link": "Αντιγραφή του συνδέσμου",
+  "Save the post": "Αποθήκευση της δημοσίευσης",
+  "Remove from saved": "Αφαίρεση από τις αποθηκευμένες",
+  "Saved posts": "Αποθηκευμένες δημοσιεύσεις",
+  "For you alone: kept on this computer, never published.": "Μόνο για εσάς: φυλάσσεται σε αυτόν τον υπολογιστή, δεν δημοσιεύεται ποτέ.",
+  "Nothing is saved yet. To save a post: the bookmark under it.": "Δεν έχει αποθηκευτεί τίποτα ακόμη. Για να αποθηκεύσετε μια δημοσίευση: ο σελιδοδείκτης από κάτω της.",
+  "This is your unfinished draft.": "Αυτό είναι το ημιτελές πρόχειρό σας.",
+  "Discard it": "Απόρριψη",
+  "Saved posts added: {{number}}.": "Αποθηκευμένες δημοσιεύσεις που προστέθηκαν: {{number}}.",
+  "The posts you saved are in the file too.": "Και οι αποθηκευμένες δημοσιεύσεις σας είναι στο αρχείο."
 }

@@ -2538,5 +2538,15 @@
   "Hidden words": "非表示の語",
   "Blocked topics": "ブロック中のトピック",
   "Export or import your lists": "リストの取り出しと取り込み",
-  "Play the sound": "音声を再生"
+  "Play the sound": "音声を再生",
+  "Copy the link": "リンクをコピー",
+  "Save the post": "投稿を保存",
+  "Remove from saved": "保存済みから削除",
+  "Saved posts": "保存した投稿",
+  "For you alone: kept on this computer, never published.": "あなただけのもの: このコンピューターに保存され、公開されることはありません。",
+  "Nothing is saved yet. To save a post: the bookmark under it.": "まだ何も保存されていません。投稿を保存するには: 投稿の下のブックマーク。",
+  "This is your unfinished draft.": "書きかけの下書きです。",
+  "Discard it": "破棄する",
+  "Saved posts added: {{number}}.": "追加された保存済みの投稿: {{number}}。",
+  "The posts you saved are in the file too.": "保存した投稿もファイルに含まれます。"
 }
