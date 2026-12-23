@@ -475,7 +475,8 @@ export default function EditFlipPage() {
                 is('images.painting') ||
                 is('protect.protecting') ||
                 is('protect.shuffling') ||
-                is('protect.preparing')
+                is('protect.preparing') ||
+                either('submit.submitting', 'submit.mining')
               }
               onClick={() => send('PREV')}
             >
