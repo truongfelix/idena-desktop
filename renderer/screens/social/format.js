@@ -34,16 +34,17 @@ export function tipText(amount) {
 }
 
 /**
- * The color of an identity state or status ("Vouched"), as the phone app shows it (light theme), but Human's gold,
- * darker here: the phone's is too pale to read in small letters on white. null for none.
+ * The color of an identity state or status ("Vouched"), as the phone app shows it (light theme); null for none.
+ * Human, Candidate and Suspended are darker here: the phone's are too pale for small letters on white or on a post
+ * under the pointer.
  */
 export const IDENTITY_COLORS = {
   Human: '#8F6608',
   Verified: '#1565C0',
   Newbie: '#2E7D32',
-  Candidate: '#00838F',
+  Candidate: '#00737D',
   Invite: '#7B1FA2',
-  Suspended: '#E65100',
+  Suspended: '#BF4300',
   Zombie: '#C62828',
   Killed: '#5D4037',
   Vouched: '#AD1457',
