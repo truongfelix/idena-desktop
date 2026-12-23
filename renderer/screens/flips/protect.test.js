@@ -1,5 +1,5 @@
 import {State} from 'xstate'
-import {flipMasterMachine} from './machines'
+import {flipMasterMachine} from './flip-master-machine'
 
 // The Protect step: "protecting" disables Prev and Next; it must be left when protection gives no image.
 function protectingState() {

@@ -1,7 +1,7 @@
 import {interpret} from 'xstate'
-import {flipMasterMachine} from './machines'
-import {newFlipKeywords} from './utils'
 import {FlipType} from '../../shared/types'
+import {newFlipKeywords} from './keywords'
+import {flipMasterMachine} from './flip-master-machine'
 
 const settle = () =>
   new Promise((resolve) => {

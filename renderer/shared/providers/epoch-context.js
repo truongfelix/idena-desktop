@@ -8,7 +8,7 @@ import {
   markFlipsArchived,
   archiveFlips,
   handleOutdatedFlips,
-} from '../../screens/flips/utils'
+} from '../../screens/flips/archive'
 
 export const EpochPeriod = {
   FlipLottery: 'FlipLottery',

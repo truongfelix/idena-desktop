@@ -1,5 +1,4 @@
 import {FlipType} from '../../../shared/types'
-import {placeAdversarial} from '../../flips/utils'
 import {draftStory, freeSlots, storyWords} from '../flip-story'
 import {
   MAX_STORY_PICTURES,
@@ -21,6 +20,7 @@ import {
   storyForPictures,
   verdictOf,
 } from './drafts'
+import {placeAdversarial} from '../../flips/adversarial'
 
 // A Flips run of an agent (B-258): each step it holds, in order (FLIP_STEPS), on the drafts waiting at that step.
 // Each action is checked before its work is asked of the model (mayDo: a step past its limit bills nothing), then

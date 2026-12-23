@@ -3,7 +3,7 @@ import {
   adversarialSourceChoice,
   adversarialSources,
   pickAdversarialSources,
-} from './utils'
+} from './adversarial'
 
 // The nonsense picture is a collage of four pictures: the web search's, or the story pictures when the
 // search found fewer than four (search off, no results, no connection).

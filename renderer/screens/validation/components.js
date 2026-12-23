@@ -31,11 +31,6 @@ import {reorderList} from '../../shared/utils/arr'
 import {rem} from '../../shared/theme'
 import {AnswerType, RelevanceType} from '../../shared/types'
 import {
-  EmptyFlipImage,
-  FlipKeywordPanel,
-  FlipKeywordTranslationSwitch,
-} from '../flips/components'
-import {
   Dialog,
   DialogBody,
   DialogFooter,
@@ -58,6 +53,11 @@ import {adjustDurationInSeconds} from './machine'
 import {AGENT_COLORS} from './agent/picks'
 import {useTimer} from '../../shared/hooks/use-timer'
 import {FillCenter} from '../../shared/components/fill'
+import {EmptyFlipImage} from '../flips/components/image-list'
+import {
+  FlipKeywordPanel,
+  FlipKeywordTranslationSwitch,
+} from '../flips/components/keywords'
 
 dayjs.extend(durationPlugin)
 

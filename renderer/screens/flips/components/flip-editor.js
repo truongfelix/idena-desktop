@@ -11,14 +11,10 @@ import {
   useToast,
   Menu,
   MenuButton,
-  MenuList,
-  MenuItem,
   SimpleGrid,
   Portal,
-  IconButton,
   Button,
   useTheme,
-  Icon,
   useDisclosure,
   Slider,
   SliderTrack,
@@ -34,7 +30,6 @@ import {
   Checkbox,
   HDivider,
   Toast,
-  Tooltip,
   VDivider,
 } from '../../../shared/components/components'
 import {rem} from '../../../shared/theme'
@@ -44,7 +39,6 @@ import {
   writeImageURLToClipboard,
 } from '../../../shared/utils/clipboard'
 import {ImageSearchDialog} from './image-search'
-import {colorPickerColor} from '../utils'
 import {useSuccessToast} from '../../../shared/hooks/use-toast'
 import {resizeImageToDataUrl} from '../../../shared/utils/image-canvas'
 import ImageEditor from './simple-image-editor'
@@ -53,7 +47,6 @@ import {
   BRIGHTNESS_MIN,
   clampBrightness,
   fitInFrame,
-  objectFilter,
   pictureKey,
 } from './image-editor-model'
 import {
@@ -64,9 +57,7 @@ import {
   AddImageIcon,
   BasketIcon,
   ClipboardIcon,
-  CopyIcon,
   CropIcon,
-  DeleteIcon,
   DrawIcon,
   EraserIcon,
   FolderIcon,
@@ -75,6 +66,26 @@ import {
   SearchIcon,
   UndoIcon,
 } from '../../../shared/components/icons'
+import {
+  colorPickerColor,
+  Brushes,
+  ArrowHint,
+  ApplyChangesBottomPanel,
+  FlipEditorIcon,
+} from './flip-editor-toolbar'
+import {
+  IMAGE_WIDTH,
+  IMAGE_HEIGHT,
+  BLANK_IMAGE,
+  withBrightness,
+} from './editor-image'
+import {ImageEraseEditor} from './image-erase-editor'
+import {
+  FlipEditorMenuList,
+  FlipEditorMenuItem,
+  FlipEditorMenuItemIcon,
+  EditorContextMenu,
+} from './flip-editor-menu'
 
 const BottomMenu = {
   Main: 0,
@@ -89,36 +100,8 @@ const RightMenu = {
   Erase: 2,
 }
 
-const IMAGE_WIDTH = 440
-const IMAGE_HEIGHT = 330
 const INSERT_OBJECT_IMAGE = 1
 const INSERT_BACKGROUND_IMAGE = 2
-
-const BLANK_IMAGE_DATAURL =
-  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVQYlWP4//8/AAX+Av5e8BQ1AAAAAElFTkSuQmCC'
-const BLANK_IMAGE =
-  global.image &&
-  global.image.resizeDataURLExact(
-    BLANK_IMAGE_DATAURL,
-    IMAGE_WIDTH,
-    IMAGE_HEIGHT
-  )
-
-// `url` drawn with `brightness` applied, as a PNG data URL; `url` itself when the brightness is unchanged.
-async function withBrightness(url, brightness) {
-  const filter = objectFilter({brightness})
-  if (filter === 'none') return url
-  const img = new Image()
-  img.src = url
-  await img.decode()
-  const canvas = document.createElement('canvas')
-  canvas.width = img.naturalWidth
-  canvas.height = img.naturalHeight
-  const ctx = canvas.getContext('2d')
-  ctx.filter = filter
-  ctx.drawImage(img, 0, 0)
-  return canvas.toDataURL('image/png')
-}
 
 export default function FlipEditor({
   idx = 0,
@@ -1217,369 +1200,5 @@ export default function FlipEditor({
         </DialogFooter>
       </Dialog>
     </Box>
-  )
-}
-
-function Brushes({brush, onChange}) {
-  const brushes = [4, 12, 20, 28, 36]
-  return (
-    <Stack spacing={2} align="center">
-      {brushes.map((b, i) => (
-        <Flex
-          key={b}
-          align="center"
-          justify="center"
-          bg={brush === b ? 'gray.50' : 'none'}
-          borderRadius="sm"
-          boxSize={6}
-          onClick={() => onChange(b)}
-        >
-          <Box
-            bg="brandGray.500"
-            borderRadius="full"
-            boxSize={rem((i + 1) * 2)}
-          />
-        </Flex>
-      ))}
-    </Stack>
-  )
-}
-
-function ArrowHint({hint, leftHanded}) {
-  return (
-    <Box position="relative">
-      <Box position="absolute" bottom="76px" zIndex={90}>
-        {leftHanded && (
-          <div>
-            <Box
-              borderColor="blue.500"
-              borderLeftWidth={2}
-              borderTopWidth={2}
-              minW={6}
-              minH={10}
-            />
-            <Box
-              borderWidth={6}
-              borderBottom="none"
-              borderColor="transparent"
-              borderTopColor="blue.500"
-              w={0}
-              h={0}
-              position="absolute"
-              left="-5px"
-            />
-            <Box
-              color="muted"
-              fontWeight={400}
-              minW={75}
-              position="absolute"
-              left="30px"
-              top="-25px"
-            >
-              {hint}
-            </Box>
-          </div>
-        )}
-
-        {!leftHanded && (
-          <Box>
-            <Box
-              borderColor="blue.500"
-              borderRightWidth={2}
-              borderTopWidth={2}
-              minW={6}
-              minH={10}
-            />
-            <Box
-              borderWidth={6}
-              borderBottom="none"
-              borderColor="transparent"
-              borderTopColor="blue.500"
-              position="absolute"
-              right={-1}
-              w={0}
-              h={0}
-            />
-            <Box
-              color="muted"
-              fontWeight={400}
-              w="52px"
-              minW="52px"
-              position="absolute"
-              left="-58px"
-              top="-25px"
-            >
-              {hint}
-            </Box>
-          </Box>
-        )}
-      </Box>
-    </Box>
-  )
-}
-
-function EditorContextMenu({
-  x,
-  y,
-  isDeletable,
-  onCopy,
-  onPaste,
-  onDelete,
-  ...props
-}) {
-  const {t} = useTranslation()
-
-  return (
-    <Menu {...props}>
-      <FlipEditorMenuList position="absolute" top={y} left={x} zIndex="popover">
-        <FlipEditorMenuItem onClick={onCopy}>
-          <FlipEditorMenuItemIcon as={CopyIcon} />
-          {`${t('Copy')} (${global.isMac ? 'Cmd+C' : 'Ctrl+C'})`}
-        </FlipEditorMenuItem>
-
-        <FlipEditorMenuItem onClick={onPaste}>
-          <FlipEditorMenuItemIcon as={ClipboardIcon} />
-          {`${t('Paste image')} (${global.isMac ? 'Cmd+V' : 'Ctrl+V'})`}
-        </FlipEditorMenuItem>
-
-        <FlipEditorMenuItem
-          isDisabled={!isDeletable}
-          onClick={onDelete}
-          color="red.text"
-        >
-          <FlipEditorMenuItemIcon as={DeleteIcon} color="red.500" />
-          {t('Delete')}
-        </FlipEditorMenuItem>
-      </FlipEditorMenuList>
-    </Menu>
-  )
-}
-
-function ImageEraseEditor({
-  url,
-  brushWidth,
-  imageObjectProps,
-  onDone,
-  onChanging,
-  isDone,
-}) {
-  const canvasRef = useRef()
-  const [isMouseDown, setIsMouseDown] = useState(false)
-
-  React.useEffect(() => {
-    if (isDone && onDone) {
-      if (canvasRef.current) {
-        onDone(canvasRef.current.toDataURL())
-      }
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isDone])
-
-  const handleMouseMove = useCallback(
-    (e) => {
-      const ctx = canvasRef.current && canvasRef.current.getContext('2d')
-
-      const x = e.nativeEvent.offsetX
-      const y = e.nativeEvent.offsetY
-      if (ctx && isMouseDown) {
-        onChanging()
-        ctx.globalCompositeOperation = 'destination-out'
-
-        ctx.beginPath()
-        ctx.arc(x, y, brushWidth / 2, 0, 2 * Math.PI)
-        ctx.fill()
-      }
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [canvasRef, isMouseDown]
-  )
-
-  const handleMouseDown = () => {
-    setIsMouseDown(true)
-
-    onChanging()
-  }
-
-  const handleMouseUp = () => {
-    setIsMouseDown(false)
-  }
-
-  React.useEffect(() => {
-    let ignore = false
-
-    async function init() {
-      if (!ignore && canvasRef.current) {
-        let img = new Image()
-        img.setAttribute('crossOrigin', 'anonymous')
-        img.src = url
-        img.onload = function () {
-          const width =
-            img.width * ((imageObjectProps && imageObjectProps.scaleX) || 1)
-          const height =
-            img.height * ((imageObjectProps && imageObjectProps.scaleY) || 1)
-          canvasRef.current.width = width
-          canvasRef.current.height = height
-
-          const ctx = canvasRef.current.getContext('2d')
-          ctx.drawImage(img, 0, 0, width, height)
-
-          img = null
-        }
-      }
-    }
-    init()
-    return () => {
-      ignore = true
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [canvasRef])
-
-  const left =
-    // eslint-disable-next-line no-unsafe-optional-chaining
-    imageObjectProps?.x -
-    // eslint-disable-next-line no-unsafe-optional-chaining
-    (imageObjectProps?.width * imageObjectProps?.scaleX) / 2 +
-    1
-
-  const top =
-    // eslint-disable-next-line no-unsafe-optional-chaining
-    imageObjectProps?.y -
-    // eslint-disable-next-line no-unsafe-optional-chaining
-    (imageObjectProps?.height * imageObjectProps?.scaleY) / 2 +
-    1
-
-  const angle = imageObjectProps?.angle ?? 0
-
-  return (
-    <Box position="relative">
-      <Box
-        position="absolute"
-        top={0}
-        left={0}
-        height={IMAGE_HEIGHT - 2}
-        width={IMAGE_WIDTH - 2}
-        overflow="hidden"
-        zIndex={100}
-      >
-        <Box
-          borderRadius="xl"
-          w="full"
-          h="full"
-          cursor="crosshair"
-          onMouseDown={handleMouseDown}
-          onMouseUp={handleMouseUp}
-        >
-          <Box
-            ref={canvasRef}
-            as="canvas"
-            bg="transparent"
-            position="absolute"
-            left={`${left}px`}
-            top={`${top}px`}
-            transform={`rotate(${angle}deg)`}
-            // Shown as the picture is drawn; the eraser works on its own pixels (B-198).
-            style={{
-              filter: objectFilter({brightness: imageObjectProps?.brightness}),
-            }}
-            onMouseMove={(e) => handleMouseMove(e)}
-          />
-        </Box>
-      </Box>
-    </Box>
-  )
-}
-
-function ApplyChangesBottomPanel({label, onDone, onCancel}) {
-  const {t} = useTranslation()
-  return (
-    <Flex justify="space-between" align="center" fontWeight={500} mt={3} px={3}>
-      {label}
-      <Stack isInline align="center">
-        <DrawingToolbarButton onClick={onCancel}>
-          {t('Cancel')}
-        </DrawingToolbarButton>
-        <VDivider h={5} />
-        <DrawingToolbarButton fontWeight={600} onClick={onDone}>
-          {t('Done')}
-        </DrawingToolbarButton>
-      </Stack>
-    </Flex>
-  )
-}
-
-function FlipEditorIcon({tooltip, isActive, isDisabled, mr, ...props}) {
-  const icon = (
-    <IconButton
-      aria-label={tooltip}
-      isDisabled={isDisabled}
-      bg={isActive ? 'gray.50' : 'unset'}
-      color={isActive ? 'brandBlue.500' : 'unset'}
-      fontSize={20}
-      size="6"
-      rounded="md"
-      p="0.5"
-      _hover={{color: isDisabled ? 'inherit' : 'brandBlue.500'}}
-      _active={{bg: 'transparent'}}
-      {...props}
-    />
-  )
-  return (
-    <Box mr={mr}>
-      <Tooltip label={tooltip} shouldWrapChildren>
-        {icon}
-      </Tooltip>
-    </Box>
-  )
-}
-
-function FlipEditorMenuList(props) {
-  return (
-    <MenuList
-      border="none"
-      shadow="0 4px 6px 0 rgba(83, 86, 92, 0.24), 0 0 2px 0 rgba(83, 86, 92, 0.2)"
-      rounded="lg"
-      py="2"
-      minW={145}
-      {...props}
-    />
-  )
-}
-
-function FlipEditorMenuItem({children, ...props}) {
-  return (
-    <MenuItem
-      color="gray.500"
-      fontWeight={500}
-      px="3"
-      py="1.5"
-      _hover={{bg: 'gray.50'}}
-      _focus={{bg: 'gray.50'}}
-      _selected={{bg: 'gray.50'}}
-      _active={{bg: 'gray.50'}}
-      {...props}
-    >
-      <Stack isInline spacing={2} align="center">
-        {React.Children.map(children, (child) => (
-          <Box>{child}</Box>
-        ))}
-      </Stack>
-    </MenuItem>
-  )
-}
-
-function FlipEditorMenuItemIcon(props) {
-  return <Icon boxSize="5" color="blue.500" {...props} />
-}
-
-function DrawingToolbarButton(props) {
-  return (
-    <Button
-      variant="link"
-      colorScheme="blue"
-      fontWeight={500}
-      _hover={null}
-      _active={null}
-      {...props}
-    />
   )
 }

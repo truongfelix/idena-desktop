@@ -34,8 +34,8 @@ import {
   availableReportsNumber,
 } from './utils'
 import {forEachAsync, wait} from '../../shared/utils/fn'
-import {fetchConfirmedKeywordTranslations} from '../flips/utils'
 import {loadKeyword} from '../../shared/utils/utils'
+import {fetchConfirmedKeywordTranslations} from '../flips/keyword-translations'
 
 // The machine's calls to the node that a practice replaces. They stay inline invokes: a saved validation names an
 // inline invoke by its place in the machine, and a named service would change that name, so an app updated in the

@@ -23,7 +23,7 @@ jest.mock('../../shared/api/api-client', () => ({
   __esModule: true,
   default: jest.fn(),
 }))
-jest.mock('../flips/utils', () => ({
+jest.mock('../flips/keyword-translations', () => ({
   fetchConfirmedKeywordTranslations: jest.fn(() => Promise.resolve([])),
 }))
 jest.mock('../../shared/utils/utils', () => ({

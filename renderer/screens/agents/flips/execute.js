@@ -5,15 +5,13 @@ import models from '../../../shared/models/proto/models_pb'
 import {callRpc, loadKeyword} from '../../../shared/utils/utils'
 import {shuffle} from '../../../shared/utils/arr'
 import {resizeImageToDataUrl} from '../../../shared/utils/image-canvas'
-import {
-  adversarialSearchNeeded,
-  protectFlip,
-  publishFlip,
-} from '../../flips/utils'
 import {IMAGE_SOURCES} from '../../flips/image-search-machine'
 import {asFrame} from '../flip-story'
 import {declinedChange, judgedFail, judgedPass, waitingItem} from './drafts'
 import {rewrittenDraft} from './run'
+import {adversarialSearchNeeded} from '../../flips/adversarial'
+import {protectFlip} from '../../flips/protection'
+import {publishFlip} from '../../flips/publishing'
 
 // The app's side of a Flips run (B-258): the flip store, the drawing, the editor's own protect and publish code,
 // and what To approve's Approve and Decline do to a draft waiting on them. Each acts on the draft as it is when
