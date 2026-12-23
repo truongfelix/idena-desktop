@@ -8,7 +8,8 @@ import {
 import {fetchFlip} from '../../shared/api/dna'
 import apiClient from '../../shared/api/api-client'
 import {FlipGrade} from '../../shared/types'
-import {createValidationMachine, resumeValidation} from './machine'
+import {createValidationMachine} from './machine'
+import {resumeValidation} from './resume'
 
 // The app closed in the middle of a validation, then opened again: what was running when the state was saved (the
 // flips on their way, the submit at the end of the short session) must run again.

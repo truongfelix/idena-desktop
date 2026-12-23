@@ -61,12 +61,12 @@ import {Toast, FloatDebug, Page} from '../../shared/components/components'
 import Layout from '../../shared/components/layout'
 import {useChainState} from '../../shared/providers/chain-context'
 import {useSettingsState} from '../../shared/providers/settings-context'
-import {BadFlipDialog} from '../../screens/validation/components'
 import {requestDb, subDb} from '../../shared/utils/db'
 import {useFailToast} from '../../shared/hooks/use-toast'
 import {InfoIcon, RefreshIcon} from '../../shared/components/icons'
 import {eitherState} from '../../shared/utils/utils'
 import {useRpc, useTrackTx} from '../../shared/hooks/use-node-query'
+import {BadFlipDialog} from '../../screens/validation/components/bad-flip-dialog'
 
 export default function NewFlipPage() {
   const {t, i18n} = useTranslation()

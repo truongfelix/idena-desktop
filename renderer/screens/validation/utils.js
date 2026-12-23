@@ -244,3 +244,7 @@ export function canValidate(identity) {
     ].includes(state)
   )
 }
+
+export function adjustDurationInSeconds(validationStart, duration) {
+  return dayjs(validationStart).add(duration, 's').diff(dayjs(), 's')
+}
