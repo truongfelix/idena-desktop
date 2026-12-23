@@ -2,8 +2,8 @@
 import React from 'react'
 import Head from 'next/head'
 import {ChakraProvider, extendTheme} from '@chakra-ui/react'
-import '../i18n'
 import {QueryClientProvider} from 'react-query'
+import i18n from '../i18n'
 import {theme} from '../shared/theme'
 import {NodeProvider} from '../shared/providers/node-context'
 import {SettingsProvider} from '../shared/providers/settings-context'
@@ -28,8 +28,15 @@ import {numberHistory} from '../shared/utils/page-history'
 export default function App({Component, ...pageProps}) {
   const [isMounted, setIsMounted] = React.useState(false)
 
+  // Nothing is shown before the texts of the saved language are there (English at once, also when they cannot load).
   React.useEffect(() => {
-    setIsMounted(true)
+    const show = () => setIsMounted(true)
+    if (i18n.isInitialized) {
+      show()
+      return undefined
+    }
+    i18n.on('initialized', show)
+    return () => i18n.off('initialized', show)
   }, [])
 
   // Numbers the history entries, so that a page closes back where it was opened from (page-history.js).
