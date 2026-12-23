@@ -3,6 +3,7 @@ import {callRpc} from '../../../shared/utils/utils'
 import {fetchNetworkSize} from '../../../shared/api/dna'
 import {VotingStatus} from '../../../shared/types'
 import {subDb} from '../../../shared/utils/db'
+import {VotingListFilter} from './types'
 import {votingListMachine} from './voting-list-machine'
 import {createNewVotingMachine} from './new-voting-machine'
 
@@ -127,6 +128,90 @@ describe('voting list', () => {
     await advance(1000)
     expect(callRpc).not.toHaveBeenCalled()
     service.stop()
+  })
+
+  it('starts again from the first page', async () => {
+    answer({
+      contract_oracleVotings: () =>
+        Promise.resolve({result: [], continuationToken: 'page 2'}),
+    })
+    const {service} = startList({epoch: 5, address: undefined})
+    await advance(1000)
+    expect(service.state.context.continuationToken).toBe('page 2')
+
+    callRpc.mockClear()
+    service.send('IDENTITY', {address: '0x1', epoch: 5})
+    await advance(1000)
+    expect(callRpc.mock.calls[0]).toEqual([
+      'contract_oracleVotings',
+      expect.not.objectContaining({continuationToken: 'page 2'}),
+    ])
+    service.stop()
+  })
+
+  describe('the mark of a new voting', () => {
+    const store = subDb()
+    const read = store.get.getMockImplementation()
+    const write = store.put.getMockImplementation()
+    let saved
+
+    beforeEach(() => {
+      saved = {lastVotingTimestamp: '2026-12-01T00:00:00.000Z'}
+      store.get.mockImplementation((key) =>
+        key in saved ? Promise.resolve(saved[key]) : read(key)
+      )
+      store.put.mockImplementation((key, value) => {
+        saved[key] = value
+        return Promise.resolve()
+      })
+      const createTime = '2026-12-20T00:00:00.000Z'
+      answer({
+        contract_oracleVotings: () =>
+          Promise.resolve({result: [{contractHash: '0xnew', createTime}]}),
+      })
+    })
+
+    afterEach(() => {
+      store.get.mockImplementation(read)
+      store.put.mockImplementation(write)
+    })
+
+    const marks = ({state}) => state.context.votings.map(({isNew}) => isNew)
+
+    it('stays when the epoch comes after the address', async () => {
+      const {service} = startList({epoch: -1, address: '0x1'})
+      await advance(3000)
+      expect(marks(service)).toEqual([true])
+      expect(saved.lastVotingTimestamp).toBe('2026-12-20T00:00:00.000Z')
+
+      service.send('IDENTITY', {address: '0x1', epoch: 5})
+      await advance(3000)
+      expect(marks(service)).toEqual([true])
+      service.stop()
+    })
+
+    it('stays when the first list is cut short', async () => {
+      const {service} = startList({epoch: -1, address: '0x1'})
+      // It has saved what it is about to show, and shows nothing yet.
+      while (saved.lastVotingTimestamp !== '2026-12-20T00:00:00.000Z')
+        await Promise.resolve()
+      expect(service.state.matches('loading')).toBe(true)
+      service.send('IDENTITY', {address: '0x1', epoch: 5})
+      await advance(3000)
+      expect(marks(service)).toEqual([true])
+      service.stop()
+    })
+
+    it('goes once the list was left', async () => {
+      const {service} = startList()
+      await advance(3000)
+      service.send('FILTER', {value: VotingListFilter.All})
+      await advance(3000)
+      service.send('FILTER', {value: VotingListFilter.Todo})
+      await advance(3000)
+      expect(marks(service)).toEqual([false])
+      service.stop()
+    })
   })
 
   it('takes an empty list from the node for no voting', async () => {

@@ -26,6 +26,7 @@ import {
   NewStarIcon,
 } from '../../shared/components/icons'
 import {
+  warningColor,
   isShortSession,
   isLongSessionFlips,
   isLongSessionKeywords,
@@ -507,7 +508,13 @@ export function ValidationScreen({
             </Text>
           )}
           {agent?.noAnswer && isSolving(state) && !isSubmitting(state) && (
-            <Stack spacing={0} mr={4} maxW="sm" fontSize="sm" color="red.text">
+            <Stack
+              spacing={0}
+              mr={4}
+              maxW="sm"
+              fontSize="sm"
+              color={warningColor(state)}
+            >
               {agent.noAnswer.reason && (
                 <Text noOfLines={2}>
                   {t('No answer from the agent: {{reason}}', {
@@ -563,8 +570,7 @@ export function ValidationScreen({
               10 +
               (isShortSession(state) ? 0 : longSessionDuration)
             }
-            // The short session is on black: there the bright red is the readable one.
-            color={isShortSession(state) ? 'red.500' : 'red.text'}
+            color={warningColor(state)}
           />
         </ActionBarItem>
         <ActionBarItem justify="flex-end">

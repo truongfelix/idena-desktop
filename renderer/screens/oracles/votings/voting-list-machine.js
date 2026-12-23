@@ -7,6 +7,15 @@ import {fetchVotings, fetchLastOpenVotings} from './contract-calls'
 import {RETRY_AFTER_MS, withNodeTimeout} from './machine-helpers'
 import {votingMachine} from './voting-card-machine'
 
+/** The time of the newest voting this computer has shown in To Do. */
+async function lastVotingTimestamp() {
+  try {
+    return await subDb(requestDb(), 'votings').get('lastVotingTimestamp')
+  } catch (error) {
+    if (error.notFound) return new Date(0)
+  }
+}
+
 export const votingListMachine = createMachine(
   {
     id: 'votingList',
@@ -17,7 +26,7 @@ export const votingListMachine = createMachine(
       showAll: false,
     },
     on: {
-      REFRESH: 'loading',
+      REFRESH: {target: 'loading', actions: ['forgetSeenBefore']},
       // The page can open before the app knows whose votings to ask for: the list then starts again.
       IDENTITY: {
         target: 'preload',
@@ -28,6 +37,7 @@ export const votingListMachine = createMachine(
           assign({
             address: (_, {address}) => address,
             epoch: (_, {epoch}) => epoch,
+            continuationToken: null,
           }),
         ],
       },
@@ -188,6 +198,7 @@ export const votingListMachine = createMachine(
           })),
         continuationToken: (_, {data: {continuationToken}}) =>
           continuationToken,
+        seenBefore: (_, {data: {seenBefore}}) => seenBefore,
       }),
       applyMoreVotings: assign({
         votings: ({votings, epoch, address}, {data: {votings: nextVotings}}) =>
@@ -215,7 +226,11 @@ export const votingListMachine = createMachine(
         filter: (_, {value}) => value,
         statuses: [],
         continuationToken: null,
+        seenBefore: null,
       }),
+      // What was already seen when the list opened: a list that starts again must not take what it has just shown
+      // for seen.
+      forgetSeenBefore: assign({seenBefore: null}),
       applyStatuses: assign({
         statuses: ({statuses}, {value}) =>
           statuses.includes(value)
@@ -238,7 +253,13 @@ export const votingListMachine = createMachine(
       }),
     },
     services: {
-      loadVotings: async ({address, filter, statuses, continuationToken}) => {
+      loadVotings: async ({
+        address,
+        filter,
+        statuses,
+        continuationToken,
+        seenBefore: knownSeenBefore,
+      }) => {
         const {result, continuationToken: nextContinuationToken} =
           await withNodeTimeout(
             fetchVotings({
@@ -263,15 +284,7 @@ export const votingListMachine = createMachine(
 
         const votingDb = subDb(requestDb(), 'votings')
 
-        const prevLastVotingTimestamp = await (async () => {
-          try {
-            return await votingDb.get('lastVotingTimestamp')
-          } catch (error) {
-            if (error.notFound) {
-              return new Date(0)
-            }
-          }
-        })()
+        const seenBefore = knownSeenBefore ?? (await lastVotingTimestamp())
 
         // Without an address yet, this says nothing of what was seen: every voting would be marked as new.
         if (filter === VotingListFilter.Todo && address) {
@@ -284,7 +297,7 @@ export const votingListMachine = createMachine(
           const createTime = lastVotings?.[0]?.createTime ?? new Date(0)
 
           await votingDb.put('lastVotingTimestamp', createTime)
-          await votingDb.put('prevLastVotingTimestamp', prevLastVotingTimestamp)
+          await votingDb.put('prevLastVotingTimestamp', seenBefore)
         }
 
         return {
@@ -295,17 +308,23 @@ export const votingListMachine = createMachine(
               ...voting,
               isNew:
                 filter === VotingListFilter.Todo &&
-                new Date(voting.createDate) > new Date(prevLastVotingTimestamp),
+                new Date(voting.createDate) > new Date(seenBefore),
             }))
           ),
           continuationToken: nextContinuationToken,
+          seenBefore,
         }
       },
-      preload: async () => {
+      preload: async ({seenBefore: knownSeenBefore}) => {
+        const seenBefore = knownSeenBefore ?? (await lastVotingTimestamp())
         try {
-          return JSON.parse(await subDb(requestDb(), 'votings').get('filter'))
+          return {
+            ...JSON.parse(await subDb(requestDb(), 'votings').get('filter')),
+            seenBefore,
+          }
         } catch (error) {
           if (!error.notFound) throw new Error(error)
+          return {seenBefore}
         }
       },
     },

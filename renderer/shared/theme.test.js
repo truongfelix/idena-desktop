@@ -1,4 +1,5 @@
 import {theme} from './theme'
+import {warningColor} from '../screens/validation/session-state'
 
 // Text must be readable: 4.5 to 1 at least (WCAG AA), in both themes.
 const AA = 4.5
@@ -70,6 +71,19 @@ describe.each(Object.entries(themes))('the %s theme', (_, variables) => {
       }
     }
   )
+
+  it.each([
+    ['short', () => [0, 0, 0]],
+    ['long', () => read(colors.surface).slice(0, 3)],
+  ])('a warning is readable in the %s session', (session, background) => {
+    const state = {
+      matches: (path) => String(path).startsWith(`${session}Session`),
+    }
+    const [name, shade] = warningColor(state).split('.')
+    expect(
+      contrast(read(colors[name][shade]), background())
+    ).toBeGreaterThanOrEqual(AA)
+  })
 
   it.each(['red', 'green', 'orange'])(
     'the %s status of the sidebar is readable',

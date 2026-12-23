@@ -121,3 +121,8 @@ export function hasAllRelevanceMarks({context: {longFlips}}) {
   const flips = longFlips.filter(decodedWithKeywords)
   return flips.every(({relevance}) => relevance)
 }
+
+/** A warning's red: the short session is on black, where the bright one is readable. */
+export function warningColor(state) {
+  return isShortSession(state) ? 'red.500' : 'red.text'
+}
