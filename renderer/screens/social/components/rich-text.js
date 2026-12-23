@@ -7,29 +7,37 @@ import {mentionParts} from '../mentions'
 import {fullTime, timeAgo} from '../format'
 import {LINK, MUTED} from './theme'
 
-/** The claimed names and what opens a profile, for the "@name" of the texts: {addressOf (a Map), open}. */
+/** The claimed names and what opens a profile, for the mentions of the texts: {addressOf (a Map), names, open}. */
 export const MentionContext = React.createContext({
   addressOf: new Map(),
+  names: {},
   open: null,
 })
 
-/** A text without web addresses, its "@name" leading to the profile of who holds the name. */
+/**
+ * A text without web addresses, its "@name" and its account addresses leading to the profile. "@0x…" shows the name
+ * its account claimed; an address alone stays as written, to be read and copied.
+ */
 function Mentions({text, linkProps}) {
-  const {addressOf, open} = React.useContext(MentionContext)
+  const {addressOf, names, open} = React.useContext(MentionContext)
   return mentionParts(text, addressOf).map(({text: part, address}, index) =>
-    address ? (
+    address && open ? (
       <Link
         key={index}
         as="button"
         type="button"
+        title={address}
         color={LINK}
+        textAlign="start"
+        wordBreak="break-all"
+        userSelect="text"
         {...linkProps}
         onClick={(e) => {
           e.stopPropagation()
           open(address)
         }}
       >
-        {part}
+        {(part.startsWith('@0x') && names[address]) || part}
       </Link>
     ) : (
       part

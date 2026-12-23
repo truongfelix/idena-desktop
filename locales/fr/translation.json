@@ -2472,8 +2472,6 @@
   "What you send and receive shows here.": "Ce que vous envoyez et recevez s'affiche ici.",
   "The transaction could not be read from your node.": "La transaction n'a pas pu être lue sur votre nœud.",
   "The last read failed. Trying again.": "La dernière lecture a échoué. Nouvel essai en cours.",
-  "No contact selected": "Aucun contact sélectionné",
-  "Choose a contact in the list to see their status.": "Choisissez un contact dans la liste pour voir son statut.",
   "The people you invite to Idena show here, with their status and age.": "Les personnes que vous invitez sur Idena s'affichent ici, avec leur statut et leur âge.",
   "Invite terminated": "Invitation annulée",
   "The invite could not be terminated": "L'invitation n'a pas pu être annulée",

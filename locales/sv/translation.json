@@ -1352,8 +1352,6 @@
   "A practice runs its Social part only: its Flips steps do not run.": "En övning kör bara dess Social-del: dess steg för Flippar körs inte.",
   "Run its Flips steps only": "Kör endast dess steg för Flippar",
   "No contacts yet": "Inga kontakter ännu",
-  "No contact selected": "Ingen kontakt vald",
-  "Choose a contact in the list to see their status.": "Välj en kontakt i listan för att se dess status.",
   "The people you invite to Idena show here, with their status and age.": "De personer du bjuder in till Idena visas här, med status och ålder.",
   "Show transaction details": "Visa transaktionsdetaljer",
   "You signed in to {{host}} with this account before, last on {{date}}.": "Du har loggat in på {{host}} med det här kontot tidigare, senast den {{date}}.",

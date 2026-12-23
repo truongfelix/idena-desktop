@@ -1,6 +1,6 @@
 import {validTipAmount} from './calls'
 import {idKey, likeCount} from './feed'
-import {mentionsName} from './mentions'
+import {mentionsAccount} from './mentions'
 import {postTopic} from './topics'
 
 /**
@@ -100,7 +100,7 @@ function addMentions(items, feed, me, myName) {
   )
   const visit = (node, post) => {
     const {call} = node
-    if (call.author !== me && mentionsName(call.message, myName)) {
+    if (call.author !== me && mentionsAccount(call.message, me, myName)) {
       const answer = answers.get(call.hash)
       if (answer) answer.mentioned = true
       else
@@ -126,8 +126,8 @@ function addMentions(items, feed, me, myName) {
 
 /**
  * What others did on the posts of `me`, newest first, as idena.social's Post Activity: likes, replies to a post,
- * comments on a reply or answering a comment, and tips; and the posts, replies and comments with `myName` ("@name",
- * the claimed one; null for none). Each item: {kind, actor, height, index, time, threadId, focusId, what (the post
+ * comments on a reply or answering a comment, and tips; and the posts, replies and comments with "@" and the
+ * address of `me` or `myName` ("@name", the claimed one; null for none). Each item: {kind, actor, height, index, time, threadId, focusId, what (the post
  * acted on; null for a mention), answer?, amount?, mentioned?}. An answer that also names `me` stays one item,
  * `mentioned`. A text on IPFS is not read for this.
  */
@@ -207,7 +207,7 @@ export function socialActivity(feed, me, myName = null) {
       }
     }
   }
-  if (myName) addMentions(items, feed, me, myName)
+  if (me) addMentions(items, feed, me, myName)
   return items.sort((a, b) => b.height - a.height || b.index - a.index)
 }
 

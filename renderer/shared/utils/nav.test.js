@@ -4,7 +4,6 @@ const LINKS = [
   '/home',
   '/wallets',
   '/flips/list',
-  '/contacts',
   '/social',
   '/oracles/list',
   '/settings/general',

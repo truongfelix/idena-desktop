@@ -1329,8 +1329,6 @@
   "A practice runs its Social part only: its Flips steps do not run.": "练习只运行其 Social 部分：其翻转步骤不运行。",
   "Run its Flips steps only": "仅运行其翻转步骤",
   "No contacts yet": "还没有联系人",
-  "No contact selected": "未选择联系人",
-  "Choose a contact in the list to see their status.": "在列表中选择一个联系人以查看其状态。",
   "The people you invite to Idena show here, with their status and age.": "您邀请加入 Idena 的人会显示在这里，包括他们的状态和年龄。",
   "Show transaction details": "显示交易详情",
   "You signed in to {{host}} with this account before, last on {{date}}.": "您之前曾用此账户登录 {{host}}，最近一次是 {{date}}。",

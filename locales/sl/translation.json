@@ -1359,8 +1359,6 @@
   "A practice runs its Social part only: its Flips steps do not run.": "Vaja požene le njegov del za Social: koraki Flipov se ne zaženejo.",
   "Run its Flips steps only": "Zaženi samo korake Flipov",
   "No contacts yet": "Kontaktov še ni",
-  "No contact selected": "Noben kontakt ni izbran",
-  "Choose a contact in the list to see their status.": "Na seznamu izberite kontakt, da vidite njegov status.",
   "The people you invite to Idena show here, with their status and age.": "Tu so prikazani ljudje, ki jih povabite v Ideno, s statusom in starostjo.",
   "Show transaction details": "Pokaži podrobnosti transakcije",
   "You signed in to {{host}} with this account before, last on {{date}}.": "S tem računom ste se v {{host}} že prijavili, nazadnje {{date}}.",

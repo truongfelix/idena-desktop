@@ -609,7 +609,7 @@ export default function ProfilePage() {
                       {t('New flip')}
                     </IconLink>
                     <IconLink
-                      href="/contacts?new"
+                      href="/social?view=contacts&new=1"
                       isDisabled={!canInvite}
                       maxW={200}
                       icon={<AddUserIcon boxSize={5} />}

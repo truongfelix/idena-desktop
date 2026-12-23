@@ -1329,8 +1329,6 @@
   "A practice runs its Social part only: its Flips steps do not run.": "연습은 소셜 부분만 실행하며, 플립 단계는 실행하지 않습니다.",
   "Run its Flips steps only": "플립 단계만 실행",
   "No contacts yet": "아직 연락처가 없습니다",
-  "No contact selected": "선택한 연락처가 없습니다",
-  "Choose a contact in the list to see their status.": "상태를 보려면 목록에서 연락처를 선택하세요.",
   "The people you invite to Idena show here, with their status and age.": "Idena에 초대한 사람들이 상태, 나이와 함께 여기에 표시됩니다.",
   "Show transaction details": "거래 세부 정보 표시",
   "You signed in to {{host}} with this account before, last on {{date}}.": "이전에 이 계정으로 {{host}}에 로그인한 적이 있습니다. 마지막 로그인은 {{date}}입니다.",

@@ -1352,8 +1352,6 @@
   "A practice runs its Social part only: its Flips steps do not run.": "Alıştırma yalnızca Social bölümünü çalıştırır: Flip adımları çalışmaz.",
   "Run its Flips steps only": "Yalnızca Flip adımlarını çalıştır",
   "No contacts yet": "Henüz kişi yok",
-  "No contact selected": "Kişi seçilmedi",
-  "Choose a contact in the list to see their status.": "Durumunu görmek için listeden bir kişi seçin.",
   "The people you invite to Idena show here, with their status and age.": "Idena'ya davet ettiğiniz kişiler, durumları ve yaşlarıyla burada görünür.",
   "Show transaction details": "İşlem detaylarını göster",
   "You signed in to {{host}} with this account before, last on {{date}}.": "{{host}} sitesine bu hesapla daha önce giriş yaptınız, en son {{date}} tarihinde.",

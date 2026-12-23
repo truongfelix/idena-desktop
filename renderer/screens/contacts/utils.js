@@ -193,16 +193,16 @@ export async function checkActivation(hash, unknownPolls, {callRpc}) {
 }
 
 /**
- * What the contact list shows: the contacts that are not deleted and whose name or address holds `filter`
- * (any case), with `status` `list`, or why there are none: `empty` (no contacts) or `notFound` (none matches).
+ * What the contact list shows: the contacts that are not deleted and whose name, address or name in Social (`names`,
+ * by lowercase address) holds `filter` (any case), with `status` `list`, or why there are none: `empty` (no contacts) or `notFound` (none matches).
  */
-export function contactListView(invites, filter) {
+export function contactListView(invites, filter, names = {}) {
   const kept = invites.filter(({deletedAt}) => !deletedAt)
   const term = filter?.toLowerCase()
   const contacts = term
     ? kept.filter(({firstName, lastName, receiver}) =>
-        [firstName, lastName, receiver].some((x) =>
-          x?.toLowerCase().includes(term)
+        [firstName, lastName, receiver, names[receiver?.toLowerCase()]].some(
+          (x) => x?.toLowerCase().includes(term)
         )
       )
     : kept

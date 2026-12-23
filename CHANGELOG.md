@@ -9,6 +9,10 @@ and its text goes in the release's "What's new".
 ### New
 - **Oracle votings and ads are one section.** Ads are reviewed by oracle votings: one link in the sidebar, Oracles, now
   opens both, side by side.
+- **Contacts are in Social.** The people you invited, and the button to invite, are a tab of Social: each contact has its
+  page, with their profile and Message. Nothing is sent while the node syncs.
+- **Social: addresses in a text.** @ and an account's address, or the address alone, open its profile, as @name does.
+  Someone who writes @ and your address notifies you.
 - **Social: links.** An address written without https://, such as idena.io/guide or www.idena.io, is a link too. A long
   one shows on one line; the whole address is under the pointer.
 - **Social: videos and sounds play in the feed.** A click on ▶ plays them where they are, without opening the post. A

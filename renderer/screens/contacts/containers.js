@@ -37,7 +37,6 @@ import {
 import {
   useInvite,
   useInviteDispatch,
-  useInviteState,
 } from '../../shared/providers/invite-context'
 import {PrimaryButton, IconButton2} from '../../shared/components/button'
 import {
@@ -49,7 +48,7 @@ import {
 import {useSuccessToast} from '../../shared/hooks/use-toast'
 import {IdentityStatus} from '../../shared/types'
 import {useInviteScore} from '../home/hooks'
-import {contactListView, isTerminatedInvite} from './utils'
+import {isTerminatedInvite} from './utils'
 import {
   BasketIcon,
   ChevronDownIcon,
@@ -58,60 +57,20 @@ import {
   EditIcon,
   InfoIcon,
   PlusSolidIcon,
+  UserIcon,
 } from '../../shared/components/icons'
 import {ShownName} from '../social/components/profile-public'
+import {MailIcon} from '../social/components/icons'
 import {AdDrawer} from '../oracles/ads/drawer'
 
-export function ContactListSidebar({
-  selectedContactId,
-  onSelectContact,
-  onNewContact,
-}) {
-  const {t} = useTranslation()
-
-  const [term, setTerm] = React.useState()
-
-  return (
-    <Stack
-      spacing={3}
-      borderRightColor="gray.300"
-      borderRightWidth="1px"
-      w={240}
-      h="100vh"
-      overflow="hidden"
-      overflowY="auto"
-    >
-      <Stack spacing={0}>
-        <Box p={3}>
-          <Input
-            type="search"
-            aria-label={t('Search')}
-            bg="gray.50"
-            placeholder={t('Search')}
-            _placeholder={{
-              color: 'muted',
-            }}
-            onChange={(e) => setTerm(e.target.value)}
-          />
-        </Box>
-        <InviteActionBar onNewContact={onNewContact} />
-      </Stack>
-      <ContactList
-        filter={term}
-        selectedContactId={selectedContactId}
-        onSelectContact={onSelectContact}
-      />
-    </Stack>
-  )
-}
-
-function InviteActionBar({onNewContact}) {
+/** Invite people, and how many invitations are left; `isDisabled`: the node cannot send one now. */
+export function InviteActionBar({isDisabled, onNewContact, ...props}) {
   const {t} = useTranslation()
 
   const {invites: availableInviteCount, canInvite} = useIdentityState()
 
   return (
-    <Flex align="center" justify="space-between" px={4} py="3/2" w="full">
+    <Flex align="center" {...props}>
       <Stack isInline spacing={3} align="center">
         <IconButton
           aria-label={t('Invite people')}
@@ -120,7 +79,7 @@ function InviteActionBar({onNewContact}) {
           bg="blue.012"
           color="blue.500"
           fontSize="base"
-          isDisabled={!canInvite}
+          isDisabled={isDisabled || !canInvite}
           h={8}
           w={8}
           minW={8}
@@ -139,7 +98,9 @@ function InviteActionBar({onNewContact}) {
           </SmallText>
         </Box>
       </Stack>
-      <InvitationRewardRatioInfo />
+      <Box ml={3}>
+        <InvitationRewardRatioInfo />
+      </Box>
     </Flex>
   )
 }
@@ -163,111 +124,14 @@ function InvitationRewardRatioInfo() {
   )
 }
 
-function ContactList({filter, selectedContactId, onSelectContact}) {
-  const {t} = useTranslation()
-
-  const {invites} = useInviteState()
-
-  const {contacts, status} = React.useMemo(
-    () => contactListView(invites, filter),
-    [invites, filter]
-  )
-
-  if (status === 'notFound') {
-    return <Text p={4}>{t('No contacts found...')}</Text>
-  }
-
-  return (
-    <Box>
-      <Box color="muted" fontWeight={500} px={3} py={2}>
-        {t('Contacts')}
-      </Box>
-      {status === 'empty' && (
-        <Text color="muted" px={3}>
-          {t('No contacts yet')}
-        </Text>
-      )}
-      {contacts.map((invite) => (
-        <ContactListItem
-          key={invite.id}
-          isActive={(invite.dbkey || invite.id) === selectedContactId}
-          id={invite.dbkey || invite.id}
-          {...invite}
-          state={invite.identity?.state}
-          onClick={() => {
-            onSelectContact(invite)
-          }}
-        />
-      ))}
-    </Box>
-  )
-}
-
-function ContactListItem({
-  receiver,
-  mining,
-  terminating,
-  activated,
-  state,
-  isActive,
-  firstName,
-  lastName,
-  ...props
-}) {
-  const fullName = `${firstName} ${lastName}`.trim()
-
-  const {t} = useTranslation()
-
-  const hint = (() => {
-    switch (true) {
-      case mining:
-        return t('Mining...')
-      case terminating:
-        return t('Terminating...')
-      case activated:
-        return mapToFriendlyStatus(state)
-      default:
-        return ''
-    }
-  })()
-
-  return (
-    <Stack
-      as="button"
-      type="button"
-      aria-current={isActive ? 'true' : undefined}
-      isInline
-      spacing={3}
-      align="center"
-      textAlign="start"
-      w="full"
-      bg={isActive ? 'gray.50' : ''}
-      px={4}
-      py="1.5"
-      cursor="pointer"
-      _hover={{bg: 'gray.50'}}
-      _focus={{outline: 0}}
-      _focusVisible={{boxShadow: 'inset 0 0 0 2px rgb(var(--idena-blue))'}}
-      {...props}
-    >
-      <ContactAvatar address={receiver} w="8" h="8" borderRadius="lg" />
-      <Box fontWeight={500}>
-        <Text maxW={180} isTruncated>
-          {fullName || receiver || t('...')}
-        </Text>
-        <SmallText color="blue.500">{hint}</SmallText>
-      </Box>
-    </Stack>
-  )
-}
-
 export function ContactCard({
   contact,
   onEditContact,
   onRemoveContact,
-  onRecoverContact,
   onKillContact,
-  onInviteMined,
+  onProfile,
+  onMessage,
+  canSend,
 }) {
   const {
     t,
@@ -298,12 +162,6 @@ export function ContactCard({
 
   const successToast = useSuccessToast()
 
-  React.useEffect(() => {
-    if (state === IdentityStatus.Invite) {
-      onInviteMined()
-    }
-  }, [onInviteMined, state])
-
   const isInviteExpired =
     state === IdentityStatus.Undefined && !canKill && !mining && !activated
 
@@ -324,6 +182,14 @@ export function ContactCard({
     : mapToFriendlyStatus(state) ?? 'Unknown'
 
   const toDna = toLocaleDna(language)
+  const fullName = `${firstName ?? ''} ${lastName ?? ''}`.trim()
+
+  // An invitation's own address, until it is accepted, is nobody's account.
+  const isAccount =
+    Boolean(address) &&
+    state !== IdentityStatus.Invite &&
+    !isInviteExpired &&
+    !mining
 
   return (
     <Stack spacing={6} w="full">
@@ -332,9 +198,7 @@ export function ContactCard({
           <ContactAvatar address={address} h="20" w="20" borderRadius={20} />
           <Stack spacing="1.5" fontWeight={500}>
             <Stack isInline align="center">
-              <Text fontSize="lg">
-                {`${firstName} ${lastName}`.trim() || t('...')}
-              </Text>
+              {fullName && <Text fontSize="lg">{fullName}</Text>}
               {mining && (
                 <ContactCardBadge bg="orange.010" color="orange.text">
                   {t('Mining...')}
@@ -353,7 +217,25 @@ export function ContactCard({
           </Stack>
         </Stack>
 
-        <Stack isInline align="center" spacing={1} w="full">
+        <Flex wrap="wrap" align="center" columnGap={1} rowGap={1} w="full">
+          {isAccount && (
+            <>
+              <IconButton2
+                icon={<UserIcon />}
+                onClick={() => onProfile(address)}
+              >
+                {t('Profile')}
+              </IconButton2>
+              <VDivider />
+              <IconButton2
+                icon={<MailIcon boxSize={5} />}
+                onClick={() => onMessage(address)}
+              >
+                {t('Message')}
+              </IconButton2>
+              <VDivider />
+            </>
+          )}
           <IconButton2 icon={<EditIcon />} onClick={onEditContact}>
             {t('Edit')}
           </IconButton2>
@@ -367,7 +249,6 @@ export function ContactCard({
                   title: t('Contact deleted'),
                   onAction: () => {
                     recoverInvite(dbkey)
-                    onRecoverContact(contact)
                   },
                   actionContent: t('Undo'),
                 })
@@ -391,22 +272,19 @@ export function ContactCard({
                 _focus={{
                   boxShadow: '0 0 0 3px rgb(255 102 102 /0.50)',
                 }}
+                isDisabled={!canSend}
                 onClick={onKillContact}
               >
                 {t('Terminate invitation')}
               </Button>
             </>
           )}
-        </Stack>
+        </Flex>
       </Stack>
 
       <Stack spacing={5} bg="gray.50" px={10} py={8} borderRadius="md">
         <Stack spacing={0}>
           <ContactStat label={t('Status')} value={status} pt={2} pb={3} />
-
-          {state !== IdentityStatus.Invite && !isInviteExpired && !mining && (
-            <ContactStat label={t('Address')} value={receiver} />
-          )}
 
           {stake > 0 && <ContactStat label={t('Stake')} value={toDna(stake)} />}
         </Stack>
@@ -440,7 +318,7 @@ export function ContactCard({
 
 export function IssueInviteDrawer({
   inviteeAddress,
-  isMining,
+  canSend,
   onIssue,
   onIssueFail,
   ...props
@@ -455,7 +333,7 @@ export function IssueInviteDrawer({
   const [isSubmitting, setIsSubmitting] = React.useState()
 
   return (
-    <AdDrawer isMining={isMining} {...props}>
+    <AdDrawer {...props}>
       <DrawerHeader>
         <ContactDrawerHeader address={dummyAddress}>
           {t('Invite new person')}
@@ -529,7 +407,12 @@ export function IssueInviteDrawer({
               </FormControl>
             </Collapse>
           </Box>
-          <PrimaryButton ml="auto" type="submit" isLoading={isSubmitting}>
+          <PrimaryButton
+            ml="auto"
+            type="submit"
+            isDisabled={!canSend}
+            isLoading={isSubmitting}
+          >
             {t('Create invitation')}
           </PrimaryButton>
         </Stack>

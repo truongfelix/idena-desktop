@@ -26,7 +26,7 @@ import {
 import {MediaKind, playableKind} from '../media-type'
 import {videoFrame} from '../image'
 import {scrollingParent} from '../scrolling'
-import {AudioPlayer, playAlone} from './audio-player'
+import {AudioPlayer, playAlone, takeLostFocus} from './audio-player'
 import {PictureIcon, PlayIcon, SoundIcon, VideoIcon} from './icons'
 import {Lightbox} from './lightbox'
 import {MUTED} from './theme'
@@ -354,6 +354,9 @@ function VideoPlayer({item, src, maxH, inList = false}) {
   const {t} = useTranslation()
   const ref = React.useRef()
   usePausedOutOfView(ref, inList)
+  React.useEffect(() => {
+    if (inList) takeLostFocus(ref.current)
+  }, [inList])
   const [paused, setPaused] = React.useState(true)
   const [refused, setRefused] = React.useState(false)
   // A still of it for its card in the lists, when the post brings none: the first picture, then one a second later.

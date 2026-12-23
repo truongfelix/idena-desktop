@@ -448,3 +448,12 @@ describe('what the contact list shows', () => {
     expect(contactListView([], 'zzz').status).toBe('notFound')
   })
 })
+
+it('finds a contact by its name in Social', () => {
+  const invites = [
+    {id: '1', firstName: '', lastName: '', receiver: '0xAB'},
+    {id: '2', firstName: 'Ada', lastName: ''},
+  ]
+  const {contacts} = contactListView(invites, 'bob', {'0xab': '@bob'})
+  expect(contacts.map(({id}) => id)).toEqual(['1'])
+})

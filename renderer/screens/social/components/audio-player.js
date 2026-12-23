@@ -25,6 +25,12 @@ export function playAlone(element) {
   playing = element
 }
 
+/** Gives the keyboard's place to `element` when the button it was on is gone: the ▶ the player takes the place of. */
+export function takeLostFocus(element) {
+  if (document.activeElement === document.body)
+    element?.focus({preventScroll: true})
+}
+
 const SPEEDS = [1, 1.5, 2]
 
 /**
@@ -34,6 +40,7 @@ const SPEEDS = [1, 1.5, 2]
 export function AudioPlayer({src, autoPlay = false}) {
   const {t} = useTranslation()
   const ref = React.useRef()
+  const buttonRef = React.useRef()
   const [isPlaying, setIsPlaying] = React.useState(false)
   const [refused, setRefused] = React.useState(false)
   const [at, setAt] = React.useState(0)
@@ -58,11 +65,12 @@ export function AudioPlayer({src, autoPlay = false}) {
     }
   }
   React.useEffect(() => {
-    if (autoPlay && isMeasured)
-      ref.current.play()?.catch((error) => {
-        // Paused at once by another player: it can still be played.
-        if (error?.name !== 'AbortError') setRefused(true)
-      })
+    if (!autoPlay || !isMeasured) return
+    takeLostFocus(buttonRef.current)
+    ref.current.play()?.catch((error) => {
+      // Paused at once by another player: it can still be played.
+      if (error?.name !== 'AbortError') setRefused(true)
+    })
   }, [autoPlay, isMeasured])
   React.useEffect(() => {
     if (ref.current) ref.current.playbackRate = speed
@@ -113,6 +121,7 @@ export function AudioPlayer({src, autoPlay = false}) {
         onError={() => setRefused(true)}
       />
       <IconButton
+        ref={buttonRef}
         isRound
         size="sm"
         colorScheme="blue"

@@ -1359,8 +1359,6 @@
   "A practice runs its Social part only: its Flips steps do not run.": "Una práctica ejecuta solo su parte de Social: sus pasos de Flips no se ejecutan.",
   "Run its Flips steps only": "Ejecutar solo sus pasos de Flips",
   "No contacts yet": "Todavía no hay contactos",
-  "No contact selected": "Ningún contacto seleccionado",
-  "Choose a contact in the list to see their status.": "Elija un contacto de la lista para ver su estado.",
   "The people you invite to Idena show here, with their status and age.": "Aquí aparecen las personas que invita a Idena, con su estado y edad.",
   "Show transaction details": "Mostrar detalles de la transacción",
   "You signed in to {{host}} with this account before, last on {{date}}.": "Ya inició sesión en {{host}} con esta cuenta; la última vez, el {{date}}.",

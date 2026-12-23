@@ -67,7 +67,7 @@ describe('textParts', () => {
   it('leaves alone what only looks like a site', () => {
     expect(
       urls(
-        'thanks.it works, node.js, README.md, v1.1.2, e.g. 3.5, bob@idena.io, bank.com@evil.site a.common ../x.com/y idena.io.exe @idena.io'
+        'thanks.it works, casa.es grande, fin.de l, node.js, README.md, v1.1.2, e.g. 3.5, bob@idena.io, bank.com@evil.site a.common ../x.com/y idena.io.exe @idena.io'
       )
     ).toEqual([])
     // Cyrillic letters before Latin ones: not the site of its end.

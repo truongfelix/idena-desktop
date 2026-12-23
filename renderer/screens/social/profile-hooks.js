@@ -17,17 +17,19 @@ import {
   readOffersFrom,
   readOffersTo,
 } from './vouching'
+import {calledAddresses} from './mentions'
 import {readIdentities} from './profile-lists'
 import {useModeratedProfile} from './moderation-hooks'
 
 /** How long a read profile or Trust count is shown before it is read again. */
 const PROFILE_STALE_MS = 10 * 60 * 1000
 
-/** The addresses a feed shows: the authors of its posts, answers and likes, and the tippers. */
+/** The addresses a feed shows: the authors of its posts, answers and likes, the tippers, and who is called by "@0x…". */
 export function feedAddresses(feed) {
   const addresses = new Set()
   const walk = (node) => {
     addresses.add(node.call.author)
+    calledAddresses(node.call.message).forEach((a) => addresses.add(a))
     for (const like of node.likeCalls || []) addresses.add(like.author)
     for (const tip of node.tips || []) if (tip.from) addresses.add(tip.from)
     for (const reply of node.replies || []) walk(reply)

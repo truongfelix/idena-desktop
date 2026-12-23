@@ -1349,8 +1349,6 @@
   "A practice runs its Social part only: its Flips steps do not run.": "Вежба покреће само његов део за Social: кораци за флипове се не извршавају.",
   "Run its Flips steps only": "Покрени само његове кораке за флипове",
   "No contacts yet": "Још нема контаката",
-  "No contact selected": "Контакт није изабран",
-  "Choose a contact in the list to see their status.": "Изаберите контакт са списка да бисте видели његов статус.",
   "The people you invite to Idena show here, with their status and age.": "Овде се приказују људи које позовете у Idena-у, са статусом и старошћу.",
   "Show transaction details": "Прикажи детаље трансакције",
   "You signed in to {{host}} with this account before, last on {{date}}.": "Већ сте се пријављивали на {{host}} овим налогом, последњи пут {{date}}.",

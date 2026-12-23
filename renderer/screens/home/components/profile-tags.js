@@ -140,7 +140,11 @@ export function ProfileTagList() {
                     {invitationRewardRatio: toPercent(inviteScore)}
                   )}
                 </Text>
-                <TextLink href="/contacts" color="white" lineHeight="base">
+                <TextLink
+                  href="/social?view=contacts"
+                  color="white"
+                  lineHeight="base"
+                >
                   {t('Check invites')}
                   <ChevronRightIcon />
                 </TextLink>

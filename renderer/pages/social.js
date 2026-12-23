@@ -27,6 +27,7 @@ import {
 } from '../screens/social/views/common'
 import {Home} from '../screens/social/views/home'
 import {Notifications} from '../screens/social/views/inbox'
+import {ContactsView} from '../screens/social/views/contacts'
 import {ProfileView} from '../screens/social/views/profile'
 import {WaitingLine} from '../screens/social/components/waiting-line'
 import {BackToTop} from '../screens/social/components/back-to-top'
@@ -63,6 +64,7 @@ const View = {
   Feed: 'feed',
   Messages: 'messages',
   Notifications: 'notifications',
+  Contacts: 'contacts',
   Profile: 'profile',
   Settings: 'settings',
   Moderation: 'moderation',
@@ -77,8 +79,8 @@ const viewOf = ({view, inbox}) => {
 }
 
 /**
- * idena.social, read from the app's own node and laid out as the phone app's Social tab: four tabs, Feed (the search
- * with the feed's filter at its end), Messages, Notifications and Profile (yours; its ⚙ opens Social settings: the
+ * idena.social, read from the app's own node and laid out as the phone app's Social tab: five tabs, Feed (the search
+ * with the feed's filter at its end), Messages, Notifications, Contacts (the people invited) and Profile (yours; its ⚙ opens Social settings: the
  * people and topics followed, what is muted, blocked and hidden); a thread, another profile or a topic opens on top.
  */
 export default function SocialPage() {
@@ -151,18 +153,16 @@ export default function SocialPage() {
   const openProfileRef = React.useRef(openProfile)
   openProfileRef.current = openProfile
   const {profiles} = social
-  const mentions = React.useMemo(
-    () => ({
+  const mentions = React.useMemo(() => {
+    const names = shownNames(profiles)
+    return {
+      names,
       addressOf: new Map(
-        Object.entries(shownNames(profiles)).map(([address, name]) => [
-          name.slice(1),
-          address,
-        ])
+        Object.entries(names).map(([address, name]) => [name.slice(1), address])
       ),
       open: (address) => openProfileRef.current(address),
-    }),
-    [profiles]
-  )
+    }
+  }, [profiles])
   // A conversation by its key: its participants, lowercase, sorted, joined by "-", after "clear:" or "public:" for
   // those kinds of contract v7's messages; or a group's (groups.js).
   const isChatKey = (key) =>
@@ -174,7 +174,12 @@ export default function SocialPage() {
   // A group to make ("new") or to change (its key).
   const groupEdit =
     query.group === 'new' || isChatKey(query.group) ? query.group : null
+  const contact =
+    view === View.Contacts && query.contact !== undefined
+      ? String(query.contact)
+      : null
   const onPage =
+    contact !== null ||
     query.list !== undefined ||
     chatKey !== null ||
     groupEdit !== null ||
@@ -401,6 +406,29 @@ export default function SocialPage() {
         newGroup={() => go({group: 'new'})}
       />
     )
+  else if (view === View.Contacts)
+    content = (
+      <ContactsView
+        contact={contact}
+        isInviting={query.new !== undefined}
+        invitee={query.invitee}
+        openContact={(id) => go({view: View.Contacts, contact: id})}
+        closeContact={() => router.back()}
+        setInviting={(isOpen) =>
+          // Not a step of the history: the way back never opens the drawer again.
+          router.replace(
+            {
+              pathname: '/social',
+              query: {view: View.Contacts, ...(isOpen ? {new: 1} : {})},
+            },
+            undefined,
+            {shallow: true}
+          )
+        }
+        openProfile={openProfile}
+        openChat={openChat}
+      />
+    )
   else if (view === View.Notifications)
     content = (
       <Notifications
@@ -527,6 +555,12 @@ export default function SocialPage() {
                           onClick={() => go({view: View.Notifications})}
                         >
                           {t('Notifications')}
+                        </TabButton>
+                        <TabButton
+                          isActive={view === View.Contacts}
+                          onClick={() => go({view: View.Contacts})}
+                        >
+                          {t('Contacts')}
                         </TabButton>
                         <TabButton
                           isActive={view === View.Profile}

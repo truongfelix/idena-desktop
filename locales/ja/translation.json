@@ -1333,8 +1333,6 @@
   "A practice runs its Social part only: its Flips steps do not run.": "練習ではソーシャルの部分だけを実行します。フリップのステップは実行されません。",
   "Run its Flips steps only": "フリップのステップだけを実行",
   "No contacts yet": "まだ連絡先がありません",
-  "No contact selected": "連絡先が選択されていません",
-  "Choose a contact in the list to see their status.": "一覧から連絡先を選ぶと、その状態が表示されます。",
   "The people you invite to Idena show here, with their status and age.": "Idenaに招待した人が、状態と年齢とともにここに表示されます。",
   "Show transaction details": "取引の詳細を表示",
   "You signed in to {{host}} with this account before, last on {{date}}.": "このアカウントで{{host}}にログインしたことがあります。前回は{{date}}です。",

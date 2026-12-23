@@ -1359,8 +1359,6 @@
   "A practice runs its Social part only: its Flips steps do not run.": "Проба выполняет только его часть в Social: шаги раздела «Флипы» не выполняются.",
   "Run its Flips steps only": "Выполнить только шаги раздела «Флипы»",
   "No contacts yet": "Контактов пока нет",
-  "No contact selected": "Контакт не выбран",
-  "Choose a contact in the list to see their status.": "Выберите контакт в списке, чтобы увидеть его статус.",
   "The people you invite to Idena show here, with their status and age.": "Здесь показаны люди, которых вы пригласили в Idena, их статус и возраст.",
   "Show transaction details": "Показать детали транзакции",
   "You signed in to {{host}} with this account before, last on {{date}}.": "Вы уже входили на {{host}} с этим аккаунтом, последний раз {{date}}.",

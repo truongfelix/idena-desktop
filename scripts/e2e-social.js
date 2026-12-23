@@ -28,7 +28,6 @@ const SCREENS = [
   'home',
   'wallets',
   'flips/list',
-  'contacts',
   'agents',
   'oracles/list',
   'oracles/new',
@@ -38,6 +37,7 @@ const SCREENS = [
   'settings/node',
   'social',
   'social?view=settings',
+  'social?view=contacts',
 ]
 
 // On Linux the app opens an address with xdg-open: this one writes it down instead.
@@ -144,6 +144,69 @@ const steps = {
       'the address is the one written'
     )
     assert(!page.url().includes('post='))
+  },
+
+  "an account's address in a post opens its profile": async ({
+    page,
+    open,
+    people,
+  }) => {
+    await open('')
+    const {address} = people.alice
+    const link = page.locator(`button[title="${address.toLowerCase()}"]`)
+    // By the name it claimed.
+    await link.filter({hasText: '@alice'}).waitFor()
+    await link.click()
+    await page.waitForURL(new RegExp(`address=${address}`, 'i'))
+    await page.getByRole('heading', {name: '@alice'}).waitFor()
+  },
+
+  'the contacts are in Social, and an invitation is sent from there': async ({
+    page,
+    node,
+    open,
+    people,
+  }) => {
+    const {alice, stranger} = people
+    await page.evaluate(
+      (receiver) =>
+        window.invitesDb.addInvite({
+          receiver,
+          firstName: 'Ada',
+          lastName: 'Lovelace',
+          activated: true,
+        }),
+      alice.address
+    )
+    const identity = node.methods.dna_identity
+    node.methods.dna_identity = (params) => ({
+      ...identity(params),
+      invites: 1,
+    })
+    node.methods.dna_sendInvite = () => ({
+      hash: `0x${'9'.repeat(64)}`,
+      receiver: stranger.address,
+      key: 'the-code',
+    })
+    await open('?view=contacts')
+    await page.getByRole('button', {name: 'Ada Lovelace'}).click()
+    await page.getByRole('button', {name: 'Profile', exact: true}).click()
+    await page.getByRole('heading', {name: '@alice'}).waitFor()
+    const back = page.getByRole('button', {name: 'Back', exact: true})
+    await back.click()
+    await page.getByText('Delete contact').waitFor()
+    await back.click()
+
+    await page.getByRole('button', {name: 'Invite people'}).click()
+    await page.getByLabel('First name').fill('Grace')
+    await page.getByRole('button', {name: 'Create invitation'}).click()
+    await page.getByText('Delete contact').waitFor()
+    await page.getByText('Grace').waitFor()
+    // Back is the list, without the drawer.
+    await back.click()
+    await page.getByRole('button', {name: 'Grace'}).waitFor()
+    assert.equal(await page.getByText('Create invitation').count(), 0)
+    node.methods.dna_identity = identity
   },
 
   'the settings of Social open from the profile, and Back returns': async ({

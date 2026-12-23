@@ -6,10 +6,10 @@
 const REORDERING = '\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069'
 
 // The endings that make a site of a name written without "https://". Not those that are also a file's ("README.md"); a
-// name ending as a word does ("thanks.it works") needs a path after it.
+// name ending as a word does ("thanks.it works", "casa.es grande") needs a path after it.
 const SITE_ENDINGS =
-  'com|org|net|io|dev|app|social|info|xyz|ai|gg|tv|eu|co|co\\.uk|uk|de|fr|es|ru|ua|pt|nl|ch|jp|site|online|tech|wiki|today|news|blog|cloud|network|finance|foundation|edu|gov'
-const WORD_ENDINGS = 'me|be|ly|to|it|us'
+  'com|org|net|io|dev|app|social|info|xyz|ai|gg|tv|eu|co\\.uk|uk|fr|ru|ua|pt|nl|ch|jp|site|online|tech|wiki|today|news|blog|cloud|network|finance|foundation|edu|gov'
+const WORD_ENDINGS = 'me|be|ly|to|it|us|de|es|co'
 
 const REST = `[^\\s<>"${REORDERING}]`
 const LABELS = '(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+'
