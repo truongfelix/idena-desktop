@@ -12,20 +12,20 @@ import {
   PageTitle,
   VDivider,
 } from '../shared/components/components'
-import {
-  ReceiveDnaDrawer,
-  SendDnaDrawer,
-  TotalAmount,
-  WalletCard,
-  TransactionDetailsDrawer,
-  WalletTransactionList,
-} from '../screens/wallets/containers'
 import {useTransactionDetailsDrawer} from '../screens/wallets/hooks'
 import {useFailToast} from '../shared/hooks/use-toast'
 import {useIdentityState} from '../shared/providers/identity-context'
 import {areSameCaseInsensitive} from '../shared/utils/utils'
 import {TransactionHistory} from '../screens/history/components'
 import {SendOutIcon} from '../shared/components/icons'
+import {
+  TotalAmount,
+  WalletCard,
+} from '../screens/wallets/containers/wallet-card'
+import {SendDnaDrawer} from '../screens/wallets/containers/send-drawer'
+import {ReceiveDnaDrawer} from '../screens/wallets/containers/receive-drawer'
+import {TransactionDetailsDrawer} from '../screens/wallets/containers/transaction-details'
+import {WalletTransactionList} from '../screens/wallets/containers/transaction-list'
 
 export default function WalletsPage() {
   const {t} = useTranslation(['translation', 'error'])

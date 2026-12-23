@@ -19,10 +19,6 @@ import {WalletIcon} from '../../shared/components/icons'
 import {mapToFriendlyStatus} from '../../shared/providers/identity-context'
 import {toLocaleDna} from '../../shared/utils/utils'
 import {useTransactionPages} from './hooks'
-import {
-  TransactionDetailsDrawer,
-  TransactionDetailsLink,
-} from '../wallets/containers'
 import {useTransactionDetailsDrawer} from '../wallets/hooks'
 import {
   CeremonyResult,
@@ -39,6 +35,8 @@ import {
 import {ShownName} from '../social/components/profile-public'
 import {FillPlaceholder} from '../../shared/components/fill'
 import {OutlineButton} from '../../shared/components/button'
+import {TransactionDetailsDrawer} from '../wallets/containers/transaction-details'
+import {TransactionDetailsLink} from '../wallets/containers/transaction-list'
 
 const ROWS_STEP = 20
 

@@ -10,7 +10,6 @@ import {
 } from '@chakra-ui/react'
 import {useRouter} from 'next/router'
 import {useTranslation} from 'react-i18next'
-import {UserInlineCard} from '../../screens/home/components'
 import {
   TableValidationDesc,
   ValidationReportBlockOverview,
@@ -52,6 +51,7 @@ import {useEpochState} from '../../shared/providers/epoch-context'
 import {useIdentity} from '../../shared/providers/identity-context'
 import {IdentityStatus} from '../../shared/types'
 import {toLocaleDna, toPercent} from '../../shared/utils/utils'
+import {UserInlineCard} from '../../screens/home/components/user-card'
 
 export default function ValidationReport() {
   const {t, i18n} = useTranslation()

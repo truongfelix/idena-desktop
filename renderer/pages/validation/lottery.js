@@ -22,8 +22,8 @@ import {useAutoCloseValidationToast} from '../../screens/validation/hooks/use-va
 import {EpochPeriod, IdentityStatus} from '../../shared/types'
 import {canValidate} from '../../screens/validation/utils'
 import {useIdentity} from '../../shared/providers/identity-context'
-import {Status} from '../../shared/components/sidebar'
 import {useRotatingAds} from '../../screens/oracles/ads/hooks'
+import {Status} from '../../shared/components/sidebar/node-status'
 
 const shouldForwardProp = (prop) =>
   isValidMotionProp(prop) || ['children'].includes(prop)

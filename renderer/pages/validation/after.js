@@ -28,11 +28,11 @@ import {
   useNodeConnection,
 } from '../../screens/validation/connection'
 import {ErrorAlert} from '../../shared/components/components'
-import {Status} from '../../shared/components/sidebar'
 import {useEpochState} from '../../shared/providers/epoch-context'
 import {useIdentity} from '../../shared/providers/identity-context'
 import {useTimingState} from '../../shared/providers/timing-context'
 import {EpochPeriod, IdentityStatus} from '../../shared/types'
+import {Status} from '../../shared/components/sidebar/node-status'
 
 export default function AfterValidationPage() {
   const {t} = useTranslation()

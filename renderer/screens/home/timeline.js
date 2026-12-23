@@ -11,8 +11,8 @@ import {useChainState} from '../../shared/providers/chain-context'
 import {useIdentityHistory} from '../history/hooks'
 import {HistoryTab, parseHistoryTab} from '../history/utils'
 import {CeremoniesTab, MiningTab, StaleReadNote} from '../history/components'
-import {UserInlineCard} from './components'
 import {FillPlaceholder} from '../../shared/components/fill'
+import {UserInlineCard} from './components/user-card'
 
 export function TimelineContent({
   tab,

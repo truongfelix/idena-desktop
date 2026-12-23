@@ -14,23 +14,6 @@ import {useRouter} from 'next/router'
 import {useIdentityState} from '../shared/providers/identity-context'
 import {useEpochState} from '../shared/providers/epoch-context'
 import {
-  UserInlineCard,
-  UserStatList,
-  UserStatValue,
-  SpoilInviteDrawer,
-  SpoilInviteForm,
-  ActivateInviteForm,
-  UserStat,
-  UserStatLabel,
-  ActivateMiningForm,
-  KillIdentityDrawer,
-  KillForm,
-  CommunityAlert,
-  ProfileTagList,
-  ReplenishStakeDrawer,
-  AnnotatedUserStat,
-} from '../screens/home/components'
-import {
   PrimaryButton,
   IconButton2,
   SecondaryButton,
@@ -95,6 +78,27 @@ import {
   OtherIdentity,
 } from '../screens/home/timeline'
 import {FillPlaceholder} from '../shared/components/fill'
+import {
+  UserInlineCard,
+  UserStatList,
+  UserStatValue,
+  UserStat,
+  UserStatLabel,
+  AnnotatedUserStat,
+} from '../screens/home/components/user-card'
+import {
+  SpoilInviteDrawer,
+  SpoilInviteForm,
+  ActivateInviteForm,
+} from '../screens/home/components/invite-forms'
+import {ActivateMiningForm} from '../screens/home/components/mining'
+import {
+  KillIdentityDrawer,
+  KillForm,
+} from '../screens/home/components/terminate-identity'
+import {CommunityAlert} from '../screens/home/components/community-alert'
+import {ProfileTagList} from '../screens/home/components/profile-tags'
+import {ReplenishStakeDrawer} from '../screens/home/components/stake-drawer'
 
 export default function ProfilePage() {
   const {
