@@ -17,6 +17,7 @@ and its text goes in the release's "What's new".
   could send it, and its coins, twice.
 - **Votes.** A vote is two transactions. When the app was closed between them, or the second one failed, the vote was
   paid but not counted: the app now sends the second one by itself.
+- **Flips.** A flip already sent and waiting for its block could be sent a second time.
 - **Votings.** A tab clicked while the list was still loading did nothing.
 - **Votings.** Opened right after a start, the To Do list could say there were no votings while the sidebar counted
   some, forget which ones you had seen, or skip its first page.
