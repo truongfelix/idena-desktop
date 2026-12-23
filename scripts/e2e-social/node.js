@@ -4,18 +4,26 @@
 
 const http = require('http')
 const {createHash} = require('crypto')
+const {addVotings} = require('./votings')
 
 const hex = (bytes) => Buffer.from(bytes).toString('hex')
 const text = (value) => `0x${hex(Buffer.from(value, 'utf8'))}`
 
-/** A file's address as the stand-in gives it: the shape of a version 1 CID. */
+/** A file's address: a version 1 CID (raw, sha2-256), which the app can read. */
 const cidOf = (bytes) => {
   const alphabet = 'abcdefghijklmnopqrstuvwxyz234567'
-  const digest = createHash('sha512').update(bytes).digest()
-  return `bafkrei${Array.from(
-    digest.subarray(0, 52),
-    (byte) => alphabet[byte % 32]
-  ).join('')}`
+  const cid = [
+    1,
+    0x55,
+    0x12,
+    32,
+    ...createHash('sha256').update(bytes).digest(),
+  ]
+  const bits = cid.map((byte) => byte.toString(2).padStart(8, '0')).join('')
+  return `b${bits
+    .match(/.{1,5}/g)
+    .map((five) => alphabet[parseInt(five.padEnd(5, '0'), 2)])
+    .join('')}`
 }
 
 /** The accounts of the tests, each from a fixed private key: {address, pubkey, sign}. */
@@ -71,6 +79,10 @@ function createNode({me, accounts, contract, head}) {
     // The transfers the app asked for, and the hashes of the transactions a block holds.
     transfers: [],
     mined: new Set(),
+    // What a transaction changes once a block holds it, by hash.
+    effects: new Map(),
+    // The profiles on IPFS, by address.
+    profiles: {},
     // Who gives their Trust to an address: {address: [givers' addresses]}.
     trust: {},
     epoch: {
@@ -114,6 +126,7 @@ function createNode({me, accounts, contract, head}) {
         flips: [],
         requiredFlips: 0,
         invitees: [],
+        profileHash: state.profiles[address.toLowerCase()] ?? '',
       }
     },
     dna_getBalance: () => ({
@@ -231,13 +244,15 @@ function createNode({me, accounts, contract, head}) {
     })
   })
 
-  return {
+  const node = {
     state,
     // A test adds its own answers here, or replaces one.
     methods,
     /** Puts a transaction in a new block. */
     mineTx(hash) {
       state.mined.add(hash)
+      state.effects.get(hash)?.()
+      state.effects.delete(hash)
       state.head += 1
     },
     /** Keeps a file on the stand-in's IPFS: its ipfs:// address. */
@@ -280,6 +295,8 @@ function createNode({me, accounts, contract, head}) {
       server.close()
     },
   }
+  addVotings(node, {me})
+  return node
 }
 
 module.exports = {createNode, makeAccounts}
