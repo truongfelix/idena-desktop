@@ -32,7 +32,7 @@ import {
   estimateReviewFees,
   reviewAdHex,
 } from './review-fees'
-import {DnaInput} from '../votings/components'
+import {DnaInput} from '../votings/number-inputs'
 import {useFormatDna} from '../../../shared/hooks/hooks'
 import {useBalance, useCoinbase} from '../../../shared/hooks/use-node-query'
 import {adImageThumbSrc, validateAd} from './ad-content'

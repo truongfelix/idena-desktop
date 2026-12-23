@@ -47,21 +47,22 @@ import {
 } from '../../../shared/components/components'
 import {VotingStatus} from '../../../shared/types'
 
+import {VotingBadge} from './components'
 import {
-  VotingBadge,
   OracleDrawerHeader,
   OracleDrawerBody,
   OracleFormControl,
   OracleFormHelper,
   OracleFormHelperText,
+  OracleFormHelperSmall,
+} from './drawer-parts'
+import {
   PresetFormControl,
-  DnaInput,
   PresetFormControlOption,
   PresetFormControlHelperText,
   PresetFormControlInputBox,
-  BlockInput,
-  OracleFormHelperSmall,
-} from './components'
+} from './new-voting-form'
+import {DnaInput, BlockInput} from './number-inputs'
 import {
   InfoButton,
   PrimaryButton,

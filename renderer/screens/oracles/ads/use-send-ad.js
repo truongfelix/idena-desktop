@@ -6,11 +6,11 @@ import {callRpc, prependHex} from '../../../shared/utils/utils'
 import {fetchNetworkSize} from '../../../shared/api/dna'
 import {fetchProfileAds, sendToIpfs, sendTx} from './utils'
 import {TxType} from '../../../shared/types'
+import {votingMinStake} from '../votings/utils'
 import {
   buildContractDeploymentArgs,
   createContractCaller,
-  votingMinStake,
-} from '../votings/utils'
+} from '../votings/contract-calls'
 import {ChangeProfileAttachment} from '../../../shared/models/changeProfileAttachment'
 import {BurnAttachment} from '../../../shared/models/burnAttachment'
 import {AdBurnKey} from '../../../shared/models/adBurnKey'

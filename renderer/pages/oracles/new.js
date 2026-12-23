@@ -28,20 +28,6 @@ import {
   PageTitle,
 } from '../../shared/components/components'
 import {PrimaryButton} from '../../shared/components/button'
-import {createNewVotingMachine} from '../../screens/oracles/votings/machines'
-import {
-  DnaInput,
-  NewVotingFormSkeleton,
-  NewOracleFormHelperText,
-  VotingInlineFormControl,
-  VotingOptionInput,
-  NewVotingFormSubtitle,
-  PercentInput,
-  PresetFormControl,
-  PresetFormControlOption,
-  PresetFormControlInputBox,
-  NumberInput,
-} from '../../screens/oracles/votings/components'
 import {
   votingMinStake,
   durationPreset,
@@ -52,11 +38,6 @@ import {
   hasValuableOptions,
 } from '../../screens/oracles/votings/utils'
 import {eitherState, isAddress, toLocaleDna} from '../../shared/utils/utils'
-import {
-  NewOraclePresetDialog,
-  ReviewVotingDrawer,
-  VotingDurationInput,
-} from '../../screens/oracles/votings/containers'
 import {VotingStatus} from '../../shared/types'
 import {useEpochState} from '../../shared/providers/epoch-context'
 import {useIdentityState} from '../../shared/providers/identity-context'
@@ -65,6 +46,25 @@ import {ErrorState} from '../../shared/components/states'
 import {useChainState} from '../../shared/providers/chain-context'
 import {ChevronDownIcon, ChevronUpIcon} from '../../shared/components/icons'
 import {useClosePage} from '../../shared/utils/page-history'
+import {createNewVotingMachine} from '../../screens/oracles/votings/new-voting-machine'
+import {
+  DnaInput,
+  PercentInput,
+  NumberInput,
+} from '../../screens/oracles/votings/number-inputs'
+import {
+  NewVotingFormSkeleton,
+  NewOracleFormHelperText,
+  VotingInlineFormControl,
+  VotingOptionInput,
+  NewVotingFormSubtitle,
+  PresetFormControl,
+  PresetFormControlOption,
+  PresetFormControlInputBox,
+  VotingDurationInput,
+} from '../../screens/oracles/votings/new-voting-form'
+import {ReviewVotingDrawer} from '../../screens/oracles/votings/review-voting-drawer'
+import {NewOraclePresetDialog} from '../../screens/oracles/votings/new-voting-preset-dialog'
 
 dayjs.extend(duration)
 dayjs.extend(relativeTime)

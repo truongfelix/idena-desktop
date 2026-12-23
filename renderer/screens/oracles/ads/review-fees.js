@@ -1,6 +1,5 @@
 /* global BigInt */
 import {TxType} from '../../../shared/types'
-import {buildContractDeploymentArgs} from '../votings/utils'
 import {ContractRpcMode} from '../votings/types'
 import {fromWei, storeToIpfsPayload, toHex, toWei} from '../../social/posting'
 import {buildAdReviewVoting} from './review-voting'

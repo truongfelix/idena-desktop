@@ -2,109 +2,26 @@
 import React from 'react'
 import {
   Flex,
-  Heading,
   Stack,
-  FormControl,
-  FormLabel,
-  FormHelperText,
   Badge,
   Radio,
   Text,
   Box,
   Skeleton,
   useTheme,
-  Divider,
   Button,
-  IconButton,
+  Stat,
+  StatLabel,
+  StatNumber,
+  HStack,
 } from '@chakra-ui/react'
 import {useTranslation} from 'react-i18next'
-import {
-  DrawerHeader,
-  DrawerBody,
-  Input,
-  HDivider,
-  ChainedInputGroup,
-  ChainedInputAddon,
-  Tooltip,
-  SmallText,
-} from '../../../shared/components/components'
-import {clampValue} from '../../../shared/utils/utils'
-import {ArrowUpIcon, CrossSmallIcon} from '../../../shared/components/icons'
-
-export function OracleDrawerHeader({
-  icon: DrawerIcon,
-  colorScheme = 'blue',
-  children,
-  ...props
-}) {
-  return (
-    <DrawerHeader mb={8} {...props}>
-      <Flex
-        align="center"
-        justify="center"
-        bg={`${colorScheme}.012`}
-        h={12}
-        w={12}
-        rounded="xl"
-      >
-        <DrawerIcon w="6" h="6" color={`${colorScheme}.500`} />
-      </Flex>
-      <Heading
-        color="brandGray.500"
-        fontSize="lg"
-        fontWeight={500}
-        lineHeight="base"
-        mt={4}
-      >
-        {children}
-      </Heading>
-    </DrawerHeader>
-  )
-}
-
-export function OracleDrawerBody(props) {
-  return (
-    <DrawerBody>
-      <Stack spacing={5} {...props} />
-    </DrawerBody>
-  )
-}
-
-export function OracleFormControl({label, children, ...props}) {
-  return (
-    <FormControl {...props}>
-      <FormLabel color="brandGray.500" mb={2}>
-        {label}
-      </FormLabel>
-      {children}
-    </FormControl>
-  )
-}
-export function OracleFormHelper({label, value, ...props}) {
-  return (
-    <Flex justify="space-between" {...props}>
-      <OracleFormHelperText>{label}</OracleFormHelperText>
-      <OracleFormHelperValue>{value}</OracleFormHelperValue>
-    </Flex>
-  )
-}
-
-export function OracleFormHelperText(props) {
-  return <FormHelperText color="muted" fontSize="md" {...props} />
-}
-
-export function OracleFormHelperValue(props) {
-  return <FormHelperText color="gray.500" fontSize="md" {...props} />
-}
-
-export function OracleFormHelperSmall({label, value, ...props}) {
-  return (
-    <Flex {...props}>
-      <SmallText w="24">{label}</SmallText>
-      <SmallText color="gray.500">{value}</SmallText>
-    </Flex>
-  )
-}
+import {HDivider, Avatar} from '../../../shared/components/components'
+import {ArrowUpIcon, TickIcon} from '../../../shared/components/icons'
+import {VotingStatus} from '../../../shared/types'
+import {useIdentityState} from '../../../shared/providers/identity-context'
+import {useShownName} from '../../social/components/profile-public'
+import {shortAddress} from '../../social/people'
 
 export function VotingBadge(props) {
   return (
@@ -119,198 +36,6 @@ export function VotingBadge(props) {
       px={3}
       {...props}
     />
-  )
-}
-
-export function VotingInlineFormControl({
-  htmlFor,
-  label,
-  tooltip,
-  children,
-  ...props
-}) {
-  return (
-    <FormControl display="inline-flex" {...props}>
-      {tooltip ? (
-        <FormLabel htmlFor={htmlFor} color="muted" py={2} minW={32} w={32}>
-          <Tooltip label={tooltip} placement="top" zIndex="tooltip">
-            <Text
-              as="span"
-              borderBottomStyle="dotted"
-              borderBottomWidth="1px"
-              borderBottomColor="muted"
-              cursor="help"
-            >
-              {label}
-            </Text>
-          </Tooltip>
-        </FormLabel>
-      ) : (
-        <FormLabel htmlFor={htmlFor} color="muted" py={2} minW={32} w={32}>
-          {label}
-        </FormLabel>
-      )}
-      <Box w="md">{children}</Box>
-    </FormControl>
-  )
-}
-
-export function DnaInput(props) {
-  const {isDisabled} = props
-
-  return (
-    <ChainedInputGroup>
-      <ChainedNumberInput min={0} {...props} />
-      <ChainedInputAddon isDisabled={isDisabled}>iDNA</ChainedInputAddon>
-    </ChainedInputGroup>
-  )
-}
-
-export function PercentInput(props) {
-  const {isDisabled} = props
-
-  return (
-    <ChainedInputGroup>
-      <ChainedNumberInput
-        min={0}
-        max={100}
-        step={1}
-        preventInvalidInput
-        {...props}
-      />
-      <ChainedInputAddon isDisabled={isDisabled}>%</ChainedInputAddon>
-    </ChainedInputGroup>
-  )
-}
-
-export function BlockInput(props) {
-  const {t} = useTranslation()
-
-  const {isDisabled} = props
-
-  return (
-    <ChainedInputGroup>
-      <ChainedNumberInput
-        min={0}
-        max={157000000}
-        step={1}
-        preventInvalidInput
-        {...props}
-      />
-      <ChainedInputAddon isDisabled={isDisabled}>
-        {t('Blocks')}
-      </ChainedInputAddon>
-    </ChainedInputGroup>
-  )
-}
-
-export function NumberInput({
-  min,
-  max = Number.MAX_VALUE,
-  preventInvalidInput = false,
-  onChange,
-  onClamp,
-  ...props
-}) {
-  return (
-    <Input
-      type="number"
-      min={min}
-      max={max}
-      onBlur={({target}) => {
-        const {id, value} = target
-        if (!target.checkValidity()) {
-          const clampedValue = clampValue(min, max, Number(value))
-          onChange({
-            target: {
-              id,
-              value: clampedValue,
-            },
-          })
-          if (onClamp) onClamp(clampedValue)
-        }
-      }}
-      onChange={(e) => {
-        if (preventInvalidInput) {
-          if (e.target.checkValidity()) onChange(e)
-          // eslint-disable-next-line no-unused-expressions
-        } else onChange?.(e)
-      }}
-      {...props}
-    />
-  )
-}
-
-export function ChainedNumberInput(props) {
-  const {isDisabled, bg, _hover} = props
-
-  const borderRightColor = isDisabled ? 'gray.50' : bg
-
-  return (
-    <NumberInput
-      borderRightColor={borderRightColor}
-      borderTopRightRadius={0}
-      borderBottomRightRadius={0}
-      _hover={{
-        borderRightColor,
-        ..._hover,
-      }}
-      {...props}
-    />
-  )
-}
-
-export function VotingOptionInput({
-  isLast,
-  isDisabled,
-  onAddOption,
-  onRemoveOption,
-  ...props
-}) {
-  const {t} = useTranslation()
-  return (
-    <>
-      <Flex align="center" justify="space-between">
-        <Stack isInline spacing={1} flex={1}>
-          <Flex h={6} w={6} align="center" justify="center">
-            <Box bg="muted" borderRadius="full" h={1} w={1} />
-          </Flex>
-          <Input
-            border="none"
-            px={0}
-            h="auto"
-            _focus={null}
-            _placeholder={{
-              color: 'muted',
-            }}
-            onFocus={() => {
-              if (isLast) onAddOption()
-            }}
-            {...props}
-          />
-        </Stack>
-        <IconButton
-          aria-label={t('Remove')}
-          icon={<CrossSmallIcon />}
-          isDisabled={isDisabled}
-          bg="unset"
-          color="muted"
-          fontSize={20}
-          w={5}
-          minW={5}
-          h={5}
-          p={0}
-          _hover={{
-            bg: 'gray.50',
-          }}
-          _focus={{
-            bg: 'gray.50',
-          }}
-          onClick={onRemoveOption}
-        />
-      </Flex>
-      {!isLast && <Divider borderBottomColor="gray.300" mx={-1} />}
-    </>
   )
 }
 
@@ -387,48 +112,6 @@ export const VotingOption = React.forwardRef(
 )
 VotingOption.displayName = 'VotingOption'
 
-export function NewVotingFormSkeleton() {
-  return (
-    <Stack spacing={3} my={8} w="xl">
-      {Array.from({length: 6}).map((_, idx) => (
-        <VotingSkeleton h={idx === 1 ? 32 : 8} key={idx} />
-      ))}
-    </Stack>
-  )
-}
-
-export function NewOracleFormHelperText(props) {
-  return <OracleFormHelperText fontSize="sm" {...props} />
-}
-
-export function NewVotingFormSubtitle(props) {
-  return <Heading as="h2" fontSize="md" fontWeight="bold" mt={4} {...props} />
-}
-
-export function PresetFormControl({tooltip, children, ...props}) {
-  return (
-    <VotingInlineFormControl tooltip={tooltip} {...props}>
-      <Stack flex={1}>{children}</Stack>
-    </VotingInlineFormControl>
-  )
-}
-
-export function PresetFormControlOption(props) {
-  return (
-    <Box borderColor="gray.300" borderWidth={1} borderRadius="md" px="3" py="2">
-      <Radio {...props} />
-    </Box>
-  )
-}
-
-export function PresetFormControlInputBox(props) {
-  return <Box {...props} />
-}
-
-export function PresetFormControlHelperText(props) {
-  return <NewOracleFormHelperText textAlign="right" {...props} />
-}
-
 export function ScrollToTop({scrollableRef, ...props}) {
   const [opacity, setOpacity] = React.useState(0)
   const lastOpacity = React.useRef(Number.EPSILON)
@@ -485,3 +168,123 @@ export function ScrollToTop({scrollableRef, ...props}) {
     />
   )
 }
+
+export function VotingStatusBadge({status, ...props}) {
+  const colors = (() => {
+    switch (status?.toLowerCase()) {
+      case VotingStatus.Pending:
+        return {
+          bg: 'purple.020',
+          color: 'purple.text',
+        }
+      case VotingStatus.Open:
+        return {
+          bg: 'green.020',
+          color: 'green.text',
+        }
+      case VotingStatus.Voted:
+        return {
+          bg: 'blue.020',
+          color: 'blue.500',
+        }
+      case VotingStatus.Deploying:
+      case VotingStatus.Funding:
+      case VotingStatus.Starting:
+        return {
+          bg: 'orange.020',
+          color: 'orange.text',
+        }
+      case VotingStatus.Counting:
+        return {
+          bg: 'red.020',
+          color: 'red.text',
+        }
+      case VotingStatus.CanBeProlonged:
+        return {
+          bg: 'orange.010',
+          color: 'orange.text',
+        }
+      case VotingStatus.Archived:
+        return {
+          bg: 'gray.300',
+          color: 'muted',
+        }
+      default:
+    }
+  })()
+
+  return <VotingBadge {...colors} {...props} />
+}
+
+export function AsideStat({label, value, ...props}) {
+  return (
+    <Stat {...props}>
+      <StatLabel color="muted" fontSize="md">
+        {label}
+      </StatLabel>
+      <StatNumber fontSize="base" fontWeight={500}>
+        {value}
+      </StatNumber>
+    </Stat>
+  )
+}
+
+/** "Author": the robot and the name shown for `address` (else its short address), "(you)" for one's own. */
+export function VotingAuthor({address, ...props}) {
+  const {t} = useTranslation()
+  const {address: me} = useIdentityState()
+  const name = useShownName(address)
+  if (!address) return null
+  const own = String(address).toLowerCase() === String(me).toLowerCase()
+  return (
+    <AsideStat
+      label={t('Author')}
+      value={
+        <HStack spacing={2} as="span">
+          <Avatar address={address} w={5} h={5} />
+          <Text as="span" title={address}>
+            {name || shortAddress(address)}
+            {own && ` ${t('(you)')}`}
+          </Text>
+        </HStack>
+      }
+      {...props}
+    />
+  )
+}
+
+export const VotingFilter = React.forwardRef(
+  ({value, isChecked, children, ...props}, ref) => (
+    <VotingStatusBadge
+      ref={ref}
+      as="button"
+      type="button"
+      value={value}
+      aria-pressed={Boolean(isChecked)}
+      _focus={{outline: 0}}
+      _focusVisible={{boxShadow: 'outline'}}
+      pl={isChecked ? 1 : 3}
+      {...props}
+    >
+      <Stack isInline spacing={1}>
+        {isChecked && <TickIcon boxSize="4" animation="0.3s both zoomIn" />}
+        <Text>{children}</Text>
+      </Stack>
+      {/* eslint-disable-next-line react/no-unknown-property */}
+      <style jsx global>{`
+        @keyframes zoomIn {
+          from {
+            opacity: 0;
+            transform: scale3d(0.7, 0.7, 0.7);
+          }
+
+          50% {
+            opacity: 1;
+          }
+        }
+      `}</style>
+    </VotingStatusBadge>
+  )
+)
+
+VotingFilter.displayName = 'VotingFilter'
