@@ -40,7 +40,7 @@ function useNodeStatus({peers, emptyForMs}) {
   const {syncing, compacting} = useChainState()
   const {isBehind} = useSyncStep()
   // The node's one-time IPFS conversion (main/ipfs-conversion.js): it does not sync meanwhile. Only the built-in
-  // node's, as the sync screen shows it (layout.js SyncingApp).
+  // node's, as the sync screen shows it (layout/syncing-app.js).
   const [{ipfsConversion}] = useNode()
   const {runInternalNode, useExternalNode} = useSettingsState()
   const converting =

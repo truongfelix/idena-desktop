@@ -23,11 +23,11 @@ export function UpdateExternalNodeDialog() {
       <DialogHeader>{t('Cannot update remote node')}</DialogHeader>
       <DialogBody>
         <Text>
-          Please, run built-in at the{' '}
           <NextLink href="/settings/node" passHref>
-            <Link onClick={hideExternalNodeUpdateModal}>settings</Link>
-          </NextLink>{' '}
-          page to enjoy automatic updates.
+            <Link onClick={hideExternalNodeUpdateModal}>
+              {t('Use built-in node to have automatic updates')}
+            </Link>
+          </NextLink>
         </Text>
         <Text>{t('Otherwise, please update your remote node manually.')}</Text>
       </DialogBody>

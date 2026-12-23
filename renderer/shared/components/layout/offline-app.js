@@ -68,7 +68,7 @@ export function OfflineApp() {
                 <Text>
                   {toMb(nodeProgress.transferred)} MB{' '}
                   <Text as="span" color="xwhite.040">
-                    out of
+                    {t('out of')}
                   </Text>{' '}
                   {toMb(nodeProgress.length)} MB
                 </Text>
