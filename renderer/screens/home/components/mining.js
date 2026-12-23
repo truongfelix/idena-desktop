@@ -31,7 +31,7 @@ import {eitherState} from '../../../shared/utils/utils'
 import {useEpochState} from '../../../shared/providers/epoch-context'
 import {useFailToast} from '../../../shared/hooks/use-toast'
 import {InfoIcon, UserIcon} from '../../../shared/components/icons'
-import {AdDrawer} from '../../oracles/ads/containers'
+import {AdDrawer} from '../../oracles/ads/drawer'
 
 export function ActivateMiningForm({
   isOnline,

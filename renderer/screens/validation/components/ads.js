@@ -25,7 +25,7 @@ import {useFormatDna} from '../../../shared/hooks/hooks'
 import {useLanguage} from '../../../shared/hooks/use-language'
 import {AdBurnKey} from '../../../shared/models/adBurnKey'
 import {AdImage} from '../../oracles/ads/components'
-import {useBurntCoins, useRotateAds} from '../../oracles/ads/hooks'
+import {useBurntCoins, useRotateAds} from '../../oracles/ads/use-rotating-ads'
 
 export function ValidationAdPromotion() {
   const {t} = useTranslation()

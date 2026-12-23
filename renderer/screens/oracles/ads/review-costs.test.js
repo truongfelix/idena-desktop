@@ -3,7 +3,7 @@ import {
   adVotingDefaults,
   isAdReviewCommittee,
   validateAdVoting,
-} from './utils'
+} from './review-voting'
 
 describe('ad review deposit', () => {
   it('is what the contract asks, 5000 iDNA below 300 identities', () => {

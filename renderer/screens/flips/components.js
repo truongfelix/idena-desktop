@@ -92,11 +92,11 @@ import {
   UploadIcon,
   UpvoteIcon,
 } from '../../shared/components/icons'
-import {AdDrawer} from '../oracles/ads/containers'
 import {
   useSettingsDispatch,
   useSettingsState,
 } from '../../shared/providers/settings-context'
+import {AdDrawer} from '../oracles/ads/drawer'
 
 export function FlipPageTitle({onClose, ...props}) {
   return (

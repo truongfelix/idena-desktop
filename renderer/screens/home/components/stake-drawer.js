@@ -27,7 +27,7 @@ import {getStakingWarning} from '../utils'
 import {useReplenishStake} from '../hooks'
 import {DnaInput} from '../../oracles/votings/components'
 import {WalletIcon} from '../../../shared/components/icons'
-import {AdDrawer} from '../../oracles/ads/containers'
+import {AdDrawer} from '../../oracles/ads/drawer'
 import {FillCenter} from '../../../shared/components/fill'
 import {useTrackTx} from '../../../shared/hooks/use-node-query'
 

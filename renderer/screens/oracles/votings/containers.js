@@ -90,11 +90,11 @@ import {
   UserTickIcon,
 } from '../../../shared/components/icons'
 import {AdImage} from '../ads/components'
-import {AdDrawer} from '../ads/containers'
-import {AD_MEDIA_SIZE} from '../ads/utils'
 import {useFormatDna} from '../../../shared/hooks/hooks'
 import {useShownName} from '../../social/components/profile-public'
 import {shortAddress} from '../../social/people'
+import {AD_MEDIA_SIZE} from '../ads/ad-content'
+import {AdDrawer} from '../ads/drawer'
 
 export function VotingCard({votingRef, ...props}) {
   const router = useRouter()

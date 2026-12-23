@@ -2,20 +2,11 @@ import {Table, Tbody, Text, Thead, Tr, useDisclosure} from '@chakra-ui/react'
 import React from 'react'
 import {useTranslation} from 'react-i18next'
 import {useQueryClient} from 'react-query'
-import {
-  useApprovedBurntCoins,
-  useBurntCoins,
-  useProtoProfileDecoder,
-} from '../../../screens/oracles/ads/hooks'
 import Layout from '../../../shared/components/layout'
 import {
   PageHeader,
   PageCloseButton,
 } from '../../../screens/oracles/ads/components'
-import {
-  AdOfferListItem,
-  BurnDrawer,
-} from '../../../screens/oracles/ads/containers'
 import {
   Page,
   PageTitle,
@@ -29,6 +20,13 @@ import {
   LoadingRows,
 } from '../../../shared/components/states'
 import {calculateTotalAdScore} from '../../../screens/oracles/ads/utils'
+import {useProtoProfileDecoder} from '../../../screens/oracles/ads/use-profile-coding'
+import {
+  useApprovedBurntCoins,
+  useBurntCoins,
+} from '../../../screens/oracles/ads/use-rotating-ads'
+import {AdOfferListItem} from '../../../screens/oracles/ads/offer-list-item'
+import {BurnDrawer} from '../../../screens/oracles/ads/burn-drawer'
 
 export default function AdOfferList() {
   const {t} = useTranslation()

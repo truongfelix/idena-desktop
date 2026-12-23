@@ -59,8 +59,8 @@ import {
   InfoIcon,
   PlusSolidIcon,
 } from '../../shared/components/icons'
-import {AdDrawer} from '../oracles/ads/containers'
 import {ShownName} from '../social/components/profile-public'
+import {AdDrawer} from '../oracles/ads/drawer'
 
 export function ContactListSidebar({
   selectedContactId,

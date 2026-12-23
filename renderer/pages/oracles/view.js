@@ -108,21 +108,19 @@ import {
   UserIcon,
   UserTickIcon,
 } from '../../shared/components/icons'
-import {useIpfsAd} from '../../screens/oracles/ads/hooks'
-import {
-  AdPreview,
-  CreateCampaignDrawer,
-} from '../../screens/oracles/ads/containers'
-import {
-  getAdVoting,
-  isApprovedVoting,
-  validateAdVoting,
-} from '../../screens/oracles/ads/utils'
 import {useSuccessToast} from '../../shared/hooks/use-toast'
 import {AdStatus} from '../../screens/oracles/ads/types'
 import {useFormatDna} from '../../shared/hooks/hooks'
 import {useClosePage} from '../../shared/utils/page-history'
 import {FillCenter} from '../../shared/components/fill'
+import {
+  getAdVoting,
+  isApprovedVoting,
+  validateAdVoting,
+} from '../../screens/oracles/ads/review-voting'
+import {useIpfsAd} from '../../screens/oracles/ads/use-saved-ads'
+import {AdPreview} from '../../screens/oracles/ads/preview'
+import {CreateCampaignDrawer} from '../../screens/oracles/ads/campaign-drawer'
 
 dayjs.extend(relativeTime)
 dayjs.extend(duration)

@@ -8,7 +8,7 @@ import {
   useDnaLinkRedirect,
 } from '../../../screens/dna/hooks'
 import {viewVotingHref} from '../../../screens/oracles/votings/utils'
-import {AdBanner} from '../../../screens/oracles/ads/containers'
+import {AdBanner} from '../../../screens/oracles/ads/banner'
 import {
   useAutoStartLottery,
   useAutoStartValidation,

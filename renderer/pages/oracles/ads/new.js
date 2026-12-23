@@ -4,7 +4,6 @@ import {useRouter} from 'next/router'
 import {useTranslation} from 'react-i18next'
 import {nanoid} from 'nanoid'
 import Layout from '../../../shared/components/layout'
-import {AdForm, AdPreview} from '../../../screens/oracles/ads/containers'
 import {PrimaryButton, SecondaryButton} from '../../../shared/components/button'
 import {
   PageHeader,
@@ -16,6 +15,8 @@ import {ArrowRightIcon} from '../../../shared/components/icons'
 import {Page, PageTitle} from '../../../shared/components/components'
 import {dexieDb} from '../../../shared/utils/dexieDb'
 import {useCoinbase} from '../../../shared/hooks/use-node-query'
+import {AdPreview} from '../../../screens/oracles/ads/preview'
+import {AdForm} from '../../../screens/oracles/ads/form'
 
 export default function NewAdPage() {
   const {t} = useTranslation()
