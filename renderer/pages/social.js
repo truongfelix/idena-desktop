@@ -116,7 +116,7 @@ export default function SocialPage() {
   const view = viewOf(query)
   const settingsTab = Object.values(SettingsTab).includes(query.tab)
     ? query.tab
-    : SettingsTab.People
+    : null
   const go = (next) =>
     router.push({pathname: '/social', query: next}, undefined, {shallow: true})
   const openThread = (id, focus) =>
@@ -366,13 +366,7 @@ export default function SocialPage() {
     content = (
       <SocialSettingsView
         tab={settingsTab}
-        setTab={(next) =>
-          router.replace(
-            {pathname: '/social', query: {view: View.Settings, tab: next}},
-            undefined,
-            {shallow: true}
-          )
-        }
+        setTab={(tab) => go({view: View.Settings, tab})}
         now={now}
         openThread={openThread}
         openProfile={openProfile}

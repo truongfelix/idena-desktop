@@ -2,7 +2,7 @@
 import React from 'react'
 import {useTranslation} from 'react-i18next'
 import {Link, Text} from '@chakra-ui/react'
-import {textParts} from '../links'
+import {linkLabel, textParts} from '../links'
 import {mentionParts} from '../mentions'
 import {fullTime, timeAgo} from '../format'
 import {LINK, MUTED} from './theme'
@@ -37,6 +37,38 @@ function Mentions({text, linkProps}) {
   )
 }
 
+/** A long address on one line, its end out of view; copied, it is whole. */
+const CUT = {
+  display: 'inline-block',
+  maxW: 'min(100%, 44ch)',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+  verticalAlign: 'bottom',
+}
+
+/** A web address: a click opens the browser, not the post it is in; the whole address under the pointer. */
+function WebLink({text, url, linkProps}) {
+  const {label, canCut} = linkLabel(text, url)
+  return (
+    <Link
+      href={url}
+      title={url}
+      color={LINK}
+      wordBreak="break-all"
+      {...(canCut ? CUT : {})}
+      {...linkProps}
+      onClick={(e) => {
+        e.preventDefault()
+        e.stopPropagation()
+        global.openExternal(url)
+      }}
+    >
+      {label}
+    </Link>
+  )
+}
+
 /**
  * A text written by someone, its line breaks kept and its web addresses links (links.js): a click opens the browser,
  * not the post it is in. `linkProps`: how they look, where the usual blue does not read.
@@ -47,21 +79,7 @@ export function RichText({text, linkProps, ...props}) {
     <Text whiteSpace="pre-wrap" wordBreak="break-word" {...props}>
       {parts.map(({text: part, url}, index) =>
         url ? (
-          <Link
-            key={index}
-            href={url}
-            title={url}
-            color={LINK}
-            wordBreak="break-all"
-            {...linkProps}
-            onClick={(e) => {
-              e.preventDefault()
-              e.stopPropagation()
-              global.openExternal(url)
-            }}
-          >
-            {part}
-          </Link>
+          <WebLink key={index} text={part} url={url} linkProps={linkProps} />
         ) : (
           <Mentions key={index} text={part} linkProps={linkProps} />
         )

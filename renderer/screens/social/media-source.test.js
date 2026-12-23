@@ -29,9 +29,10 @@ describe('what is shown of a media', () => {
 })
 
 describe("a picture's place", () => {
-  it('fits the height and never enlarges it', () => {
+  it('fits the height, a small one at most twice its size', () => {
     expect(fittedWidth({width: 1000, height: 2000}, 400)).toBe(200)
-    expect(fittedWidth({width: 100, height: 50}, 400)).toBe(100)
+    expect(fittedWidth({width: 100, height: 50}, 400)).toBe(200)
+    expect(fittedWidth({width: 300, height: 300}, 400)).toBe(400)
   })
 })
 

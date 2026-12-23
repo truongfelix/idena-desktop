@@ -69,7 +69,7 @@ function socialSeed({me, alice, bob, stranger}, node) {
     return posts.length
   }
   const mine = post(me, 'My first post', 9000)
-  post(alice, 'Three pictures', 300, [wide, tall, wide])
+  post(alice, 'Three pictures, as on idena.io/guide', 300, [wide, tall, wide])
   const video = post(bob, 'A short video', 400, [clip])
   const named = post(bob, 'Thanks @me_tester for the help', 500)
   post(alice, 'Good answer, @me_tester', 600, [], mine)

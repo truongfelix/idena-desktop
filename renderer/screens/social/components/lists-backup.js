@@ -88,7 +88,6 @@ export function ListsBackup() {
 
   return (
     <Stack spacing={2}>
-      <Text fontWeight={500}>{t('Your lists')}</Text>
       <SmallText>
         {t(
           'The names you gave, the people and the topics you follow, the accounts you muted, the accounts and topics you blocked, the hidden words and posts: kept on this computer only. Export saves them to a file; Import adds a file (from this computer or the phone app) without removing anything.',

@@ -9,6 +9,12 @@ and its text goes in the release's "What's new".
 ### New
 - **Oracle votings and ads are one section.** Ads are reviewed by oracle votings: one link in the sidebar, Oracles, now
   opens both, side by side.
+- **Social: links.** An address written without https://, such as idena.io/guide or www.idena.io, is a link too. A long
+  one shows on one line; the whole address is under the pointer.
+- **Social: videos and sounds play in the feed.** A click on ▶ plays them where they are, without opening the post. A
+  video pauses when you scroll past it. Nothing is downloaded before the click. Small pictures show larger.
+- **Social settings on one page.** The ⚙ of your profile opens them in groups, as on the phone: who you follow, what is
+  muted and hidden, how posts show, and the export and import of your lists, which was behind ⓘ.
 
 ### Fixed
 - **Ads.** Sending an ad to review could start its voting twice, and send the deposit twice.

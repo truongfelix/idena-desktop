@@ -4,6 +4,7 @@
 
 const assert = require('assert')
 const fs = require('fs')
+const os = require('os')
 const path = require('path')
 const {runSteps, until} = require('./e2e-social/app')
 const {media} = require('./e2e-social/seed')
@@ -36,7 +37,18 @@ const SCREENS = [
   'settings/general',
   'settings/node',
   'social',
+  'social?view=settings',
 ]
+
+// On Linux the app opens an address with xdg-open: this one writes it down instead.
+const toolsFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'idena-e2e-tools-'))
+const openedFile = path.join(toolsFolder, 'opened')
+fs.writeFileSync(
+  path.join(toolsFolder, 'xdg-open'),
+  `#!/bin/sh\necho "$1" >> '${openedFile}'\n`,
+  {mode: 0o755}
+)
+process.env.PATH = `${toolsFolder}${path.delimiter}${process.env.PATH}`
 
 /** Each step: what must work, and how it is checked, in this order. */
 const steps = {
@@ -85,6 +97,75 @@ const steps = {
       await page.keyboard.press('Escape')
       await page.getByText('2 / 3').waitFor({state: 'detached'})
     },
+
+  'a video plays in the feed once clicked, and stops out of view': async ({
+    page,
+    node,
+    seed,
+    open,
+  }) => {
+    await open('')
+    const post = page.getByText('A short video')
+    await post.scrollIntoViewIfNeeded()
+    await page.getByLabel('Play the video').click()
+    const plays = () =>
+      page.evaluate(() => {
+        const video = document.querySelector('video')
+        return Boolean(video) && video.currentTime > 0
+      })
+    await until(plays, 'the video moves')
+    assert(node.state.fetched.some((cid) => seed.files.clip.endsWith(cid)))
+    assert(!page.url().includes('post='), 'the post itself is not opened')
+    await page.evaluate(() => {
+      const video = document.querySelector('video')
+      video.loop = true
+      video.play()
+      video.style.marginTop = '5000px'
+    })
+    await until(
+      () => page.evaluate(() => document.querySelector('video').paused),
+      'the video is paused'
+    )
+  },
+
+  'an address in a post opens the browser, not the post': async ({
+    page,
+    open,
+  }) => {
+    await open('')
+    const link = page.getByRole('link', {name: 'idena.io/guide'})
+    assert.equal(await link.getAttribute('href'), 'https://idena.io/guide')
+    // Elsewhere than on Linux the browser itself would open.
+    if (process.platform !== 'linux') return
+    await link.click()
+    await until(() => fs.existsSync(openedFile), 'the browser is asked')
+    await until(
+      () => fs.readFileSync(openedFile, 'utf8') === 'https://idena.io/guide\n',
+      'the address is the one written'
+    )
+    assert(!page.url().includes('post='))
+  },
+
+  'the settings of Social open from the profile, and Back returns': async ({
+    page,
+    open,
+  }) => {
+    await open('?view=profile')
+    await page.getByRole('button', {name: 'Social settings'}).click()
+    await page.getByRole('button', {name: 'Hidden words 0'}).click()
+    await page.getByPlaceholder('A word or phrase').fill('spam')
+    await page.keyboard.press('Enter')
+    await page.getByLabel('Remove spam').waitFor()
+    await page.getByRole('button', {name: 'Back', exact: true}).click()
+    await page.getByRole('button', {name: 'Hidden words 1'}).click()
+    await page.getByLabel('Remove spam').click()
+    await page.getByRole('button', {name: 'Back', exact: true}).click()
+    await page.getByRole('button', {name: 'Export or import'}).click()
+    await page.getByRole('button', {name: 'Export', exact: true}).waitFor()
+    await page.getByRole('button', {name: 'Back', exact: true}).click()
+    await page.getByRole('button', {name: 'Back', exact: true}).click()
+    await page.getByText('(you)').waitFor()
+  },
 
   'a video plays in its thread': async ({page, open, seed}) => {
     await open(`?post=${seed.ids.video}`)
@@ -379,4 +460,6 @@ const steps = {
     },
 }
 
-runSteps('Social', steps)
+runSteps('Social', steps).finally(() =>
+  fs.rmSync(toolsFolder, {recursive: true, force: true})
+)
