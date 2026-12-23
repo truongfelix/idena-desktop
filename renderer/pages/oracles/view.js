@@ -422,6 +422,7 @@ export default function ViewVotingPage() {
                               const isMine = id === selectedOption
                               return (
                                 <Stack
+                                  key={id}
                                   isInline
                                   spacing={2}
                                   align="center"

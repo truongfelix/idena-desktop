@@ -217,7 +217,7 @@ export function usePublishAd({onBeforeSubmit, onMined, onError}) {
   }
 }
 
-export function useBurnAd({onBeforeSubmit, onMined, onError}) {
+export function useBurnAd({onMined, onError}) {
   const {encodeAdTarget} = useProtoProfileEncoder()
 
   const coinbase = useCoinbase()
@@ -242,7 +242,6 @@ export function useBurnAd({onBeforeSubmit, onMined, onError}) {
         ),
       }),
     {
-      onBeforeSubmit,
       onError,
     }
   )

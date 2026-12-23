@@ -140,9 +140,9 @@ export function ValidationDialogBody(props) {
   )
 }
 
-function ValidationDialogFooter({submitText, onSubmit, props}) {
+function ValidationDialogFooter({submitText, onSubmit}) {
   return (
-    <DialogFooter {...props}>
+    <DialogFooter>
       <PrimaryButton onClick={onSubmit}>{submitText}</PrimaryButton>
     </DialogFooter>
   )

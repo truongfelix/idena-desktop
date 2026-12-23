@@ -16,6 +16,7 @@ and its text goes in the release's "What's new".
 - **Colours easier to read.** Red, green, orange and purple texts are darker on the light theme and lighter on the dark
   one, and white text on a red or orange bar or button is readable.
 - **Red buttons.** Terminate, Delete, Remove and Reject are red as they were meant to be, not blue.
+- **Votings.** The fee of a transaction with a tip is their sum, not the two numbers one after the other.
 - The last English texts in the node download and update windows follow your language.
 - The pop-up after a validation says "Not now" instead of "Cancel".
 

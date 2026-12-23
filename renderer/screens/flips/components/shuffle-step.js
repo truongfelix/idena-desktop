@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types */
-import {Box, Flex, Stack, Icon} from '@chakra-ui/react'
+import {Box, Flex, Stack} from '@chakra-ui/react'
 import {DragDropContext, Droppable} from '@hello-pangea/dnd'
 import {useTranslation} from 'react-i18next'
 import {IconButton2} from '../../../shared/components/button'
@@ -12,12 +12,6 @@ import {
   FlipStepTitle,
   FlipStepSubtitle,
 } from './master'
-
-export function FlipEditorIcon(props) {
-  return (
-    <Box as={Icon} boxSize={5} _hover={{color: 'brandBlue.500'}} {...props} />
-  )
-}
 
 export function FlipShuffleStep({
   images,

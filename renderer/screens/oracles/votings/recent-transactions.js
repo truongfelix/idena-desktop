@@ -113,7 +113,7 @@ export function RecentTransactions({balanceUpdates, address}) {
                     </Text>
                     {isSender && (
                       <SmallText>
-                        {t('Fee')} {formatDna(fee + tips)}
+                        {t('Fee')} {formatDna(Number(fee) + Number(tips))}
                       </SmallText>
                     )}
                   </TableCol>
