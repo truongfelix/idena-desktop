@@ -49,6 +49,12 @@ export function draftOf({
   }
 }
 
+// A flip being sent, or waiting for its block, takes neither: going back to it and submitting again sent it twice.
+const BEFORE_SENT = {
+  SUBMIT: 'submitting',
+  PREV: '#flipMaster.editing.shuffle',
+}
+
 export const flipMasterMachine = Machine(
   {
     id: 'flipMaster',
@@ -479,13 +485,9 @@ export const flipMasterMachine = Machine(
             },
           },
           submit: {
-            on: {
-              SUBMIT: '.submitting',
-              PREV: 'shuffle',
-            },
             initial: 'idle',
             states: {
-              idle: {},
+              idle: {on: BEFORE_SENT},
               submitting: {
                 invoke: {
                   src: 'submitFlip',
@@ -514,7 +516,7 @@ export const flipMasterMachine = Machine(
               done: {
                 entry: ['onMined', log()],
               },
-              failure: {entry: ['onError']},
+              failure: {entry: ['onError'], on: BEFORE_SENT},
             },
           },
         },
