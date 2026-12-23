@@ -20,7 +20,7 @@ function MyError({statusCode}) {
           flex={1}
           w="full"
         >
-          <Box bg="red.500" p={3} textAlign="center">
+          <Box bg="red.solid" p={3} textAlign="center">
             {t('Something went wrong')}
           </Box>
           <FillCenter>

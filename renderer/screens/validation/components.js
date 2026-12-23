@@ -1522,7 +1522,7 @@ function BadFlipListItem({
         {...props}
       >
         <BadFlipListItemCircle
-          bg={isActive ? 'red.500' : 'red.012'}
+          bg={isActive ? 'red.solid' : 'red.012'}
           color={isActive ? 'white' : 'red.text'}
         >
           {flipCase + 1}
@@ -1587,7 +1587,7 @@ function BadFlipPartFrame({flipCase, ...props}) {
       <Flex
         align="center"
         justify="center"
-        bg="red.500"
+        bg="red.solid"
         borderRadius="full"
         color="white"
         boxSize={8}

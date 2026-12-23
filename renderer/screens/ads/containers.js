@@ -1735,7 +1735,7 @@ export function SmallInlineAdStat({label, value, ...props}) {
 }
 
 export function AdOverlayStatus({status}) {
-  const startColor = useAdStatusColor(status, 'transparent')
+  const startColor = useAdStatusColor(status, 'transparent', '500')
 
   return (
     <Fill

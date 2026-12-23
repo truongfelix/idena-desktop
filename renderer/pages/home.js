@@ -721,7 +721,7 @@ export default function ProfilePage() {
                 .finally(onCloseNextValidationDialog)
             }}
           >
-            {t('Cancel')}
+            {t('Not now')}
           </SecondaryButton>
           <PrimaryButton
             onClick={() => {

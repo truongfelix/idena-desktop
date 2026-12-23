@@ -365,7 +365,7 @@ function SyncingApp() {
       <Flex
         align="center"
         justify="center"
-        bg="orange.500"
+        bg="orange.solid"
         py={3}
         fontWeight={500}
         position="absolute"
@@ -443,20 +443,20 @@ function SyncingApp() {
 
         {/* The node compacts its chain database at start (B-245): minutes on a hard disk, nothing wrong. */}
         {compacting && (
-          <Alert status="warning" bg="orange.500" borderRadius="lg">
+          <Alert status="warning" bg="orange.solid" borderRadius="lg">
             {t(
               'The node is tidying its database, this can take several minutes; do not close it'
             )}
           </Alert>
         )}
         {message && !compacting && (
-          <Alert status="error" bg="red.500" borderRadius="lg">
+          <Alert status="error" bg="red.solid" borderRadius="lg">
             {message}
           </Alert>
         )}
 
         {wrongTime && (
-          <Alert status="error" bg="red.500" borderRadius="lg">
+          <Alert status="error" bg="red.solid" borderRadius="lg">
             {t(
               'Please check your local clock. The time must be synchronized with internet time in order to have connections with other peers.'
             )}

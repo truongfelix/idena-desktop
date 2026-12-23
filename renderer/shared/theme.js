@@ -144,6 +144,9 @@ export const theme = {
       '050': 'rgb(255 102 102 /0.50)',
       '090': 'rgb(255 102 102 /0.90)',
       500: 'rgb(255, 102, 102)',
+      // Under white text or a white icon, in both themes (4.5 to 1 at least), and the same pointed at.
+      solid: 'rgb(200 44 44)',
+      solidHover: 'rgb(170 32 32)',
       text: themed('red-text'),
       // On a box dark in both themes (panel), also on its own pale tint.
       onDark: 'rgb(255 224 224)',
@@ -154,6 +157,7 @@ export const theme = {
       '040': 'rgb(39 217 128 /.4)',
       '050': 'rgb(39 217 128 /.5)',
       500: 'rgb(39 217 128)',
+      solid: 'rgb(14 122 66)',
       text: themed('green-text'),
       // On a box dark in both themes (panel), also on its own pale tint.
       onDark: 'rgb(204 250 227)',
@@ -164,6 +168,7 @@ export const theme = {
       '040': 'rgb(255 163 102 /0.5)',
       '050': 'rgb(255 163 102 /0.5)',
       500: 'rgb(255, 163, 102)',
+      solid: 'rgb(174 82 16)',
       text: themed('orange-text'),
       // On a box dark in both themes (panel), also on its own pale tint.
       onDark: 'rgb(255 232 214)',
@@ -438,20 +443,24 @@ export const theme = {
                 _active: {bg: 'blue.solidHover'},
               }
             : {},
-        primary: {
-          bg: 'blue.solid',
-          color: 'white',
-          borderRadius: 6,
-          px: 4,
-          _hover: {
-            bg: 'blue.solidHover',
-            _disabled: {
-              bg: 'blue.solid',
+        // Red for what cannot be taken back (delete, terminate), blue otherwise.
+        primary: ({colorScheme}) => {
+          const color = colorScheme === 'red' ? 'red' : 'blue'
+          return {
+            bg: `${color}.solid`,
+            color: 'white',
+            borderRadius: 6,
+            px: 4,
+            _hover: {
+              bg: `${color}.solidHover`,
+              _disabled: {
+                bg: `${color}.solid`,
+              },
             },
-          },
-          _active: {
-            bg: 'blue.solidHover',
-          },
+            _active: {
+              bg: `${color}.solidHover`,
+            },
+          }
         },
         secondary: {
           bg: 'blue.012',
@@ -473,11 +482,11 @@ export const theme = {
           },
         },
         danger: {
-          bg: 'red.500',
+          bg: 'red.solid',
           _hover: {
-            bg: 'red.500',
+            bg: 'red.solidHover',
             _disabled: {
-              bg: 'red.500',
+              bg: 'red.solid',
             },
           },
           _focus: {
@@ -485,7 +494,7 @@ export const theme = {
             ringColor: 'red.050',
           },
           _active: {
-            bg: 'red.500',
+            bg: 'red.solidHover',
           },
         },
         primaryFlat: {
@@ -665,7 +674,7 @@ export const theme = {
       variants: {
         validation: ({colorScheme}) => ({
           container: {
-            bg: `${colorScheme}.500`,
+            bg: `${colorScheme}.solid`,
             color: 'white',
             borderRadius: 'lg',
             boxShadow:

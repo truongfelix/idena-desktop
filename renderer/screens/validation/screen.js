@@ -367,7 +367,7 @@ export function ValidationScreen({
                         }
                         bg={
                           currentFlip.relevance === RelevanceType.Irrelevant
-                            ? 'red.500'
+                            ? 'red.solid'
                             : 'red.012'
                         }
                         color={
@@ -378,7 +378,7 @@ export function ValidationScreen({
                         _hover={{
                           bg:
                             currentFlip.relevance === RelevanceType.Irrelevant
-                              ? 'red.500'
+                              ? 'red.solid'
                               : 'red.024',
                         }}
                         _active={null}

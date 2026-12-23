@@ -766,14 +766,23 @@ export function useProtoProfileDecoder() {
   }
 }
 
-export function useAdStatusColor(status, fallbackColor = 'muted') {
+/** The colour of an ad's rotation, for its text or (shade '500') what is drawn over its picture. */
+export function useAdStatusColor(
+  status,
+  fallbackColor = 'muted',
+  shade = 'text'
+) {
   const statusColor = {
     [AdRotationStatus.Showing]: 'green',
     [AdRotationStatus.NotShowing]: 'red',
     [AdRotationStatus.PartiallyShowing]: 'orange',
   }
 
-  const color = useToken('colors', `${statusColor[status]}.500`, fallbackColor)
+  const color = useToken(
+    'colors',
+    `${statusColor[status]}.${shade}`,
+    fallbackColor
+  )
 
   return color
 }

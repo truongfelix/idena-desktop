@@ -40,6 +40,22 @@ function contrast(one, other) {
 
 const {colors} = theme
 
+it.each(['blue', 'red', 'green', 'orange'])(
+  'white text on solid %s is readable',
+  (name) => {
+    const white = [255, 255, 255]
+    const {solid, solidHover = solid} = colors[name]
+    for (const fill of [solid, solidHover])
+      expect(contrast(white, numbers(fill))).toBeGreaterThanOrEqual(AA)
+  }
+)
+
+it('a red primary button is red, the others are blue', () => {
+  const {primary} = theme.components.Button.variants
+  expect(primary({colorScheme: 'red'}).bg).toBe('red.solid')
+  expect(primary({colorScheme: 'gray'}).bg).toBe('blue.solid')
+})
+
 describe.each(Object.entries(themes))('the %s theme', (_, variables) => {
   const read = (color) => parse(color, variables)
 

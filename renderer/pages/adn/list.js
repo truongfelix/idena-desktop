@@ -272,11 +272,11 @@ export default function AdListPage() {
 
         <HStack spacing={20} pb="2" pt="1">
           <BlockAdStat label={t('My balance')} w="2xs">
-            <Skeleton isLoaded={Boolean(balance)}>
-              <AdStatNumber fontSize="lg" lineHeight="5" isTruncated>
+            <AdStatNumber fontSize="lg" lineHeight="5" isTruncated>
+              <Skeleton isLoaded={Boolean(balance)}>
                 {formatDna(balance)}
-              </AdStatNumber>
-            </Skeleton>
+              </Skeleton>
+            </AdStatNumber>
           </BlockAdStat>
         </HStack>
 

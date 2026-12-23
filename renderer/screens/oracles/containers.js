@@ -1656,6 +1656,7 @@ export function TerminateDrawer({
         <PrimaryButton
           type="submit"
           form="terminateVoting"
+          colorScheme="red"
           isLoading={isLoading}
           loadingText={t('Terminating')}
           mt={3}
