@@ -23,7 +23,7 @@ const tab = (page, name) =>
 
 /** My Ads, on one of its tabs. */
 async function openAds({page, visit}, name) {
-  await visit('adn/list')
+  await visit('oracles/ads/list')
   await tab(page, name).click()
 }
 
@@ -56,6 +56,18 @@ const keepProfile =
   }
 
 const steps = {
+  'votings and ads are one section, one link each': async ({page, visit}) => {
+    await visit('oracles/list')
+    const link = (name) =>
+      page.getByRole('navigation', {name: 'Oracles'}).getByRole('link', {name})
+    await link('Ads').click()
+    await page.waitForURL(/oracles\/ads\/list/)
+    await page.getByText('My balance').waitFor()
+    await link('Oracle voting').click()
+    await page.waitForURL(/oracles\/list/)
+    await page.getByText('There are no votings for you').waitFor()
+  },
+
   'without ads, each tab says so': async (context) => {
     const {page} = context
     await openAds(context, 'Approved')
@@ -68,7 +80,7 @@ const steps = {
     context
   ) => {
     const {page, visit} = context
-    await visit('adn/new')
+    await visit('oracles/ads/new')
     const save = page.getByRole('button', {name: 'Save'})
     await page.locator('input[name=title]').fill(TITLE)
     await save.click()
@@ -80,7 +92,7 @@ const steps = {
     await page.locator('input#media').setInputFiles(picture('wide.png'))
     await page.locator('input#thumb').setInputFiles(picture('tall.png'))
     await save.click()
-    await page.waitForURL(/adn\/list/)
+    await page.waitForURL(/oracles\/ads\/list/)
     await page.getByText('Ad has been saved to drafts').waitFor()
 
     // Kept on this computer: still there after a reload.

@@ -18,33 +18,31 @@ import {
   Toast,
   VDivider,
   Page,
-  PageTitle,
 } from '../../shared/components/components'
-import {votingListMachine} from '../../screens/oracles/machines'
+import {votingListMachine} from '../../screens/oracles/votings/machines'
 import {
   VotingCardSkeleton,
   VotingSkeleton,
-  OutlineButton,
   ScrollToTop,
-  TodoVotingCountBadge,
-} from '../../screens/oracles/components'
+} from '../../screens/oracles/votings/components'
 import {useEpochState} from '../../shared/providers/epoch-context'
 import {
   VotingCard,
   VotingFilter,
   LaunchVotingDrawer,
-} from '../../screens/oracles/containers'
+} from '../../screens/oracles/votings/containers'
 import {useIdentityState} from '../../shared/providers/identity-context'
 import {eitherState} from '../../shared/utils/utils'
-import {VotingListFilter} from '../../screens/oracles/types'
+import {VotingListFilter} from '../../screens/oracles/votings/types'
 import {
   humanError,
   mapVotingStatus,
   votingStatuses,
-} from '../../screens/oracles/utils'
+} from '../../screens/oracles/votings/utils'
+import {OraclesSectionHeader} from '../../screens/oracles/section-header'
 import Layout from '../../shared/components/layout'
 import {EmptyState, ErrorState} from '../../shared/components/states'
-import {PrimaryButton} from '../../shared/components/button'
+import {PrimaryButton, OutlineButton} from '../../shared/components/button'
 import {useChainState} from '../../shared/providers/chain-context'
 import {IdentityStatus} from '../../shared/types'
 import {useVotingNotification} from '../../shared/providers/voting-notification-context'
@@ -53,6 +51,7 @@ import {
   PlusSolidIcon,
   UserIcon,
 } from '../../shared/components/icons'
+import {CountBadge} from '../../shared/components/count-badge'
 
 export default function VotingListPage() {
   const {t} = useTranslation()
@@ -95,7 +94,7 @@ export default function VotingListPage() {
   return (
     <Layout syncing={syncing} offline={offline}>
       <Page ref={pageRef}>
-        <PageTitle mb={4}>{t('Oracle voting')}</PageTitle>
+        <OraclesSectionHeader />
         <Stack isInline spacing={20} w="full" flex={1}>
           <Stack spacing={8}>
             <VotingSkeleton isLoaded={!current.matches('preload')}>
@@ -108,7 +107,7 @@ export default function VotingListPage() {
                   {todoCount > 0 ? (
                     <Stack isInline spacing={1} align="center">
                       <Text as="span">{t('To Do')}</Text>
-                      <TodoVotingCountBadge>{todoCount}</TodoVotingCountBadge>
+                      <CountBadge>{todoCount}</CountBadge>
                     </Stack>
                   ) : (
                     t('To Do')

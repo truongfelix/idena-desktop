@@ -16,7 +16,6 @@ import {
   useClipboard,
 } from '@chakra-ui/react'
 import {SmallText} from '../../../shared/components/components'
-import {TodoVotingCountBadge} from '../../oracles/components'
 import {shortAddress} from '../people'
 import {FollowChip} from '../components/chips'
 import {
@@ -32,6 +31,7 @@ import {PersonAvatar} from '../components/profile-public'
 import {lastHistoryMove} from '../../../shared/utils/page-history'
 import {keep, useKeptState} from '../kept-state'
 import {watchNearEnd} from '../near-end'
+import {CountBadge} from '../../../shared/components/count-badge'
 
 export const PAGE_SIZE = 30
 
@@ -227,11 +227,7 @@ export function TabButton({isActive, onClick, badge, children}) {
     <Button variant="tab" flexShrink={0} isActive={isActive} onClick={onClick}>
       <HStack spacing={2}>
         <Text as="span">{children}</Text>
-        {badge > 0 && (
-          <TodoVotingCountBadge>
-            {badge > 99 ? '99+' : badge}
-          </TodoVotingCountBadge>
-        )}
+        {badge > 0 && <CountBadge>{badge > 99 ? '99+' : badge}</CountBadge>}
       </HStack>
     </Button>
   )

@@ -42,7 +42,6 @@ import {
 } from '../../shared/components/components'
 import {PrimaryButton, SecondaryButton} from '../../shared/components/button'
 import {useInterval} from '../../shared/hooks/use-interval'
-import {FillCenter} from '../oracles/components'
 import {
   BlockIcon,
   ChevronLeftIcon,
@@ -58,6 +57,7 @@ import {
 import {adjustDurationInSeconds} from './machine'
 import {AGENT_COLORS} from './agent/picks'
 import {useTimer} from '../../shared/hooks/use-timer'
+import {FillCenter} from '../../shared/components/fill'
 
 dayjs.extend(durationPlugin)
 

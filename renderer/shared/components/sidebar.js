@@ -59,14 +59,12 @@ import {ExternalLink, Tooltip} from './components'
 import {useTimingState} from '../providers/timing-context'
 import {useNode} from '../providers/node-context'
 import {useSettingsState} from '../providers/settings-context'
-import {TodoVotingCountBadge} from '../../screens/oracles/components'
 import {socialNewsCount} from '../../screens/social/news-count'
 import {useSocial} from '../../screens/social/provider'
 import {ReleaseNoteDialog} from './release-check'
 import {useAgentsState} from '../../screens/agents/menu-state'
 import {usePendingActions} from '../../screens/agents/pending-api'
 import {
-  AdsIcon,
   AgentIcon,
   ClockIcon,
   CommunityIcon,
@@ -83,6 +81,7 @@ import {
   TimerIcon,
   WalletIcon,
 } from './icons'
+import {CountBadge} from './count-badge'
 
 export default function Sidebar({
   isForkAvailable,
@@ -445,9 +444,7 @@ function Navbar() {
         {socialNews > 0 ? (
           <Flex flex={1} align="center" justify="space-between">
             <Text as="span">{t('Social')}</Text>
-            <TodoVotingCountBadge>
-              {socialNews > 99 ? '99+' : socialNews}
-            </TodoVotingCountBadge>
+            <CountBadge>{socialNews > 99 ? '99+' : socialNews}</CountBadge>
           </Flex>
         ) : (
           t('Social')
@@ -473,26 +470,21 @@ function Navbar() {
             )}
           </Flex>
           {toApprove > 0 && (
-            <TodoVotingCountBadge aria-label={t('To approve')}>
+            <CountBadge aria-label={t('To approve')}>
               {toApprove > 99 ? '99+' : toApprove}
-            </TodoVotingCountBadge>
+            </CountBadge>
           )}
         </Flex>
       </NavItem>
       <NavItem href="/oracles/list" icon={OracleIcon} display>
         {todoCount > 0 ? (
           <Flex flex={1} align="center" justify="space-between">
-            <Text as="span">{t('Oracle voting')}</Text>
-            <TodoVotingCountBadge>
-              {todoCount > 10 ? '10+' : todoCount}
-            </TodoVotingCountBadge>
+            <Text as="span">{t('Oracles')}</Text>
+            <CountBadge>{todoCount > 10 ? '10+' : todoCount}</CountBadge>
           </Flex>
         ) : (
-          t('Oracle voting')
+          t('Oracles')
         )}
-      </NavItem>
-      <NavItem href="/adn/list" icon={AdsIcon}>
-        {t('Ads')}
       </NavItem>
       <NavItem href="/settings/general" icon={SettingsIcon}>
         {t('Settings')}

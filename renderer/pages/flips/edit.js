@@ -57,8 +57,8 @@ import {useFailToast} from '../../shared/hooks/use-toast'
 import {useChainState} from '../../shared/providers/chain-context'
 import {useSettingsState} from '../../shared/providers/settings-context'
 import {InfoIcon, RefreshIcon} from '../../shared/components/icons'
-import {useRpc, useTrackTx} from '../../screens/ads/hooks'
 import {eitherState} from '../../shared/utils/utils'
+import {useRpc, useTrackTx} from '../../shared/hooks/use-node-query'
 
 export default function EditFlipPage() {
   const {t, i18n} = useTranslation()

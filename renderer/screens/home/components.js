@@ -62,13 +62,13 @@ import {
   humanizeDuration,
   toLocaleDna,
   toPercent,
+  BLOCK_TIME,
 } from '../../shared/utils/utils'
 import {useEpochState} from '../../shared/providers/epoch-context'
 import {useFailToast, useSuccessToast} from '../../shared/hooks/use-toast'
 import {getStakingWarning, validateInvitationCode} from './utils'
-import {BLOCK_TIME} from '../oracles/utils'
 import {useInviteScore, useReplenishStake} from './hooks'
-import {DnaInput, FillCenter} from '../oracles/components'
+import {DnaInput} from '../oracles/votings/components'
 import {useTotalValidationScore} from '../validation/report/hooks'
 import {
   ChevronRightIcon,
@@ -78,8 +78,9 @@ import {
   UserIcon,
   WalletIcon,
 } from '../../shared/components/icons'
-import {AdDrawer} from '../ads/containers'
-import {useTrackTx} from '../ads/hooks'
+import {AdDrawer} from '../oracles/ads/containers'
+import {FillCenter} from '../../shared/components/fill'
+import {useTrackTx} from '../../shared/hooks/use-node-query'
 
 export function UserInlineCard({
   identity: {address, state},

@@ -16,7 +16,6 @@ import {
   LoadingRows,
 } from '../../shared/components/states'
 import {WalletIcon} from '../../shared/components/icons'
-import {FillPlaceholder, OutlineButton} from '../oracles/components'
 import {mapToFriendlyStatus} from '../../shared/providers/identity-context'
 import {toLocaleDna} from '../../shared/utils/utils'
 import {useTransactionPages} from './hooks'
@@ -38,6 +37,8 @@ import {
   validationEpochLabel,
 } from './utils'
 import {ShownName} from '../social/components/profile-public'
+import {FillPlaceholder} from '../../shared/components/fill'
+import {OutlineButton} from '../../shared/components/button'
 
 const ROWS_STEP = 20
 

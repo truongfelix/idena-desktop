@@ -7,7 +7,6 @@ const LINKS = [
   '/contacts',
   '/social',
   '/oracles/list',
-  '/adn/list',
   '/settings/general',
 ]
 
@@ -25,7 +24,7 @@ describe('the sidebar link marked for a page (B-320)', () => {
     expect(marked('/flips/new')).toEqual(['/flips/list'])
     expect(marked('/flips/edit')).toEqual(['/flips/list'])
     expect(marked('/oracles/view')).toEqual(['/oracles/list'])
-    expect(marked('/adn/offers')).toEqual(['/adn/list'])
+    expect(marked('/oracles/ads/offers')).toEqual(['/oracles/list'])
   })
 
   it('marks one link on the page each link opens', () => {

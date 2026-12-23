@@ -59,7 +59,7 @@ import {
   InfoIcon,
   PlusSolidIcon,
 } from '../../shared/components/icons'
-import {AdDrawer} from '../ads/containers'
+import {AdDrawer} from '../oracles/ads/containers'
 import {ShownName} from '../social/components/profile-public'
 
 export function ContactListSidebar({

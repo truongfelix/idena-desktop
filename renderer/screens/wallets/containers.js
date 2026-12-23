@@ -55,7 +55,6 @@ import {
   ReceiveIcon,
   SendOutIcon,
 } from '../../shared/components/icons'
-import {useTrackTx} from '../ads/hooks'
 import {useFormatDna} from '../../shared/hooks/hooks'
 import {useIdentityState} from '../../shared/providers/identity-context'
 import {txTypeName} from '../history/utils'
@@ -67,6 +66,7 @@ import {
   commentPayload,
   hasPayload,
 } from './utils'
+import {useTrackTx} from '../../shared/hooks/use-node-query'
 
 export function TotalAmount({amount}) {
   const {t, i18n} = useTranslation()

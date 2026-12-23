@@ -23,7 +23,6 @@ import {
   Input,
 } from '../../../shared/components/components'
 import {eitherState} from '../../../shared/utils/utils'
-import {FillCenter} from '../../oracles/components'
 import {SearchIcon} from '../../../shared/components/icons'
 import {imageSearchMachine} from '../machines'
 import {searchSuggestions} from '../image-search-machine'
@@ -31,6 +30,7 @@ import {
   useSettingsDispatch,
   useSettingsState,
 } from '../../../shared/providers/settings-context'
+import {FillCenter} from '../../../shared/components/fill'
 
 /** What the web picture search sends where, and what making a flip does without it. */
 function ImageSearchConsentText() {

@@ -92,7 +92,7 @@ import {
   UploadIcon,
   UpvoteIcon,
 } from '../../shared/components/icons'
-import {AdDrawer} from '../ads/containers'
+import {AdDrawer} from '../oracles/ads/containers'
 import {
   useSettingsDispatch,
   useSettingsState,

@@ -1,4 +1,5 @@
 import React from 'react'
+import '../../../i18n'
 import {renderToStaticMarkup} from 'react-dom/server'
 import {ProfileHeader} from './profile-header'
 import {a, b} from '../test-helpers'

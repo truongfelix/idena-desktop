@@ -23,7 +23,7 @@ import {
 import {useTransactionDetailsDrawer} from '../screens/wallets/hooks'
 import {useFailToast} from '../shared/hooks/use-toast'
 import {useIdentityState} from '../shared/providers/identity-context'
-import {areSameCaseInsensitive} from '../screens/oracles/utils'
+import {areSameCaseInsensitive} from '../shared/utils/utils'
 import {TransactionHistory} from '../screens/history/components'
 import {SendOutIcon} from '../shared/components/icons'
 

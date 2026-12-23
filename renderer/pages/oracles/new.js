@@ -28,7 +28,7 @@ import {
   PageTitle,
 } from '../../shared/components/components'
 import {PrimaryButton} from '../../shared/components/button'
-import {createNewVotingMachine} from '../../screens/oracles/machines'
+import {createNewVotingMachine} from '../../screens/oracles/votings/machines'
 import {
   DnaInput,
   NewVotingFormSkeleton,
@@ -41,7 +41,7 @@ import {
   PresetFormControlOption,
   PresetFormControlInputBox,
   NumberInput,
-} from '../../screens/oracles/components'
+} from '../../screens/oracles/votings/components'
 import {
   votingMinStake,
   durationPreset,
@@ -50,13 +50,13 @@ import {
   humanError,
   hasLinklessOptions,
   hasValuableOptions,
-} from '../../screens/oracles/utils'
+} from '../../screens/oracles/votings/utils'
 import {eitherState, isAddress, toLocaleDna} from '../../shared/utils/utils'
 import {
   NewOraclePresetDialog,
   ReviewVotingDrawer,
   VotingDurationInput,
-} from '../../screens/oracles/containers'
+} from '../../screens/oracles/votings/containers'
 import {VotingStatus} from '../../shared/types'
 import {useEpochState} from '../../shared/providers/epoch-context'
 import {useIdentityState} from '../../shared/providers/identity-context'

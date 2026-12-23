@@ -42,13 +42,17 @@ import {
   IconButton2,
   SecondaryButton,
 } from '../../shared/components/button'
-import {eitherState, toLocaleDna, toPercent} from '../../shared/utils/utils'
 import {
-  FillCenter,
+  eitherState,
+  toLocaleDna,
+  toPercent,
+  areSameCaseInsensitive,
+} from '../../shared/utils/utils'
+import {
   VotingBadge,
   VotingOption,
   VotingSkeleton,
-} from '../../screens/oracles/components'
+} from '../../screens/oracles/votings/components'
 import {
   AddFundDrawer,
   VotingStatusBadge,
@@ -64,13 +68,12 @@ import {
   Linkify,
   MaliciousAdOverlay,
   OracleAdDescription,
-} from '../../screens/oracles/containers'
-import {createViewVotingMachine} from '../../screens/oracles/machines'
+} from '../../screens/oracles/votings/containers'
+import {createViewVotingMachine} from '../../screens/oracles/votings/machines'
 import {useEpochState} from '../../shared/providers/epoch-context'
 import {VotingStatus} from '../../shared/types'
 import {useIdentityState} from '../../shared/providers/identity-context'
 import {
-  areSameCaseInsensitive,
   hasQuorum,
   hasWinner,
   humanError,
@@ -78,7 +81,7 @@ import {
   quorumVotesCount,
   sumAccountableVotes,
   isKnownAmount,
-} from '../../screens/oracles/utils'
+} from '../../screens/oracles/votings/utils'
 import {
   Table,
   TableCol,
@@ -88,10 +91,10 @@ import {
 import {
   ContractTransactionType,
   ContractCallMethod,
-} from '../../screens/oracles/types'
+} from '../../screens/oracles/votings/types'
 import Layout from '../../shared/components/layout'
 import {useChainState} from '../../shared/providers/chain-context'
-import {useOracleActions} from '../../screens/oracles/hooks'
+import {useOracleActions} from '../../screens/oracles/votings/hooks'
 import {
   AddFundIcon,
   AdsIcon,
@@ -105,17 +108,21 @@ import {
   UserIcon,
   UserTickIcon,
 } from '../../shared/components/icons'
-import {useIpfsAd} from '../../screens/ads/hooks'
-import {AdPreview, CreateCampaignDrawer} from '../../screens/ads/containers'
+import {useIpfsAd} from '../../screens/oracles/ads/hooks'
+import {
+  AdPreview,
+  CreateCampaignDrawer,
+} from '../../screens/oracles/ads/containers'
 import {
   getAdVoting,
   isApprovedVoting,
   validateAdVoting,
-} from '../../screens/ads/utils'
+} from '../../screens/oracles/ads/utils'
 import {useSuccessToast} from '../../shared/hooks/use-toast'
-import {AdStatus} from '../../screens/ads/types'
+import {AdStatus} from '../../screens/oracles/ads/types'
 import {useFormatDna} from '../../shared/hooks/hooks'
 import {useClosePage} from '../../shared/utils/page-history'
+import {FillCenter} from '../../shared/components/fill'
 
 dayjs.extend(relativeTime)
 dayjs.extend(duration)
@@ -269,7 +276,7 @@ export default function ViewVotingPage() {
       title: t('Ad campaign is successfully created'),
       actionContent: t(`View 'Campaigns'`),
       onAction: () => {
-        redirect(`/adn/list?filter=${AdStatus.Published}`)
+        redirect(`/oracles/ads/list?filter=${AdStatus.Published}`)
       },
     })
   }, [onCloseCampaignDisclosure, redirect, successToast, t])

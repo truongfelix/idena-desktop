@@ -36,7 +36,6 @@ import {
   useAutoUpdateDispatch,
 } from '../providers/update-context'
 import {PrimaryButton, SecondaryButton} from './button'
-import {FillCenter} from '../../screens/oracles/components'
 import {
   Avatar,
   Dialog,
@@ -65,9 +64,9 @@ import {
   useDnaLinkMethod,
   useDnaLinkRedirect,
 } from '../../screens/dna/hooks'
-import {viewVotingHref} from '../../screens/oracles/utils'
+import {viewVotingHref} from '../../screens/oracles/votings/utils'
 import {useHardFork} from '../../screens/hardfork/hooks'
-import {AdBanner} from '../../screens/ads/containers'
+import {AdBanner} from '../../screens/oracles/ads/containers'
 import {ChevronRightIcon, GithubIcon} from './icons'
 import {
   useAutoStartLottery,
@@ -79,6 +78,7 @@ import {OfflineBanner} from './layout/offline'
 import {ReleaseCheckQuestion} from './release-check'
 import {createPeersMachine} from './layout/peers'
 import {TroubleshootingScreen} from '../../screens/troubleshooting'
+import {FillCenter} from './fill'
 
 const AVAILABLE_TIMEOUT = global.isDev || global.isTest ? 0 : 1000 * 5
 // The page's zoom range, also the View menu's (main/utils.js).

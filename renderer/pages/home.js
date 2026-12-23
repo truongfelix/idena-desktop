@@ -89,12 +89,12 @@ import {
   TelegramIcon,
 } from '../shared/components/icons'
 import {StakeProtectionBadge} from '../screens/home/stake-protection'
-import {FillPlaceholder} from '../screens/oracles/components'
 import {
   BalanceLine,
   IdentityTimeline,
   OtherIdentity,
 } from '../screens/home/timeline'
+import {FillPlaceholder} from '../shared/components/fill'
 
 export default function ProfilePage() {
   const {
@@ -590,7 +590,7 @@ export default function ProfilePage() {
                       {t('New voting')}
                     </IconLink>
                     <IconLink
-                      href="/adn/new"
+                      href="/oracles/ads/new"
                       icon={<AdsIcon boxSize="5" />}
                       maxW={200}
                     >

@@ -65,8 +65,8 @@ import {BadFlipDialog} from '../../screens/validation/components'
 import {requestDb, subDb} from '../../shared/utils/db'
 import {useFailToast} from '../../shared/hooks/use-toast'
 import {InfoIcon, RefreshIcon} from '../../shared/components/icons'
-import {useRpc, useTrackTx} from '../../screens/ads/hooks'
 import {eitherState} from '../../shared/utils/utils'
+import {useRpc, useTrackTx} from '../../shared/hooks/use-node-query'
 
 export default function NewFlipPage() {
   const {t, i18n} = useTranslation()
