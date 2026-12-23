@@ -2,7 +2,7 @@ import {useQuery} from 'react-query'
 import {useIdentityState} from '../../../shared/providers/identity-context'
 import {callRpc} from '../../../shared/utils/utils'
 import {ContractRpcMode} from './types'
-import {createContractCaller} from './utils'
+import {createContractCaller} from './contract-calls'
 
 async function loadActions(id, from) {
   async function checkAction(fn) {

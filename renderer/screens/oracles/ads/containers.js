@@ -126,7 +126,6 @@ import {
   estimateReviewFees,
   reviewAdHex,
 } from './review-fees'
-import {DnaInput} from '../votings/components'
 import {useFormatDna} from '../../../shared/hooks/hooks'
 import {
   bannerItems,
@@ -135,6 +134,7 @@ import {
   DevNoteDialog,
 } from './dev-note'
 import {useBalance, useCoinbase} from '../../../shared/hooks/use-node-query'
+import {DnaInput} from '../votings/number-inputs'
 
 /** How long each item of the banner shows, in seconds (as on the phone app). */
 const BANNER_ROTATION_SECONDS = 10

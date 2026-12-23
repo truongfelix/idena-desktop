@@ -4,9 +4,9 @@ import {Machine} from 'xstate'
 import {assign, log} from 'xstate/lib/actions'
 import {useIdentityState} from './identity-context'
 import {useEpochState} from './epoch-context'
-import {fetchLastOpenVotings} from '../../screens/oracles/votings/utils'
 import {requestDb, subDb} from '../utils/db'
 import {IdentityStatus} from '../types'
+import {fetchLastOpenVotings} from '../../screens/oracles/votings/contract-calls'
 
 const VotingNotificationStateContext = React.createContext()
 const VotingNotificationDispatchContext = React.createContext()

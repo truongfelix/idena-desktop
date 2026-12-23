@@ -68,7 +68,6 @@ import {useEpochState} from '../../shared/providers/epoch-context'
 import {useFailToast, useSuccessToast} from '../../shared/hooks/use-toast'
 import {getStakingWarning, validateInvitationCode} from './utils'
 import {useInviteScore, useReplenishStake} from './hooks'
-import {DnaInput} from '../oracles/votings/components'
 import {useTotalValidationScore} from '../validation/report/hooks'
 import {
   ChevronRightIcon,
@@ -81,6 +80,7 @@ import {
 import {AdDrawer} from '../oracles/ads/containers'
 import {FillCenter} from '../../shared/components/fill'
 import {useTrackTx} from '../../shared/hooks/use-node-query'
+import {DnaInput} from '../oracles/votings/number-inputs'
 
 export function UserInlineCard({
   identity: {address, state},

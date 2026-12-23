@@ -7,9 +7,6 @@ import {
   Heading,
   RadioGroup,
   Flex,
-  Stat,
-  StatNumber,
-  StatLabel,
   useToast,
   CloseButton,
   useDisclosure,
@@ -34,17 +31,11 @@ import {
   DialogHeader,
   DialogFooter,
   DialogBody,
-  SmallText,
   Page,
 } from '../../shared/components/components'
-import {
-  PrimaryButton,
-  IconButton2,
-  SecondaryButton,
-} from '../../shared/components/button'
+import {PrimaryButton, SecondaryButton} from '../../shared/components/button'
 import {
   eitherState,
-  toLocaleDna,
   toPercent,
   areSameCaseInsensitive,
 } from '../../shared/utils/utils'
@@ -52,24 +43,8 @@ import {
   VotingBadge,
   VotingOption,
   VotingSkeleton,
-} from '../../screens/oracles/votings/components'
-import {
-  AddFundDrawer,
   VotingStatusBadge,
-  VoteDrawer,
-  AsideStat,
-  VotingAuthor,
-  VotingResult,
-  LaunchDrawer,
-  ProlongDrawer,
-  VotingPhase,
-  TerminateDrawer,
-  FinishDrawer,
-  Linkify,
-  MaliciousAdOverlay,
-  OracleAdDescription,
-} from '../../screens/oracles/votings/containers'
-import {createViewVotingMachine} from '../../screens/oracles/votings/machines'
+} from '../../screens/oracles/votings/components'
 import {useEpochState} from '../../shared/providers/epoch-context'
 import {VotingStatus} from '../../shared/types'
 import {useIdentityState} from '../../shared/providers/identity-context'
@@ -78,33 +53,15 @@ import {
   hasWinner,
   humanError,
   mapVotingStatus,
-  quorumVotesCount,
   sumAccountableVotes,
-  isKnownAmount,
 } from '../../screens/oracles/votings/utils'
-import {
-  Table,
-  TableCol,
-  TableHeaderCol,
-  TableRow,
-} from '../../shared/components/table'
-import {
-  ContractTransactionType,
-  ContractCallMethod,
-} from '../../screens/oracles/votings/types'
 import Layout from '../../shared/components/layout'
 import {useChainState} from '../../shared/providers/chain-context'
 import {useOracleActions} from '../../screens/oracles/votings/hooks'
 import {
-  AddFundIcon,
   AdsIcon,
-  ArrowDownIcon,
-  ArrowUpIcon,
-  CoinsLgIcon,
   EyeIcon,
   OkIcon,
-  RefreshIcon,
-  StarIcon,
   UserIcon,
   UserTickIcon,
 } from '../../shared/components/icons'
@@ -120,9 +77,25 @@ import {
 } from '../../screens/oracles/ads/utils'
 import {useSuccessToast} from '../../shared/hooks/use-toast'
 import {AdStatus} from '../../screens/oracles/ads/types'
-import {useFormatDna} from '../../shared/hooks/hooks'
+import {RecentTransactions} from '../../screens/oracles/votings/recent-transactions'
+import {VotingFacts} from '../../screens/oracles/votings/voting-facts'
 import {useClosePage} from '../../shared/utils/page-history'
-import {FillCenter} from '../../shared/components/fill'
+import {createViewVotingMachine} from '../../screens/oracles/votings/view-voting-machine'
+import {VotingResult} from '../../screens/oracles/votings/voting-result'
+import {VotingPhase} from '../../screens/oracles/votings/voting-phase'
+import {
+  Linkify,
+  MaliciousAdOverlay,
+  OracleAdDescription,
+} from '../../screens/oracles/votings/voting-description'
+import {LaunchDrawer} from '../../screens/oracles/votings/launch-drawers'
+import {
+  AddFundDrawer,
+  VoteDrawer,
+  ProlongDrawer,
+  TerminateDrawer,
+  FinishDrawer,
+} from '../../screens/oracles/votings/voting-drawers'
 
 dayjs.extend(relativeTime)
 dayjs.extend(duration)
@@ -170,12 +143,6 @@ export default function ViewVotingPage() {
     {canProlong, canFinish, canTerminate, isFetching: actionsIsFetching},
     refetchActions,
   ] = useOracleActions(id)
-
-  const formatDna = useFormatDna()
-
-  const formatPrizePool = useFormatDna({
-    maximumFractionDigits: 4,
-  })
 
   const {
     title,
@@ -721,293 +688,34 @@ export default function ViewVotingPage() {
                   </VotingSkeleton>
 
                   <VotingSkeleton isLoaded={isLoaded}>
-                    <Stack spacing={5}>
-                      <Box>
-                        <Text fontWeight={500}>{t('Recent transactions')}</Text>
-                      </Box>
-                      <Table style={{tableLayout: 'fixed', fontWeight: 500}}>
-                        <thead>
-                          <TableRow>
-                            <TableHeaderCol>{t('Transaction')}</TableHeaderCol>
-                            <TableHeaderCol>
-                              {t('Date and time')}
-                            </TableHeaderCol>
-                            <TableHeaderCol className="text-right">
-                              {t('Amount')}
-                            </TableHeaderCol>
-                          </TableRow>
-                        </thead>
-                        <tbody>
-                          {balanceUpdates.map(
-                            ({
-                              hash,
-                              type,
-                              timestamp,
-                              from,
-                              amount,
-                              fee,
-                              tips,
-                              balanceChange = 0,
-                              contractCallMethod,
-                            }) => {
-                              const isSender = areSameCaseInsensitive(
-                                from,
-                                identity.address
-                              )
-
-                              // Amounts are decimal strings: add them as numbers. The sender pays the fee and
-                              // the tips; the others only get what the voting paid them.
-                              const txCost =
-                                (isSender ? -Number(amount) : 0) +
-                                Number(balanceChange)
-                              const totalTxCost =
-                                txCost -
-                                (isSender ? Number(fee) + Number(tips) : 0)
-
-                              const isCredit = totalTxCost > 0
-
-                              const color =
-                                // eslint-disable-next-line no-nested-ternary
-                                totalTxCost === 0
-                                  ? 'brandGray.500'
-                                  : isCredit
-                                  ? 'blue.500'
-                                  : 'red.text'
-
-                              return (
-                                <TableRow key={hash}>
-                                  <TableCol>
-                                    <Stack isInline>
-                                      <Flex
-                                        align="center"
-                                        justify="center"
-                                        bg={isCredit ? 'blue.012' : 'red.012'}
-                                        color={color}
-                                        borderRadius="lg"
-                                        minH={8}
-                                        minW={8}
-                                      >
-                                        {isSender ? (
-                                          <ArrowUpIcon boxSize={5} />
-                                        ) : (
-                                          <ArrowDownIcon boxSize="5" />
-                                        )}
-                                      </Flex>
-                                      <Box isTruncated>
-                                        {contractCallMethod ? (
-                                          <Text>
-                                            {
-                                              ContractCallMethod[
-                                                contractCallMethod
-                                              ]
-                                            }
-                                          </Text>
-                                        ) : (
-                                          <Text>
-                                            {ContractTransactionType[type]}
-                                          </Text>
-                                        )}
-                                        <SmallText isTruncated title={from}>
-                                          {hash}
-                                        </SmallText>
-                                      </Box>
-                                    </Stack>
-                                  </TableCol>
-                                  <TableCol>
-                                    <Text>
-                                      {new Date(timestamp).toLocaleString()}
-                                    </Text>
-                                  </TableCol>
-                                  <TableCol className="text-right">
-                                    <Text
-                                      color={color}
-                                      overflowWrap="break-word"
-                                    >
-                                      {toLocaleDna(i18n.language, {
-                                        signDisplay: 'exceptZero',
-                                      })(txCost)}
-                                    </Text>
-                                    {isSender && (
-                                      <SmallText>
-                                        {t('Fee')} {formatDna(fee + tips)}
-                                      </SmallText>
-                                    )}
-                                  </TableCol>
-                                </TableRow>
-                              )
-                            }
-                          )}
-                          {balanceUpdates.length === 0 && (
-                            <tr>
-                              <td colSpan={3}>
-                                <FillCenter py={12}>
-                                  <Stack spacing={4} align="center">
-                                    <CoinsLgIcon
-                                      boxSize="20"
-                                      color="gray.300"
-                                    />
-                                    <Text color="muted">
-                                      {t('No transactions')}
-                                    </Text>
-                                  </Stack>
-                                </FillCenter>
-                              </td>
-                            </tr>
-                          )}
-                        </tbody>
-                      </Table>
-                    </Stack>
+                    <RecentTransactions
+                      balanceUpdates={balanceUpdates}
+                      address={identity.address}
+                    />
                   </VotingSkeleton>
                 </Stack>
               </Box>
               <VotingSkeleton isLoaded={isLoaded} h={isLoaded ? 'auto' : 'lg'}>
-                <Box mt={3}>
-                  <Box mt={-2} mb={4}>
-                    <IconButton2
-                      icon={<RefreshIcon />}
-                      px={1}
-                      pr={3}
-                      _focus={null}
-                      onClick={() => {
-                        send('REFRESH')
-                        refetchActions()
-                      }}
-                    >
-                      {t('Refresh')}
-                    </IconButton2>
-                  </Box>
-                  {!isClosed && (
-                    <Stat mb={8}>
-                      <StatLabel as="div" color="muted" fontSize="md">
-                        <Stack isInline spacing={2} align="center">
-                          <StarIcon boxSize="4" color="white" />
-                          <Text fontWeight={500}>{t('Prize pool')}</Text>
-                        </Stack>
-                      </StatLabel>
-                      <StatNumber fontSize="base" fontWeight={500}>
-                        {formatPrizePool(estimatedTotalReward)}
-                      </StatNumber>
-                      <Box mt={1}>
-                        <IconButton2
-                          icon={<AddFundIcon />}
-                          onClick={() => {
-                            send({type: 'ADD_FUND'})
-                          }}
-                        >
-                          {t('Add funds')}
-                        </IconButton2>
-                      </Box>
-                    </Stat>
-                  )}
-                  <Stack spacing={6}>
-                    {!isClosed && (
-                      <Stat>
-                        <StatLabel color="muted" fontSize="md">
-                          <Tooltip
-                            label={
-                              // eslint-disable-next-line no-nested-ternary
-                              Number(votingMinPayment) > 0
-                                ? isMaxWinnerThreshold
-                                  ? t('Deposit will be refunded')
-                                  : t(
-                                      'Deposit will be refunded if your vote matches the majority'
-                                    )
-                                : t('Free voting')
-                            }
-                            placement="top"
-                          >
-                            <Text
-                              as="span"
-                              borderBottom="dotted 1px"
-                              borderBottomColor="muted"
-                              cursor="help"
-                            >
-                              {t('Voting deposit')}
-                            </Text>
-                          </Tooltip>
-                        </StatLabel>
-                        <StatNumber fontSize="base" fontWeight={500}>
-                          {formatDna(votingMinPayment)}
-                        </StatNumber>
-                      </Stat>
-                    )}
-                    {!isClosed && (
-                      <Stat>
-                        <StatLabel color="muted" fontSize="md">
-                          <Tooltip
-                            label={t('Including your Voting deposit')}
-                            placement="top"
-                          >
-                            <Text
-                              as="span"
-                              borderBottom="dotted 1px"
-                              borderBottomColor="muted"
-                              cursor="help"
-                            >
-                              {t('Min reward')}
-                            </Text>
-                          </Tooltip>
-                        </StatLabel>
-                        <StatNumber fontSize="base" fontWeight={500}>
-                          {formatDna(estimatedOracleReward)}
-                        </StatNumber>
-                      </Stat>
-                    )}
-                    {!isClosed && (
-                      <Stat>
-                        <StatLabel color="muted" fontSize="md">
-                          {isMaxWinnerThreshold ? (
-                            <Text as="span">{t('Your max reward')}</Text>
-                          ) : (
-                            <Tooltip
-                              label={t(
-                                `Including a share of minority voters' deposit`
-                              )}
-                              placement="top"
-                            >
-                              <Text
-                                as="span"
-                                borderBottom="dotted 1px"
-                                borderBottomColor="muted"
-                                cursor="help"
-                              >
-                                {t('Max reward')}
-                              </Text>
-                            </Tooltip>
-                          )}
-                        </StatLabel>
-                        <StatNumber fontSize="base" fontWeight={500}>
-                          {formatDna(estimatedMaxOracleReward)}
-                        </StatNumber>
-                      </Stat>
-                    )}
-                    <VotingAuthor address={issuer} />
-                    <AsideStat
-                      label={t('Committee size')}
-                      value={t('{{committeeSize}} oracles', {committeeSize})}
-                    />
-                    <AsideStat
-                      label={t('Quorum required')}
-                      value={t('{{count}} votes', {
-                        count: quorumVotesCount({quorum, committeeSize}),
-                      })}
-                    />
-                    <AsideStat
-                      label={t('Majority threshold')}
-                      value={
-                        isMaxWinnerThreshold
-                          ? t('N/A')
-                          : toPercent(winnerThreshold / 100)
-                      }
-                    />
-                    {isClosed && isKnownAmount(totalReward) && (
-                      <AsideStat
-                        label={t('Prize paid')}
-                        value={formatDna(totalReward)}
-                      />
-                    )}
-                  </Stack>
-                </Box>
+                <VotingFacts
+                  isClosed={isClosed}
+                  isMaxWinnerThreshold={isMaxWinnerThreshold}
+                  estimatedTotalReward={estimatedTotalReward}
+                  votingMinPayment={votingMinPayment}
+                  estimatedOracleReward={estimatedOracleReward}
+                  estimatedMaxOracleReward={estimatedMaxOracleReward}
+                  issuer={issuer}
+                  committeeSize={committeeSize}
+                  quorum={quorum}
+                  winnerThreshold={winnerThreshold}
+                  totalReward={totalReward}
+                  onRefresh={() => {
+                    send('REFRESH')
+                    refetchActions()
+                  }}
+                  onAddFund={() => {
+                    send({type: 'ADD_FUND'})
+                  }}
+                />
               </VotingSkeleton>
             </Stack>
           </Stack>

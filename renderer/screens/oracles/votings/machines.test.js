@@ -1,9 +1,10 @@
 import {interpret} from 'xstate'
 import {callRpc} from '../../../shared/utils/utils'
 import {fetchNetworkSize} from '../../../shared/api/dna'
-import {createNewVotingMachine, votingListMachine} from './machines'
 import {VotingStatus} from '../../../shared/types'
 import {subDb} from '../../../shared/utils/db'
+import {votingListMachine} from './voting-list-machine'
+import {createNewVotingMachine} from './new-voting-machine'
 
 jest.mock('../../../shared/utils/utils', () => ({
   ...jest.requireActual('../../../shared/utils/utils'),

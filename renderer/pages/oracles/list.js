@@ -19,18 +19,13 @@ import {
   VDivider,
   Page,
 } from '../../shared/components/components'
-import {votingListMachine} from '../../screens/oracles/votings/machines'
 import {
   VotingCardSkeleton,
   VotingSkeleton,
   ScrollToTop,
+  VotingFilter,
 } from '../../screens/oracles/votings/components'
 import {useEpochState} from '../../shared/providers/epoch-context'
-import {
-  VotingCard,
-  VotingFilter,
-  LaunchVotingDrawer,
-} from '../../screens/oracles/votings/containers'
 import {useIdentityState} from '../../shared/providers/identity-context'
 import {eitherState} from '../../shared/utils/utils'
 import {VotingListFilter} from '../../screens/oracles/votings/types'
@@ -52,6 +47,9 @@ import {
   UserIcon,
 } from '../../shared/components/icons'
 import {CountBadge} from '../../shared/components/count-badge'
+import {votingListMachine} from '../../screens/oracles/votings/voting-list-machine'
+import {LaunchVotingDrawer} from '../../screens/oracles/votings/launch-drawers'
+import {VotingCard} from '../../screens/oracles/votings/voting-card'
 
 export default function VotingListPage() {
   const {t} = useTranslation()

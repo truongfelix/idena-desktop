@@ -29,11 +29,7 @@ import {
 } from './utils'
 import {TxType} from '../../../shared/types'
 import {capitalize} from '../../../shared/utils/string'
-import {
-  buildContractDeploymentArgs,
-  createContractCaller,
-  votingMinStake,
-} from '../votings/utils'
+import {votingMinStake} from '../votings/utils'
 import {ChangeProfileAttachment} from '../../../shared/models/changeProfileAttachment'
 import {BurnAttachment} from '../../../shared/models/burnAttachment'
 import {AdBurnKey} from '../../../shared/models/adBurnKey'
@@ -48,6 +44,10 @@ import {
   useTrackTx,
   useCoinbase,
 } from '../../../shared/hooks/use-node-query'
+import {
+  buildContractDeploymentArgs,
+  createContractCaller,
+} from '../votings/contract-calls'
 
 export function useRotatingAds(limit = 3) {
   const rpcFetcher = useRpcFetcher()
