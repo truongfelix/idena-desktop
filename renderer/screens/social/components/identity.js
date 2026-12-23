@@ -116,7 +116,7 @@ export function IdentityLabel({address, withAge = false, ...props}) {
     >
       {label}
       {banned && (
-        <Text as="span" color="red.500">{`  ·  ${t('Banned', {
+        <Text as="span" color="red.text">{`  ·  ${t('Banned', {
           context: 'account',
         })}`}</Text>
       )}
@@ -130,7 +130,7 @@ export function BannedLabel({address, ...props}) {
   const {state, epoch} = React.useContext(ModerationContext)
   if (!activeBan(state, address, epoch)) return null
   return (
-    <Text as="span" fontWeight={500} color="red.500" {...props}>
+    <Text as="span" fontWeight={500} color="red.text" {...props}>
       {t('Banned', {context: 'account'})}
     </Text>
   )

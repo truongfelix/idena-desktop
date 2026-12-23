@@ -132,7 +132,7 @@ function ListField({
         }}
       />
       {wrong.length > 0 && (
-        <Text fontSize="sm" color="red.500" mt={1}>
+        <Text fontSize="sm" color="red.text" mt={1}>
           {topics
             ? t('Not a topic name, nothing saved: {{list}}', {
                 list: wrong.join(', '),

@@ -1376,7 +1376,7 @@ export function BadFlipDialog({title, subtitle, isOpen, onClose, ...props}) {
                   description={
                     <Trans t={t} i18nKey="badFlipKeywordsVaseCoffee">
                       Vase /{' '}
-                      <Text as="span" color="red.500">
+                      <Text as="span" color="red.text">
                         Coffee
                       </Text>
                       . 'Coffee' keyword can not be found on the images
@@ -1523,7 +1523,7 @@ function BadFlipListItem({
       >
         <BadFlipListItemCircle
           bg={isActive ? 'red.500' : 'red.012'}
-          color={isActive ? 'white' : 'red.500'}
+          color={isActive ? 'white' : 'red.text'}
         >
           {flipCase + 1}
         </BadFlipListItemCircle>

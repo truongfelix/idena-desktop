@@ -382,7 +382,7 @@ export function ProfileEditDialog({profile, onClose}) {
                 {t('Save the name')}
               </PrimaryButton>
             </HStack>
-            <SmallText color={name && !nameValid ? 'red.500' : undefined}>
+            <SmallText color={name && !nameValid ? 'red.text' : undefined}>
               {t(
                 'a-z, 0-9 and _, 3 to 20 characters. One name change per epoch; a name you leave stays blocked for 2 epochs.'
               )}

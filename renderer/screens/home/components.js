@@ -477,7 +477,7 @@ export function ActivateMiningSwitch({isOnline, isDelegator, onShow}) {
           {isDelegator ? t('Delegation') : t('Mining')}
         </FormLabel>
         <Stack direction="row" align="center">
-          <Text color={isOnline ? 'blue.500' : 'red.500'} fontWeight={500}>
+          <Text color={isOnline ? 'blue.500' : 'red.text'} fontWeight={500}>
             {isOnline ? t('On') : t('Off')}
           </Text>
           <Switch
@@ -1016,10 +1016,10 @@ export function ProfileTagList() {
       {penaltySeconds > 0 && (
         <WrapItem>
           <ProfileTag bg={[null, 'red.012']}>
-            <ProfileTagLabel color="red.500">
+            <ProfileTagLabel color="red.text">
               {t('Mining penalty')}
             </ProfileTagLabel>
-            <ProfileTagValue color="red.500">
+            <ProfileTagValue color="red.text">
               {humanizeDuration(penaltySeconds)}
             </ProfileTagValue>
           </ProfileTag>
@@ -1043,10 +1043,10 @@ export function ProfileTagList() {
                 color={
                   // eslint-disable-next-line no-nested-ternary
                   inviteScore < 0.75
-                    ? 'red.500'
+                    ? 'red.text'
                     : inviteScore < 0.99
-                    ? 'orange.500'
-                    : 'green.500'
+                    ? 'orange.text'
+                    : 'green.text'
                 }
               >
                 <ProfileTagLabel>{t('Invitation rewards')}</ProfileTagLabel>

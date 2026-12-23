@@ -167,7 +167,7 @@ export function DnaSignInDialog({
             </Text>
           )}
           {site.returnHost && (
-            <Text color="red.500" fontSize="sm">
+            <Text color="red.text" fontSize="sm">
               {t(
                 'After the sign-in you go to {{other}}, not {{host}}. Confirm only if you came here from {{host}}.',
                 {host: site.host, other: site.returnHost}
@@ -175,7 +175,7 @@ export function DnaSignInDialog({
             </Text>
           )}
           {site.nonceHost && (
-            <Text color="red.500" fontSize="sm">
+            <Text color="red.text" fontSize="sm">
               {t(
                 'The signature is sent to {{host}}, for a code asked of {{other}}. Confirm only if you trust {{host}}.',
                 {host: site.host, other: site.nonceHost}
@@ -299,7 +299,7 @@ export function DnaSignDialog({
             <SimpleDnaDialogStat label={t('Message')} value={message} />
           </Stack>
           {isReserved && (
-            <Text color="red.500">
+            <Text color="red.text">
               {t(
                 'This text signs you in or out of a website. The app signs it only in its own sign-in and Disconnect, never here.'
               )}
@@ -405,7 +405,7 @@ export function DnaSendDialog({
             <DnaDialogStat>
               <DnaDialogStatLabel>{t('Amount')}</DnaDialogStatLabel>
               <DnaDialogStatValue
-                color={isExceededBalance ? 'red.500' : 'brandGray.500'}
+                color={isExceededBalance ? 'red.text' : 'brandGray.500'}
               >
                 {isExceededBalance ? (
                   <Stack isInline spacing={1}>
@@ -625,7 +625,7 @@ export function DnaRawDialog({
                   <DnaDialogStat>
                     <DnaDialogStatLabel>{t('Amount')}</DnaDialogStatLabel>
                     <DnaDialogStatValue
-                      color={isExceededBalance ? 'red.500' : 'brandGray.500'}
+                      color={isExceededBalance ? 'red.text' : 'brandGray.500'}
                     >
                       {isExceededBalance ? (
                         <Stack isInline spacing={1}>

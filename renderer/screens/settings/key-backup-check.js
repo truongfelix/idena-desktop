@@ -110,7 +110,7 @@ function CheckForm({onClose}) {
             />
           </FormControl>
           {result && (
-            <Text color="red.500" role="alert">
+            <Text color="red.text" role="alert">
               {result.reason === 'other'
                 ? t(
                     'This backup opens, but it is the key of another address: {{address}}',

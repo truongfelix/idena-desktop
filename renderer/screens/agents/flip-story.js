@@ -356,7 +356,7 @@ export function FlipStoryHelper({keywords, story: saved, onStory}) {
         </SecondaryButton>
       </Flex>
       {error && (
-        <Text color="red.500" fontSize="sm" mt={3}>
+        <Text color="red.text" fontSize="sm" mt={3}>
           {error}
         </Text>
       )}
@@ -529,7 +529,7 @@ export function FlipStoryPrompts({
         {t('The prompts of {{name}}', {name: agent.name})}
       </Text>
       {error && (
-        <Text color="red.500" fontSize="sm" mt={2}>
+        <Text color="red.text" fontSize="sm" mt={2}>
           {error}
         </Text>
       )}

@@ -334,7 +334,7 @@ function IdentityLine({
   else if (!identity)
     who = (
       <HStack spacing={2} role="status">
-        <SmallText color="red.500">
+        <SmallText color="red.text">
           {t('Identity: the node did not answer.', {nsSeparator: '|'})}
         </SmallText>
         <Button
@@ -480,7 +480,7 @@ export function ProfileHeader({
                 <>
                   {profilesEnabled && onRetry && (
                     <>
-                      <SmallText role="status" color="red.500">
+                      <SmallText role="status" color="red.text">
                         {t('The node does not answer')}
                       </SmallText>
                       <Chip isLoading={isRetrying} onClick={() => onRetry()}>
@@ -541,7 +541,7 @@ export function ProfileHeader({
         </Stack>
       </HStack>
       {isBlocked && (
-        <Text fontSize="md" color="red.500">
+        <Text fontSize="md" color="red.text">
           {t(
             'Blocked: their posts, replies, comments and messages are hidden on this computer.',
             {nsSeparator: '|'}

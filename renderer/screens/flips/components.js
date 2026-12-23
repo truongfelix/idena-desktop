@@ -1453,7 +1453,7 @@ export function CommunityTranslations({
                   align="center"
                   justify="center"
                   bg={score < 0 ? 'red.010' : 'green.010'}
-                  color={score < 0 ? 'red.500' : 'green.500'}
+                  color={score < 0 ? 'red.text' : 'green.text'}
                   fontWeight={500}
                   rounded="md"
                   minW={12}
@@ -1528,7 +1528,7 @@ export function CommunityTranslations({
                   }
                 />
                 <Box
-                  color={descriptionCharactersCount < 0 ? 'red.500' : 'muted'}
+                  color={descriptionCharactersCount < 0 ? 'red.text' : 'muted'}
                   fontSize="sm"
                   position="absolute"
                   right={2}

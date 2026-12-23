@@ -104,7 +104,7 @@ function NoKeyText({addresses, names}) {
   const [adding, setAdding] = React.useState(false)
   return (
     <Stack spacing={1}>
-      <Text fontSize="sm" color="red.500">
+      <Text fontSize="sm" color="red.text">
         {t(
           '{{names}} cannot receive private messages: no public key is known for them (never an Idena identity, and no transaction they signed on Idena Social), so nothing can be encrypted for them.',
           {names: othersTitle(addresses, names), nsSeparator: '|'}
@@ -950,7 +950,7 @@ export function ChatView({chatKey, now, openChat}) {
             <SmallText>{t('Looking up the keys to encrypt for…')}</SmallText>
           )}
           {conversation?.removedMe && (
-            <Text fontSize="sm" color="red.500">
+            <Text fontSize="sm" color="red.text">
               {t(
                 'You were removed from this group: you no longer get its key, and what you would send here no longer counts.',
                 {nsSeparator: '|'}

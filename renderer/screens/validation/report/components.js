@@ -182,7 +182,7 @@ export function ValidationReportSummary({onClose}) {
                       {toPercent(totalScore) ?? '–'}
                     </ValidationReportGaugeStatValue>
                   ) : (
-                    <ValidationReportGaugeStatValue color="red.500">
+                    <ValidationReportGaugeStatValue color="red.text">
                       {t('Failed')}
                     </ValidationReportGaugeStatValue>
                   )}
@@ -233,7 +233,7 @@ export function ValidationReportSummary({onClose}) {
                         {dna(earnings)}
                       </ValidationReportGaugeStatValue>
                     ) : (
-                      <ValidationReportGaugeStatValue color="red.500">
+                      <ValidationReportGaugeStatValue color="red.text">
                         {dna(totalMissedReward)}
                       </ValidationReportGaugeStatValue>
                     )}
@@ -428,11 +428,11 @@ export function TableValidationDesc({
   t,
 }) {
   return validationResult === ValidationResult.Penalty ? (
-    <TableDescText color="red.500">
+    <TableDescText color="red.text">
       {t('Your flips were reported.')}
     </TableDescText>
   ) : (
-    <TableDescText color={missedValidationReward > 0 ? 'red.500' : ''}>
+    <TableDescText color={missedValidationReward > 0 ? 'red.text' : ''}>
       {missedValidationReward > 0
         ? t('Attend every validation to get a higher reward')
         : t(`Great job! You have earned maximum reward`)}

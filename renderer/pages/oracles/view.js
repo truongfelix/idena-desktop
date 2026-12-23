@@ -651,20 +651,20 @@ export default function ViewVotingPage() {
                           VotingStatus.Terminated
                         ) &&
                           !didDetermineWinner && (
-                            <Text color="red.500">
+                            <Text color="red.text">
                               {t('No winner selected')}
                             </Text>
                           )}
 
                         {eitherIdleState(VotingStatus.CanBeProlonged) &&
                           !didReachQuorum && (
-                            <Text color="red.500">
+                            <Text color="red.text">
                               {t('Quorum is not reached')}
                             </Text>
                           )}
                         {eitherIdleState(VotingStatus.Counting) &&
                           isVotingFailed && (
-                            <Text color="red.500">
+                            <Text color="red.text">
                               {t(
                                 'No winner selected as the quorum is not reached'
                               )}
@@ -766,7 +766,7 @@ export default function ViewVotingPage() {
                                   ? 'brandGray.500'
                                   : isCredit
                                   ? 'blue.500'
-                                  : 'red.500'
+                                  : 'red.text'
 
                               return (
                                 <TableRow key={hash}>

@@ -256,10 +256,10 @@ function PracticeReports({reports}) {
   if (!reports || !reports.length) return null
   const reason = (n) => t(REPORT_REASONS[n] ?? '')
   const outcome = ({reportReason, reported}) => {
-    if (reportReason && reported) return [t('Rightly reported'), 'green.500']
-    if (reportReason) return [t('Missed'), 'red.500']
-    if (reported) return [t('Reported a good flip'), 'red.500']
-    return [t('Not reported'), 'green.500']
+    if (reportReason && reported) return [t('Rightly reported'), 'green.text']
+    if (reportReason) return [t('Missed'), 'red.text']
+    if (reported) return [t('Reported a good flip'), 'red.text']
+    return [t('Not reported'), 'green.text']
   }
   return (
     <Stack spacing={2} fontSize="sm">

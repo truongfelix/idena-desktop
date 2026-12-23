@@ -212,7 +212,7 @@ function AddPeerDialog({peers, ownId, onClose, onAdd}) {
               }}
             />
             {problem && (
-              <Text color="red.500" fontSize="sm" mt={1}>
+              <Text color="red.text" fontSize="sm" mt={1}>
                 {problem}
               </Text>
             )}

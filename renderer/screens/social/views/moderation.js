@@ -152,7 +152,7 @@ function Reports({now, openProfile, openThread, act}) {
           </SmallText>
         ))}
         {resolution ? (
-          <SmallText color="green.500">{resolutionText[resolution]}</SmallText>
+          <SmallText color="green.text">{resolutionText[resolution]}</SmallText>
         ) : (
           <HStack spacing={2}>
             {group.kind === 'post' && (

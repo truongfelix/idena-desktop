@@ -396,7 +396,7 @@ function RecipientLine({recipient, resolved, isLoading, isError}) {
     )
   if (text)
     return (
-      <Text mt={2} fontSize="sm" color={isLoading ? 'muted' : 'red.500'}>
+      <Text mt={2} fontSize="sm" color={isLoading ? 'muted' : 'red.text'}>
         {text}
       </Text>
     )
@@ -464,9 +464,9 @@ export function ReceiveDnaDrawer({address, ...props}) {
 }
 
 const txStatusColors = {
-  [TxStatus.Mining]: 'orange.500',
-  [TxStatus.Confirmed]: 'green.500',
-  [TxStatus.Failed]: 'red.500',
+  [TxStatus.Mining]: 'orange.text',
+  [TxStatus.Confirmed]: 'green.text',
+  [TxStatus.Failed]: 'red.text',
   [TxStatus.Unknown]: 'muted',
 }
 
@@ -572,7 +572,7 @@ export function TransactionDetailsDrawer({hash, ...props}) {
             <LoadingRows count={1} h={5} />
           ) : isError ? (
             <Stack spacing={1}>
-              <Text color="red.500">
+              <Text color="red.text">
                 {t('The transaction could not be read from your node.')}
               </Text>
               <ErrorDetails error={error} />
@@ -678,7 +678,7 @@ export function TransactionDetailsDrawer({hash, ...props}) {
               </TransactionDetail>
               {receipt.error && (
                 <TransactionDetail label={t('Error')}>
-                  <Text color="red.500">{receipt.error}</Text>
+                  <Text color="red.text">{receipt.error}</Text>
                 </TransactionDetail>
               )}
             </>
@@ -781,7 +781,7 @@ export function WalletTransactionList({txs = [], onOpenTransaction}) {
 
             <TableCol>
               <Text
-                color={tx.signAmount < 0 ? 'red.500' : 'brandGray.500'}
+                color={tx.signAmount < 0 ? 'red.text' : 'brandGray.500'}
                 fontWeight={500}
                 overflowWrap="break-word"
               >
@@ -875,7 +875,7 @@ function WalletTxStatus({
         </SmallText>
         <Box fontWeight={500}>
           {isMining ? (
-            <SmallText color="orange.500" fontWeight={500}>
+            <SmallText color="orange.text" fontWeight={500}>
               {t('Mining...')}
             </SmallText>
           ) : (

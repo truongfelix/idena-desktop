@@ -373,7 +373,7 @@ export function ValidationScreen({
                         color={
                           currentFlip.relevance === RelevanceType.Irrelevant
                             ? 'white'
-                            : 'red.500'
+                            : 'red.text'
                         }
                         _hover={{
                           bg:
@@ -495,7 +495,7 @@ export function ValidationScreen({
             </Text>
           )}
           {agent?.noAnswer && isSolving(state) && !isSubmitting(state) && (
-            <Stack spacing={0} mr={4} maxW="sm" fontSize="sm" color="red.500">
+            <Stack spacing={0} mr={4} maxW="sm" fontSize="sm" color="red.text">
               {agent.noAnswer.reason && (
                 <Text noOfLines={2}>
                   {t('No answer from the agent: {{reason}}', {
@@ -551,6 +551,8 @@ export function ValidationScreen({
               10 +
               (isShortSession(state) ? 0 : longSessionDuration)
             }
+            // The short session is on black: there the bright red is the readable one.
+            color={isShortSession(state) ? 'red.500' : 'red.text'}
           />
         </ActionBarItem>
         <ActionBarItem justify="flex-end">

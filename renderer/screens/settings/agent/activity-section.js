@@ -294,7 +294,7 @@ function RunBlock({block, isOpen, onToggle}) {
           flexShrink={0}
           fontSize="xs"
           fontWeight={500}
-          color={failed ? 'red.500' : 'muted'}
+          color={failed ? 'red.text' : 'muted'}
         >
           {runMark(block.end, t)}
         </Text>

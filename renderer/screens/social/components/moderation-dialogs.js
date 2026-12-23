@@ -91,7 +91,7 @@ export function ReasonField({reason, setReason, required}) {
         }
         rows={2}
       />
-      <SmallText color={bytes > MAX_REASON_BYTES ? 'red.500' : undefined}>
+      <SmallText color={bytes > MAX_REASON_BYTES ? 'red.text' : undefined}>
         {t('{{bytes}} / {{max}} bytes', {bytes, max: MAX_REASON_BYTES})}
       </SmallText>
     </Stack>
@@ -156,7 +156,7 @@ export function ReportDialog({
                 )}
               </SmallText>
               {refusal && refusal !== 'noReason' && (
-                <SmallText color="red.500">{refusalText(refusal)}</SmallText>
+                <SmallText color="red.text">{refusalText(refusal)}</SmallText>
               )}
               {inFlight && (
                 <SmallText>

@@ -187,7 +187,7 @@ export function Status() {
             label={t('Your node is either offline or unreachable')}
             zIndex="tooltip"
           >
-            <StatusText color="red.500">{t('Offline')}</StatusText>
+            <StatusText color="red.onDark">{t('Offline')}</StatusText>
           </Tooltip>
         </StatusContent>
       )
@@ -212,7 +212,7 @@ export function Status() {
         <StatusContent bg="red.020">
           <Popover trigger="hover" usePortal>
             <PopoverTrigger>
-              <Stack isInline align="center" spacing={1} color="red.500">
+              <Stack isInline align="center" spacing={1} color="red.onDark">
                 <ClockIcon boxSize="5" />
                 <Text fontWeight={500}>{t('Wrong time')}</Text>
               </Stack>
@@ -356,22 +356,22 @@ function ConnectionBandwidth({peers, status}) {
           isAlone={status === NodeStatus.NoPeers}
         />
         {status === NodeStatus.Compacting && (
-          <StatusText color="orange.500">{t('Compacting')}</StatusText>
+          <StatusText color="orange.onDark">{t('Compacting')}</StatusText>
         )}
         {status === NodeStatus.NoPeers && (
-          <StatusText color="red.500">{t('No peers')}</StatusText>
+          <StatusText color="red.onDark">{t('No peers')}</StatusText>
         )}
         {status === NodeStatus.Converting && (
-          <StatusText color="orange.500">{t('Converting')}</StatusText>
+          <StatusText color="orange.onDark">{t('Converting')}</StatusText>
         )}
         {status === NodeStatus.Synchronizing && (
-          <StatusText color="orange.500">{t('Synchronizing')}</StatusText>
+          <StatusText color="orange.onDark">{t('Synchronizing')}</StatusText>
         )}
         {status === NodeStatus.Behind && (
-          <StatusText color="orange.500">{t('Behind')}</StatusText>
+          <StatusText color="orange.onDark">{t('Behind')}</StatusText>
         )}
         {status === NodeStatus.Synchronized && (
-          <StatusText color="green.500">{t('Synchronized')}</StatusText>
+          <StatusText color="green.onDark">{t('Synchronized')}</StatusText>
         )}
       </Stack>
     </Tooltip>

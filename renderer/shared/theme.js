@@ -14,6 +14,12 @@ const THEMED_COLORS = {
   muted: ['107 110 116', '165 168 173'],
   // The brand's blue as text, icons and borders: 4.5 to 1 at least, also on its own pale tint.
   blue: ['36 96 216', '97 150 255'],
+  // Red, green, orange and purple as text: 4.5 to 1 at least on the surface, on gray-50 and on their own pale tint, in
+  // both themes. The bright ones (500) are for icons, borders and fills: too light to read on white.
+  'red-text': ['184 34 34', '255 138 138'],
+  'green-text': ['10 112 60', '39 217 128'],
+  'orange-text': ['158 74 14', '255 163 102'],
+  'purple-text': ['143 45 184', '226 150 255'],
   text: ['83 86 92', '225 227 231'],
   strong: ['17 17 17', '240 240 240'],
   graphite: ['69 72 77', '24 25 28'],
@@ -138,6 +144,9 @@ export const theme = {
       '050': 'rgb(255 102 102 /0.50)',
       '090': 'rgb(255 102 102 /0.90)',
       500: 'rgb(255, 102, 102)',
+      text: themed('red-text'),
+      // On a box dark in both themes (panel), also on its own pale tint.
+      onDark: 'rgb(255 224 224)',
     },
     green: {
       '010': 'rgb(39 217 128 /.1)',
@@ -145,6 +154,9 @@ export const theme = {
       '040': 'rgb(39 217 128 /.4)',
       '050': 'rgb(39 217 128 /.5)',
       500: 'rgb(39 217 128)',
+      text: themed('green-text'),
+      // On a box dark in both themes (panel), also on its own pale tint.
+      onDark: 'rgb(204 250 227)',
     },
     orange: {
       '010': 'rgb(255 163 102 /0.1)',
@@ -152,6 +164,13 @@ export const theme = {
       '040': 'rgb(255 163 102 /0.5)',
       '050': 'rgb(255 163 102 /0.5)',
       500: 'rgb(255, 163, 102)',
+      text: themed('orange-text'),
+      // On a box dark in both themes (panel), also on its own pale tint.
+      onDark: 'rgb(255 232 214)',
+    },
+    purple: {
+      '020': 'rgb(218 121 255 /0.2)',
+      text: themed('purple-text'),
     },
     warning: {
       '016': 'rgba(255, 163, 102, 0.16)',

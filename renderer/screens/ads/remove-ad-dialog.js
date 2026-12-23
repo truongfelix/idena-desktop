@@ -68,7 +68,7 @@ export function RemoveAdDialog({ad, isOpen, onClose, onDone, onError}) {
               {nsSeparator: '!!'}
             )}
           </Text>
-          {problem && <Text color="red.500">{problem}</Text>}
+          {problem && <Text color="red.text">{problem}</Text>}
           {!problem && (
             <Text color="muted">
               {plan

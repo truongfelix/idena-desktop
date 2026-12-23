@@ -710,7 +710,7 @@ export function AdvancedNodeSettings() {
             )}
           </Text>
           {risk && (
-            <Text color="red.500" mt={2}>
+            <Text color="red.text" mt={2}>
               {t(risk.message, {nsSeparator: '!!'})}
             </Text>
           )}

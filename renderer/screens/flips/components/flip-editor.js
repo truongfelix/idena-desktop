@@ -1345,7 +1345,7 @@ function EditorContextMenu({
         <FlipEditorMenuItem
           isDisabled={!isDeletable}
           onClick={onDelete}
-          color="red.500"
+          color="red.text"
         >
           <FlipEditorMenuItemIcon as={DeleteIcon} color="red.500" />
           {t('Delete')}

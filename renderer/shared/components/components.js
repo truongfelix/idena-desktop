@@ -366,7 +366,7 @@ export function Toast({
   description,
   status = 'info',
   actionContent,
-  actionColor = status === 'error' ? 'red.500' : 'brandBlue.500',
+  actionColor = status === 'error' ? 'red.text' : 'brandBlue.500',
   color,
   duration = 5000,
   onAction,

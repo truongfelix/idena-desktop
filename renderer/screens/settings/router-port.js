@@ -114,7 +114,7 @@ export function routerPortView(status, t, nowMs, {nodeStarted = false} = {}) {
           message: status.message,
           nsSeparator: '!!',
         }),
-        color: 'red.500',
+        color: 'red.text',
         action: 'try-again',
       }
     case 'found':
@@ -283,10 +283,10 @@ export function RouterPortSettings({isDisabled, onUsePort}) {
           </SecondaryButton>
         )}
       </Stack>
-      {hint && <Text color="orange.500">{hint}</Text>}
+      {hint && <Text color="orange.text">{hint}</Text>}
       {anchor && nodeStarted && <HomeAnchor />}
       {status.error && (
-        <Text color="red.500">
+        <Text color="red.text">
           {t('Router: {{message}}', {message: status.error, nsSeparator: '!!'})}
         </Text>
       )}

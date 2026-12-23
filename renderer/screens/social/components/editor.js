@@ -281,7 +281,7 @@ function TopicField({value, onChange}) {
           onChange={(e) => onChange(e.target.value)}
         />
       </InputGroup>
-      <SmallText color={valid ? MUTED : 'red.500'}>
+      <SmallText color={valid ? MUTED : 'red.text'}>
         {valid
           ? t(
               'Shown with the topic in our apps and on the Idena Social website.'
@@ -533,7 +533,7 @@ export function Editor({now, status, underThread = false}) {
         </SmallText>
       )}
       {imageNote && (
-        <Text fontSize="sm" color="red.500">
+        <Text fontSize="sm" color="red.text">
           {t('This file cannot be used: {{message}}', {
             message: imageNote,
             nsSeparator: '|',
@@ -624,7 +624,7 @@ export function Editor({now, status, underThread = false}) {
         <HostingChoice selfHosted={selfHosted} onChange={setSelfHosted} />
       )}
       {myBan && (
-        <SmallText color="red.500">
+        <SmallText color="red.text">
           {myBan.permanent
             ? t(
                 "Your account is banned permanently by the community moderators: your posts won't be shown on Idena Social.",

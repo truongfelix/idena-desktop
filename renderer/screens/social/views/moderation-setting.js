@@ -43,7 +43,7 @@ export function CommunityModerationSetting() {
         )}
       </SmallText>
       {communityModeration && moderation.error && (
-        <SmallText color="red.500">
+        <SmallText color="red.text">
           {t('Cannot read the moderation decisions: {{message}}', {
             message: moderation.error.message,
             nsSeparator: '|',

@@ -29,7 +29,7 @@ export function DnaDialogAlert({children, ...props}) {
 
 export function DnaDialogAlertText(props) {
   return (
-    <Box color="red.500" fontWeight={500} fontSize="sm" mt={1} {...props} />
+    <Box color="red.text" fontWeight={500} fontSize="sm" mt={1} {...props} />
   )
 }
 

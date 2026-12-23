@@ -296,24 +296,24 @@ function PracticeResults({results, onAgain, onClose}) {
   const reason = (reportReason) => t(REPORT_REASONS[reportReason] ?? '')
 
   const storyText = {
-    right: [t('Story right'), 'green.500'],
-    wrong: [t('Story wrong'), 'red.500'],
-    none: [t('Story not solved'), 'red.500'],
+    right: [t('Story right'), 'green.text'],
+    wrong: [t('Story wrong'), 'red.text'],
+    none: [t('Story not solved'), 'red.text'],
   }
 
   const checkText = ({check, reportReason}) =>
     ({
-      approved: [t('Approved'), 'green.500'],
+      approved: [t('Approved'), 'green.text'],
       reported: [
         t('Reported ({{reason}})', {reason: reason(reportReason)}),
-        'green.500',
+        'green.text',
       ],
       shouldReport: [
         t('To report ({{reason}})', {reason: reason(reportReason)}),
-        'red.500',
+        'red.text',
       ],
-      shouldApprove: [t('A good flip, to approve'), 'red.500'],
-      notChecked: [t('Keywords not checked'), 'red.500'],
+      shouldApprove: [t('A good flip, to approve'), 'red.text'],
+      notChecked: [t('Keywords not checked'), 'red.text'],
     }[check])
 
   return (

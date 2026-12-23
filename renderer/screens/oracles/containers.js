@@ -258,7 +258,7 @@ export function VotingCard({votingRef, ...props}) {
               </Text>
             )}
             {!isClosed && (
-              <Text color="orange.500">
+              <Text color="orange.text">
                 {Number(votingMinPayment) > 0
                   ? t(`Lock {{amount}} for voting`, {
                       amount: toLocaleDna(i18n.language)(votingMinPayment),
@@ -377,13 +377,13 @@ export function VotingStatusBadge({status, ...props}) {
     switch (status?.toLowerCase()) {
       case VotingStatus.Pending:
         return {
-          bg: 'rgb(218 121 255 /0.2)',
-          color: 'rgb(218 121 255)',
+          bg: 'purple.020',
+          color: 'purple.text',
         }
       case VotingStatus.Open:
         return {
           bg: 'green.020',
-          color: 'green.500',
+          color: 'green.text',
         }
       case VotingStatus.Voted:
         return {
@@ -395,17 +395,17 @@ export function VotingStatusBadge({status, ...props}) {
       case VotingStatus.Starting:
         return {
           bg: 'orange.020',
-          color: 'orange.500',
+          color: 'orange.text',
         }
       case VotingStatus.Counting:
         return {
           bg: 'red.020',
-          color: 'red.500',
+          color: 'red.text',
         }
       case VotingStatus.CanBeProlonged:
         return {
           bg: 'orange.010',
-          color: 'orange.500',
+          color: 'orange.text',
         }
       case VotingStatus.Archived:
         return {
