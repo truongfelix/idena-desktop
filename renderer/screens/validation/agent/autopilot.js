@@ -81,7 +81,7 @@ function withCountdown(events, {now, guardAt, countdownEnd}) {
 }
 
 /**
- * Autopilot's next events at a validation step (screen.js autopilotStep), and the countdown's end (ms, or null).
+ * Autopilot's next events at a validation step (session-state.js autopilotStep), and the countdown's end (ms, or null).
  * `settled`: isSettled; `guardAt`: when it must submit at the latest; `countdownEnd`: the running countdown's;
  * `didSubmit`: Autopilot sent this session's SUBMIT itself (it confirms only its own, never the person's).
  */

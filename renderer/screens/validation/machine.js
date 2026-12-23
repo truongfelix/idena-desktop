@@ -1,22 +1,11 @@
 import {assign, createMachine} from 'xstate'
-import {decode} from 'rlp'
-import {
-  actionTypes,
-  choose,
-  log,
-  resolveSend,
-  send,
-  start,
-} from 'xstate/lib/actions'
-import dayjs from 'dayjs'
+import {choose, log, send} from 'xstate/lib/actions'
 import {
   fetchFlipHashes,
   submitShortAnswers,
   submitLongAnswers,
 } from '../../shared/api/validation'
 import {FlipGrade, RelevanceType, SessionType} from '../../shared/types'
-import {fetchFlip} from '../../shared/api/dna'
-import apiClient from '../../shared/api/api-client'
 import {
   filterRegularFlips,
   filterReadyFlips,
@@ -32,10 +21,11 @@ import {
   shouldPollLongFlips,
   readyFlip,
   availableReportsNumber,
+  adjustDurationInSeconds,
 } from './utils'
-import {forEachAsync, wait} from '../../shared/utils/fn'
+import {wait} from '../../shared/utils/fn'
 import {fetchConfirmedKeywordTranslations} from '../flips/utils'
-import {loadKeyword} from '../../shared/utils/utils'
+import {fetchFlips, fetchKeywords} from './load-flips'
 
 // The machine's calls to the node that a practice replaces. They stay inline invokes: a saved validation names an
 // inline invoke by its place in the machine, and a named service would change that name, so an app updated in the
@@ -43,7 +33,6 @@ import {loadKeyword} from '../../shared/utils/utils'
 const validationNodeCalls = {
   submitShortAnswers,
   submitLongAnswers,
-  // eslint-disable-next-line no-use-before-define
   fetchKeywords,
 }
 
@@ -1356,67 +1345,6 @@ export const createValidationMachine = ({
     }
   )
 
-function fetchFlips(hashes, cb, delay = 0) {
-  global.logger.debug(`Calling flip_get rpc for hashes`, hashes)
-  return forEachAsync(hashes, (hash) =>
-    fetchFlip(hash)
-      .then(({result, error}) => {
-        global.logger.debug(`Get flip_get response`, hash)
-        cb({
-          type: 'FLIP',
-          flip: {
-            ...decodeFlip({...result}),
-            hash,
-            fetched: !!result && !error,
-            missing: !!error,
-          },
-        })
-      })
-      .then(() => (delay > 0 ? wait(delay) : Promise.resolve()))
-      .catch(() => {
-        global.logger.debug(`Catch flip_get reject`, hash)
-        cb({
-          type: 'FLIP',
-          flip: {
-            hash,
-            fetched: false,
-          },
-        })
-      })
-  )
-}
-
-function decodeFlip({hash, hex, publicHex, privateHex}) {
-  try {
-    let images
-    let orders
-
-    if (privateHex && privateHex !== '0x') {
-      ;[images] = decode(publicHex || hex)
-      let privateImages
-      ;[privateImages, orders] = decode(privateHex)
-      images = images.concat(privateImages)
-    } else {
-      ;[images, orders] = decode(hex)
-    }
-
-    return {
-      hash,
-      decoded: true,
-      images: images.map((buffer) =>
-        URL.createObjectURL(new Blob([buffer], {type: 'image/png'}))
-      ),
-      orders: orders.map((order) => order.map(([idx = 0]) => idx)),
-      hex: '',
-    }
-  } catch {
-    return {
-      hash,
-      decoded: false,
-    }
-  }
-}
-
 const stepStates = {
   initial: 'unknown',
   states: {
@@ -1464,62 +1392,4 @@ function mergeFlipsByHash(flips, anotherFlips) {
 
     return flip
   })
-}
-
-async function fetchWords(hash) {
-  return (
-    await apiClient().post('/', {
-      method: 'flip_words',
-      params: [hash],
-      id: 1,
-    })
-  ).data
-}
-
-function fetchKeywords(longFlips) {
-  return Promise.all(
-    filterReadyFlips(longFlips).map(({hash}) =>
-      fetchWords(hash)
-        .then(async ({result}) => ({
-          hash,
-          words: await Promise.all(
-            result?.words.map(async (id) => ({
-              id,
-              ...(await loadKeyword(id)),
-            })) ?? []
-          ),
-        }))
-        .catch(() => ({hash}))
-    )
-  )
-}
-
-export function adjustDurationInSeconds(validationStart, duration) {
-  return dayjs(validationStart).add(duration, 's').diff(dayjs(), 's')
-}
-
-/**
- * A saved validation as it goes on when the app is opened again. A restored machine runs only the actions of the last
- * change saved, so what an earlier one had started would never go on: the flips on their way, a submit, the end of
- * each session. Here every active state starts its calls again, and its timers with the time left on the clock.
- */
-export function resumeValidation(machine, saved) {
-  if (!saved || saved.done) return saved
-  const {context, _event: event} = saved
-  const states = machine.getStateNodes(saved.value)
-  const timers = states
-    // `after` first: xstate adds a state's timers to its entry actions when it reads them.
-    .flatMap(({after, onEntry}) => (after.length > 0 ? onEntry : []))
-    .filter(({type, delay}) => type === actionTypes.send && delay !== undefined)
-    .map((action) =>
-      resolveSend(action, context, event, machine.options.delays)
-    )
-  const calls = states.flatMap(({activities}) => activities).map(start)
-  return {
-    ...saved,
-    actions: [...timers, ...calls],
-    activities: Object.fromEntries(
-      calls.map((call) => [call.activity.id, call])
-    ),
-  }
 }

@@ -85,7 +85,7 @@ export function agentMode(settings) {
 
 /**
  * The agent beside a validation screen. `flips` are the session's flips as shown, `phase` 'short' | 'long' |
- * 'keywords' | null (not solving), `step` the validation's step for Autopilot (screen.js autopilotStep).
+ * 'keywords' | null (not solving), `step` the validation's step for Autopilot (session-state.js autopilotStep).
  * Returns null when the agent is off, else its mode ('suggest' | 'autopilot'), whether it is paused, pause() and
  * resume() (a person supervises: pauses, corrects, resumes), its picks by hash, takeRest() (Suggest: an answer for
  * every flip left that has a pick), when Autopilot submits (countdownEnd, ms, or null) and noAnswer, why

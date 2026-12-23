@@ -26,12 +26,7 @@ import {PrimaryButton, SecondaryButton} from '../../shared/components/button'
 import {CrossSmallIcon} from '../../shared/components/icons'
 import {rem} from '../../shared/theme'
 import {createValidationMachine} from '../../screens/validation/machine'
-import {
-  ValidationScreen,
-  agentPhase,
-  autopilotStep,
-  sessionFlips,
-} from '../../screens/validation/screen'
+import {ValidationScreen} from '../../screens/validation/screen'
 import {useAgentValidation} from '../../screens/validation/agent/use-agent-validation'
 import {
   useAutoStartLottery,
@@ -51,6 +46,11 @@ import {
   practiceServices,
   REPORT_REASONS,
 } from '../../screens/validation/practice'
+import {
+  agentPhase,
+  autopilotStep,
+  sessionFlips,
+} from '../../screens/validation/session-state'
 
 export default function PracticeValidationPage() {
   const router = useRouter()

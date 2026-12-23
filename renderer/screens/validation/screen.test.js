@@ -1,4 +1,5 @@
-import {keyAction, showsSubmitFailed} from './screen'
+import {keyAction} from './screen'
+import {showsSubmitFailed} from './session-state'
 
 const stateIn = (value) => ({matches: (path) => path === value})
 

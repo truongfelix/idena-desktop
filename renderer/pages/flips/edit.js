@@ -52,13 +52,13 @@ import {
 } from '../../shared/components/button'
 import {FloatDebug, Page, Toast} from '../../shared/components/components'
 import Layout from '../../shared/components/layout'
-import {BadFlipDialog} from '../../screens/validation/components'
 import {useFailToast} from '../../shared/hooks/use-toast'
 import {useChainState} from '../../shared/providers/chain-context'
 import {useSettingsState} from '../../shared/providers/settings-context'
 import {InfoIcon, RefreshIcon} from '../../shared/components/icons'
 import {eitherState} from '../../shared/utils/utils'
 import {useRpc, useTrackTx} from '../../shared/hooks/use-node-query'
+import {BadFlipDialog} from '../../screens/validation/components/bad-flip-dialog'
 
 export default function EditFlipPage() {
   const {t, i18n} = useTranslation()
