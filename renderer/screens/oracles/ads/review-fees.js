@@ -3,7 +3,8 @@ import {TxType} from '../../../shared/types'
 import {buildContractDeploymentArgs} from '../votings/utils'
 import {ContractRpcMode} from '../votings/types'
 import {fromWei, storeToIpfsPayload, toHex, toWei} from '../../social/posting'
-import {AD_MEDIA_SIZE, buildAdReviewVoting, compressAdImage} from './utils'
+import {buildAdReviewVoting} from './review-voting'
+import {AD_MEDIA_SIZE, compressAdImage} from './ad-content'
 
 /**
  * The ad's pictures as its review stores them: the thumbnail 80x80 and the picture AD_MEDIA_SIZE, each in its own

@@ -30,7 +30,7 @@ const {
   getAdVoting,
   isApprovedVoting,
   isRejectedVoting,
-} = require('./utils')
+} = require('./review-voting')
 const {VotingStatus} = require('../../../shared/types')
 
 const factHex = (value) =>

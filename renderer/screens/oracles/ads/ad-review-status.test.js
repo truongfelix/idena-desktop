@@ -20,9 +20,9 @@ const {callRpc} = require('../../../shared/utils/utils')
 const {
   adReviewStatus,
   adVotingDefaults,
-  fetchProfileAds,
   getAdVoting,
-} = require('./utils')
+} = require('./review-voting')
+const {fetchProfileAds} = require('./utils')
 const {AdStatus} = require('./types')
 
 const factHex = (value) =>

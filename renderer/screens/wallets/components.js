@@ -13,7 +13,7 @@ import {
 import {useTranslation} from 'react-i18next'
 import {DrawerHeader, FormLabel} from '../../shared/components/components'
 import {MoreIcon} from '../../shared/components/icons'
-import {AdDrawer} from '../oracles/ads/containers'
+import {AdDrawer} from '../oracles/ads/drawer'
 
 export function WalletCardMenu({children, ...props}) {
   const {t} = useTranslation()

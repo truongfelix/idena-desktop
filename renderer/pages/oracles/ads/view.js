@@ -10,16 +10,16 @@ import {
   PageFooter,
   AdImage,
 } from '../../../screens/oracles/ads/components'
-import {useIpfsAd} from '../../../screens/oracles/ads/hooks'
 import {
   ExternalLink,
   Page,
   PageTitle,
 } from '../../../shared/components/components'
-import {AdPreview} from '../../../screens/oracles/ads/containers'
 import {ArrowUpIcon} from '../../../shared/components/icons'
 import {useClosePage} from '../../../shared/utils/page-history'
 import {useCoinbase} from '../../../shared/hooks/use-node-query'
+import {useIpfsAd} from '../../../screens/oracles/ads/use-saved-ads'
+import {AdPreview} from '../../../screens/oracles/ads/preview'
 
 export default function ViewAdPage() {
   const {t} = useTranslation()

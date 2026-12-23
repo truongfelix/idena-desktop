@@ -66,7 +66,6 @@ import {
 } from '../../screens/dna/hooks'
 import {viewVotingHref} from '../../screens/oracles/votings/utils'
 import {useHardFork} from '../../screens/hardfork/hooks'
-import {AdBanner} from '../../screens/oracles/ads/containers'
 import {ChevronRightIcon, GithubIcon} from './icons'
 import {
   useAutoStartLottery,
@@ -79,6 +78,7 @@ import {ReleaseCheckQuestion} from './release-check'
 import {createPeersMachine} from './layout/peers'
 import {TroubleshootingScreen} from '../../screens/troubleshooting'
 import {FillCenter} from './fill'
+import {AdBanner} from '../../screens/oracles/ads/banner'
 
 const AVAILABLE_TIMEOUT = global.isDev || global.isTest ? 0 : 1000 * 5
 // The page's zoom range, also the View menu's (main/utils.js).

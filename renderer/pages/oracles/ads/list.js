@@ -12,18 +12,6 @@ import {
 } from '../../../screens/oracles/ads/components'
 import {OraclesSectionHeader} from '../../../screens/oracles/section-header'
 import Layout from '../../../shared/components/layout'
-import {
-  BlockAdStat,
-  AdListItem,
-  ReviewAdDrawer,
-  PublishAdDrawer,
-  BurnDrawer,
-  AdPreview,
-} from '../../../screens/oracles/ads/containers'
-import {
-  usePersistedAds,
-  useProfileAds,
-} from '../../../screens/oracles/ads/hooks'
 import {AdStatus} from '../../../screens/oracles/ads/types'
 import {copyAdAsDraft} from '../../../screens/oracles/ads/drafts'
 import {RemoveAdDialog} from '../../../screens/oracles/ads/remove-ad-dialog'
@@ -39,6 +27,16 @@ import {useClosableToast, useFailToast} from '../../../shared/hooks/use-toast'
 import {dexieDb} from '../../../shared/utils/dexieDb'
 import {useFormatDna} from '../../../shared/hooks/hooks'
 import {useBalance, useCoinbase} from '../../../shared/hooks/use-node-query'
+import {
+  usePersistedAds,
+  useProfileAds,
+} from '../../../screens/oracles/ads/use-saved-ads'
+import {BlockAdStat} from '../../../screens/oracles/ads/stats'
+import {AdPreview} from '../../../screens/oracles/ads/preview'
+import {AdListItem} from '../../../screens/oracles/ads/list-item'
+import {ReviewAdDrawer} from '../../../screens/oracles/ads/review-drawer'
+import {PublishAdDrawer} from '../../../screens/oracles/ads/publish-drawer'
+import {BurnDrawer} from '../../../screens/oracles/ads/burn-drawer'
 
 export default function AdListPage() {
   const {t} = useTranslation()

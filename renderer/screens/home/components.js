@@ -78,9 +78,9 @@ import {
   UserIcon,
   WalletIcon,
 } from '../../shared/components/icons'
-import {AdDrawer} from '../oracles/ads/containers'
 import {FillCenter} from '../../shared/components/fill'
 import {useTrackTx} from '../../shared/hooks/use-node-query'
+import {AdDrawer} from '../oracles/ads/drawer'
 
 export function UserInlineCard({
   identity: {address, state},
