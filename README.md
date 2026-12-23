@@ -10,6 +10,19 @@ Download: [releases](https://github.com/truongfelix/idena-desktop/releases). Que
 [issues](https://github.com/truongfelix/idena-desktop/issues) (also Help > "Report a problem" in the app).
 Community software, without warranty: use it at your own risk.
 
+## Reliability and consensus
+
+Since the first release of this build, no consensus errors have surfaced. Please still treat the software as
+potentially unreliable: to the best of my knowledge, concerns relevant to Idena's consensus security remain unresolved
+upstream.
+
+As long as the chain continues to operate under its current rules, I will not change those rules on my own. I welcome
+working with upstream maintainers, node operators and the wider Idena community to review any proposed consensus change
+and coordinate its adoption.
+
+Contributions from users are welcome: report a problem or suggest an idea in the
+[issues](https://github.com/truongfelix/idena-desktop/issues), or open a pull request.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/screenshots/home-dark.webp">
   <img alt="My Idena: the identity, its stake and its last validations" src=".github/screenshots/home-light.webp">
