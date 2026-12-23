@@ -448,12 +448,14 @@ export function ImportPrivateKeyDialog(props) {
 export function LocaleSwitcher({id}) {
   const {i18n} = useTranslation()
 
+  // The saved choice: the texts follow once they are loaded.
+  const {lng} = useSettingsState()
   const {changeLanguage} = useSettingsDispatch()
 
   return (
     <Select
       id={id}
-      value={i18n.language}
+      value={lng ?? i18n.language}
       borderColor="gray.300"
       h={8}
       onChange={(e) => {

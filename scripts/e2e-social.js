@@ -326,6 +326,57 @@ const steps = {
       assert.deepEqual(found, [], `controls without a name on ${screen}`)
     }
   },
+
+  'a chosen language shows at once, then from the first text after a reload':
+    async ({page, visit}) => {
+      const language = page.locator('#language')
+      const pageLanguage = () =>
+        page.evaluate(() => document.documentElement.lang)
+      await visit('settings/general')
+      await page.getByText('My private key').waitFor()
+      await language.selectOption('fr')
+      await page.getByText('Ma clé privée').waitFor()
+      assert.equal(await page.getByText('My private key').count(), 0)
+      assert.equal(await pageLanguage(), 'fr')
+
+      // Each text the page ever shows is looked at, from its first one.
+      await page.addInitScript(() => {
+        window.englishSeen = false
+        new MutationObserver(() => {
+          if (document.body?.textContent.includes('My private key'))
+            window.englishSeen = true
+        }).observe(document, {childList: true, subtree: true})
+      })
+      // The language's files, which come late here (its chunks have a number for a name).
+      const chunks = /\/chunks\/\d+\.[\da-f]+\.js$/
+      await page.route(chunks, async (route) => {
+        await page.waitForTimeout(1000)
+        await route.continue()
+      })
+      await visit('settings/general')
+      await page.getByText('Ma clé privée').waitFor()
+      await page.unroute(chunks)
+      assert.equal(await page.evaluate(() => window.englishSeen), false)
+      assert.equal(await language.inputValue(), 'fr')
+
+      // They cannot be read: English, not an empty window.
+      let refused = 0
+      await page.route(chunks, (route) => {
+        refused += 1
+        return route.abort()
+      })
+      await visit('settings/general')
+      await page.getByText('My private key').waitFor()
+      assert.equal(refused, 2, 'the texts and the errors of one language')
+      assert.equal(await pageLanguage(), 'en')
+      assert(await page.evaluate(() => window.englishSeen), 'English is seen')
+      await page.unroute(chunks)
+
+      await visit('settings/general')
+      await page.getByText('Ma clé privée').waitFor()
+      await language.selectOption('en')
+      await page.getByText('My private key').waitFor()
+    },
 }
 
 runSteps('Social', steps)
