@@ -34,7 +34,6 @@ import {
   useDisclosure,
   useInterval,
 } from '@chakra-ui/react'
-import {useRouter} from 'next/router'
 import {useTranslation} from 'react-i18next'
 import {useQuery} from 'react-query'
 import {
@@ -56,7 +55,6 @@ import {
   VDivider,
   Select,
   SmallText,
-  Debug,
   Tooltip,
   Fill,
   DrawerFormHelper,
@@ -146,8 +144,6 @@ const BANNER_ROTATION_SECONDS = 10
 export function AdBanner() {
   const {t} = useTranslation()
 
-  const router = useRouter()
-
   const ads = useRotatingAds()
 
   const items = bannerItems(ads)
@@ -186,16 +182,6 @@ export function AdBanner() {
           <AdBannerAuthor ad={activeAd} display={['none', 'flex']} />
         )}
         <Menu zIndex="popover">
-          {false && (
-            <MenuItem
-              icon={<AdsIcon boxSize={5} color="blue.500" />}
-              onClick={() => {
-                router.push(`/adn/list`)
-              }}
-            >
-              {t('My Ads')}
-            </MenuItem>
-          )}
           <NextLink href="/adn/offers">
             <MenuItem icon={<PicIcon boxSize={5} color="blue.500" />}>
               {t('View all offers')}
@@ -1786,113 +1772,6 @@ export function AdPreview({ad, ...props}) {
         <AdPromotion {...ad} />
       </ModalContent>
     </Modal>
-  )
-}
-
-export function AdDebug() {
-  const {encodeAdTarget} = useProtoProfileEncoder()
-  const {decodeProfile, decodeAd, decodeAdTarget} = useProtoProfileDecoder()
-
-  const [result, setResult] = React.useState()
-
-  return (
-    <Stack spacing="6">
-      <Stack as="section" spacing="4">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault()
-
-            const formData = new FormData(e.target)
-            const decodedProfile = decodeProfile(formData.get('encodedProfile'))
-
-            setResult(decodedProfile)
-          }}
-        >
-          <fieldset>
-            <legend>Profile decoder</legend>
-            <FormLabel>
-              Encoded profile
-              <Input name="encodedProfile" />
-            </FormLabel>
-          </fieldset>
-          <PrimaryButton type="submit">Decode profile</PrimaryButton>
-        </form>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault()
-
-            const formData = new FormData(e.target)
-            const decodedProfile = decodeAd(formData.get('encodedAd'))
-
-            setResult(decodedProfile)
-          }}
-        >
-          <fieldset>
-            <legend>Ad decoder</legend>
-            <FormLabel>
-              Encoded ad
-              <Input name="encodedAd" />
-            </FormLabel>
-          </fieldset>
-          <PrimaryButton type="submit">Decode ad</PrimaryButton>
-        </form>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault()
-
-            setResult(
-              decodeAdTarget(
-                new FormData(e.currentTarget).get('encodedAdTarget')
-              )
-            )
-          }}
-        >
-          <fieldset>
-            <legend>Ad target decoder</legend>
-            <FormLabel>
-              Encoded ad target
-              <Input name="encodedAdTarget" />
-            </FormLabel>
-          </fieldset>
-          <PrimaryButton type="submit">Decode ad target</PrimaryButton>
-        </form>
-      </Stack>
-      <Stack as="section" spacing="4">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault()
-
-            setResult(
-              encodeAdTarget(
-                Object.fromEntries(new FormData(e.target).entries())
-              )
-            )
-          }}
-        >
-          <fieldset>
-            <legend>Ad encoder</legend>
-            <FormLabel>
-              Language
-              <Input name="language" placeholder="Language" />
-            </FormLabel>
-            <FormLabel>
-              Age
-              <Input name="age" placeholder="Age" />
-            </FormLabel>
-            <FormLabel>
-              Os
-              <Input name="os" placeholder="Os" />
-            </FormLabel>
-            <FormLabel>
-              Stake
-              <Input name="stake" placeholder="Stake" />
-            </FormLabel>
-          </fieldset>
-          <PrimaryButton type="submit">Encode ad</PrimaryButton>
-        </form>
-      </Stack>
-      <Debug>{result ?? null}</Debug>
-    </Stack>
   )
 }
 

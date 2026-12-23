@@ -13,16 +13,6 @@ export async function sendInvite({to, amount}) {
   return data
 }
 
-export async function fetchIdentities() {
-  const {data} = await api().post('/', {
-    method: 'dna_identities',
-    params: [],
-    id: 1,
-  })
-  const {result} = data
-  return result
-}
-
 /**
  * Identity
  * @typedef {Object} Identity
@@ -99,23 +89,6 @@ export async function fetchEpoch() {
 export async function fetchCeremonyIntervals() {
   const {data} = await api().post('/', {
     method: 'dna_ceremonyIntervals',
-    params: [],
-    id: 1,
-  })
-  const {result, error} = data
-  if (error) throw new Error(error.message)
-  return result
-}
-
-/**
- * Fetches coinbase address
- *
- * @returns {string} Address
- * @example 0xf228fa1e9236343c7d44283b5ffcf9ba50df37e8
- */
-export async function fetchCoinbaseAddress() {
-  const {data} = await api().post('/', {
-    method: 'dna_getCoinbaseAddr',
     params: [],
     id: 1,
   })

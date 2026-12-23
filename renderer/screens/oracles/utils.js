@@ -299,27 +299,8 @@ export function viewVotingHref(id) {
   return `/oracles/view?id=${id}`
 }
 
-export const byContractHash = (a) => (b) =>
-  areSameCaseInsensitive(a.contractHash, b.contractHash)
-
 export function areSameCaseInsensitive(a, b) {
   return a?.toUpperCase() === b?.toUpperCase()
-}
-
-export function oracleReward({
-  balance,
-  votesCount,
-  quorum,
-  committeeSize,
-  ownerFee,
-}) {
-  if ([balance, votesCount, quorum, committeeSize].some((v) => Number.isNaN(v)))
-    return undefined
-
-  return (
-    (balance * (1 - ownerFee / 100)) /
-    Math.max(quorumVotesCount({quorum, committeeSize}), votesCount)
-  )
 }
 
 export function quorumVotesCount({quorum, committeeSize}) {
@@ -495,9 +476,6 @@ export const humanError = (
   }
 }
 
-export const isAllowedToTerminate = ({estimatedTerminationTime}) =>
-  estimatedTerminationTime && dayjs().isAfter(estimatedTerminationTime)
-
 export function stripOptions(options) {
   return options.filter(({value}) => Boolean(value))
 }
@@ -576,9 +554,6 @@ export const isKnownAmount = (value) =>
   value !== null &&
   value !== '' &&
   Number.isFinite(Number(value))
-
-export const effectiveBalance = ({balance, ownerFee}) =>
-  roundToPrecision(4, balance * (1 - (ownerFee || 0) / 100))
 
 export function getUrls(text) {
   return text.match(urlRegex()) || []

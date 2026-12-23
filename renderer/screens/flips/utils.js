@@ -812,43 +812,6 @@ export async function protectFlipImage(imgSrc, effects = randomNoiseEffects()) {
   return resultCanvas.toDataURL()
 }
 
-export async function watermarkedDataURL(imageSrc, text, date) {
-  const randAngle = Math.floor(Math.random() * 70 - 35)
-
-  const watershedImage = new Image()
-  watershedImage.src = imageSrc
-  // eslint-disable-next-line no-promise-executor-return
-  await new Promise((resolve) => (watershedImage.onload = resolve))
-
-  const tempCanvas = document.createElement('canvas')
-  const tempCtx = tempCanvas.getContext('2d')
-  tempCanvas.width = watershedImage.width
-  tempCanvas.height = watershedImage.height
-  tempCtx.drawImage(watershedImage, 0, 0)
-  tempCtx.save()
-
-  tempCtx.globalAlpha = 0.1
-  tempCtx.fillStyle = 'black'
-  tempCtx.fillRect(0, 0, watershedImage.width, watershedImage.height)
-  tempCtx.save()
-
-  tempCtx.translate(watershedImage.width / 2, watershedImage.height / 2)
-  tempCtx.globalAlpha = 0.2
-  tempCtx.fillStyle = 'white'
-  tempCtx.textAlign = 'center'
-  tempCtx.textBaseline = 'middle'
-
-  tempCtx.rotate((randAngle * Math.PI) / 180)
-  tempCtx.font = 'bold 92px "Inter"'
-  tempCtx.fillText(date, 0, -8)
-  tempCtx.save()
-
-  tempCtx.font = 'normal 22px "Inter"'
-  tempCtx.fillText(text, 0, 32)
-
-  return tempCanvas.toDataURL()
-}
-
 export async function protectFlip({
   images,
   originalOrder,

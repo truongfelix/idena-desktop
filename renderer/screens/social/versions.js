@@ -97,7 +97,3 @@ export const HISTORY_START = SOCIAL_VERSIONS[SOCIAL_VERSIONS.length - 1].from
 /** The version whose calls count at `height`, or null before the history. */
 export const versionAt = (height) =>
   SOCIAL_VERSIONS.find((version) => height >= version.from) || null
-
-/** The version named `name`; a call or post without one is the current version's. */
-export const versionNamed = (name) =>
-  SOCIAL_VERSIONS.find((version) => version.name === name) || CURRENT_VERSION

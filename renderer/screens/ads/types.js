@@ -1,9 +1,3 @@
-export const AdRelevance = {
-  Top: 'top',
-  Normal: 'normal',
-  Low: 'low',
-}
-
 export const AdStatus = {
   Draft: 'draft',
   Reviewing: 'reviewing',

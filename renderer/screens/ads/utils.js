@@ -6,7 +6,6 @@ import {dexieDb} from '../../shared/utils/dexieDb'
 import {
   areSameCaseInsensitive,
   callRpc,
-  HASH_IN_MEMPOOL,
   prependHex,
 } from '../../shared/utils/utils'
 import {isValidUrl} from '../dna/utils'
@@ -124,9 +123,6 @@ async function fetchAdVoting(address) {
     console.error(e, address)
   }
 }
-
-export const createContractDataReader = (address) => (key, format) =>
-  callRpc('contract_readData', address, key, format)
 
 const mapToVotingStatus = (status) => {
   switch (status) {
@@ -360,18 +356,8 @@ function isExceededImageSize(image) {
 
 export const adFallbackSrc = '/static/body-medium-pic-icn.svg'
 
-export const isMiningTx = (txData) =>
-  (txData?.blockHash ?? HASH_IN_MEMPOOL) === HASH_IN_MEMPOOL
-
-export const isMinedTx = (txData) =>
-  (txData?.blockHash ?? HASH_IN_MEMPOOL) !== HASH_IN_MEMPOOL
-
 export async function sendTx(params) {
   return callRpc('dna_sendTransaction', params)
-}
-
-export async function estimateTx(params) {
-  return callRpc('bcn_estimateTx', params)
 }
 
 export async function sendToIpfs(hex) {

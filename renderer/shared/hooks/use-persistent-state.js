@@ -1,26 +1,5 @@
-import {useState, useEffect, useRef} from 'react'
-import {
-  loadPersistentStateValue,
-  persistItem,
-  persistState,
-  shouldPersist,
-  withSavedKeys,
-} from '../utils/persist'
-
-export function usePersistentState(dbName, key, initialValue) {
-  const [value, setValue] = useState(
-    () => loadPersistentStateValue(dbName, key) || initialValue
-  )
-
-  useEffect(() => {
-    // if we have something to write
-    if (value) {
-      persistItem(dbName, key, value)
-    }
-  }, [dbName, key, value])
-
-  return [value, setValue]
-}
+import {useEffect, useRef} from 'react'
+import {persistState, shouldPersist, withSavedKeys} from '../utils/persist'
 
 /**
  * Middleware-style hook persisting reducer state

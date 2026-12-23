@@ -55,7 +55,6 @@ import {
   VoteDrawer,
   AsideStat,
   VotingAuthor,
-  VotingInspector,
   VotingResult,
   LaunchDrawer,
   ProlongDrawer,
@@ -1158,20 +1157,7 @@ export default function ViewVotingPage() {
         {...createCampaignDisclosure}
       />
 
-      {global.isDev && (
-        <>
-          <FloatDebug>{current.value}</FloatDebug>
-
-          <Box position="absolute" bottom={6} right={6}>
-            <VotingInspector
-              onTerminate={() => {
-                send('TERMINATE')
-              }}
-              {...current.context}
-            />
-          </Box>
-        </>
-      )}
+      {global.isDev && <FloatDebug>{current.value}</FloatDebug>}
     </>
   )
 }

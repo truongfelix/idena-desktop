@@ -27,8 +27,6 @@ export const profilesEnabled = PROFILE_CONTRACT !== null
 /** A name: lower case letters, digits and "_", 3 to 20 characters (the contract's rule). */
 export const PROFILE_NAME = /^[a-z0-9_]{3,20}$/
 export const MAX_BIO = 160
-export const MAX_PICTURE = 120
-
 /** The states that may hold a name, write a profile and vouch. */
 const VALIDATED = new Set(['Newbie', 'Verified', 'Human'])
 /** The states whose Trust counts: the validated ones and the two that come back at the next validation. */

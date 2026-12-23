@@ -11,17 +11,9 @@ import {
   Text,
   Flex,
   Divider,
-  useDisclosure,
   Stat,
   StatLabel,
   StatNumber,
-  Drawer as ChakraDrawer,
-  DrawerOverlay,
-  DrawerCloseButton,
-  DrawerContent,
-  Heading,
-  Collapse,
-  IconButton,
   Button,
   Popover,
   PopoverTrigger,
@@ -35,22 +27,14 @@ import {
   HStack,
 } from '@chakra-ui/react'
 import dayjs from 'dayjs'
-import {
-  toLocaleDna,
-  eitherState,
-  callRpc,
-  toPercent,
-} from '../../shared/utils/utils'
+import {toLocaleDna, eitherState, toPercent} from '../../shared/utils/utils'
 import {
   Avatar,
-  Debug,
   Dialog,
   DialogBody,
   DialogFooter,
   DialogHeader,
-  DrawerBody,
   DrawerFooter,
-  DrawerHeader,
   ExternalLink,
   FormLabel,
   Input,
@@ -80,8 +64,6 @@ import {
 } from '../../shared/components/button'
 import {useIdentityState} from '../../shared/providers/identity-context'
 import {
-  createContractDataReader,
-  createContractReadonlyCaller,
   hasWinner,
   humanizeDuration,
   viewVotingHref,
@@ -95,8 +77,6 @@ import {
 } from './utils'
 import {
   AddFundIcon,
-  ChevronDownIcon,
-  InfoIcon,
   OkIcon,
   OracleIcon,
   SendOutIcon,
@@ -757,206 +737,6 @@ export function VotingAuthor({address, ...props}) {
       }
       {...props}
     />
-  )
-}
-
-export function VotingInspector({onTerminate, ...contract}) {
-  const [result, setResult] = React.useState({})
-
-  const {isOpen, onOpen, onClose} = useDisclosure()
-  const {isOpen: isOpenContract, onToggle: onToggleContract} = useDisclosure()
-
-  return (
-    <>
-      <Button
-        bg="blue.50"
-        rightIcon={<InfoIcon />}
-        variant="ghost"
-        colorScheme="blue"
-        onClick={onOpen}
-      >
-        Open inspector
-      </Button>
-      <ChakraDrawer isOpen={isOpen} size="lg" onClose={onClose}>
-        <DrawerOverlay bg="xblack.080" />
-        <DrawerContent px={8} py={12} overflowY="auto">
-          <DrawerCloseButton />
-          <DrawerHeader>
-            <Heading fontSize="lg" fontWeight={500} mb={2}>
-              Inspector
-            </Heading>
-          </DrawerHeader>
-          <DrawerBody fontSize="md">
-            <Stack spacing={4} w="lg">
-              <Stack>
-                <Flex align="center">
-                  <Heading fontSize="base" fontWeight={500} my={4}>
-                    Contract
-                  </Heading>
-                  <IconButton
-                    aria-label="Contract"
-                    aria-expanded={isOpenContract}
-                    icon={<ChevronDownIcon />}
-                    boxSize="sm"
-                    fontSize="lg"
-                    ml={1}
-                    onClick={onToggleContract}
-                  />
-                </Flex>
-                <Collapse in={isOpenContract}>
-                  <Debug>{contract}</Debug>
-                </Collapse>
-                <Box mt={2}>
-                  <Heading fontSize="base" fontWeight={500} my={4}>
-                    readonlyCall
-                  </Heading>
-                  <Stack
-                    as="form"
-                    spacing={3}
-                    onSubmit={async (e) => {
-                      e.preventDefault()
-                      const {
-                        readonlyCallMethod,
-                        readonlyCallMethodFormat,
-                        readonlyCallArgs,
-                      } = e.target.elements
-
-                      setResult(
-                        await createContractReadonlyCaller(contract)(
-                          readonlyCallMethod.value,
-                          readonlyCallMethodFormat.value,
-                          ...JSON.parse(readonlyCallArgs.value || '[]')
-                        )
-                      )
-                    }}
-                  >
-                    <Stack isInline spacing={2} justify="space-between">
-                      <Input
-                        id="readonlyCallMethod"
-                        placeholder="readonlyCallMethod method"
-                      />
-                      <Input
-                        id="readonlyCallMethodFormat"
-                        placeholder="format"
-                        w={100}
-                      />
-                    </Stack>
-                    <Input
-                      id="readonlyCallArgs"
-                      placeholder="readonlyCall args"
-                    />
-                    <SecondaryButton type="submit" ml="auto">
-                      Readonly call
-                    </SecondaryButton>
-                  </Stack>
-                </Box>
-                <Box>
-                  <Heading fontSize="base" fontWeight={500} my={4}>
-                    readKey
-                  </Heading>
-                  <Stack
-                    as="form"
-                    spacing={3}
-                    onSubmit={async (e) => {
-                      e.preventDefault()
-
-                      const {readKey, readKeyFormat} = e.target.elements
-
-                      setResult(
-                        await createContractDataReader(contract)(
-                          readKey.value,
-                          readKeyFormat.value
-                        )
-                      )
-                    }}
-                  >
-                    <Stack isInline>
-                      <Input id="readKey" placeholder="readKey key" />
-                      <Input id="readKeyFormat" placeholder="format" w={100} />
-                    </Stack>
-                    <SecondaryButton
-                      type="submit"
-                      ml="auto"
-                      onClick={async () => {}}
-                    >
-                      Read data
-                    </SecondaryButton>
-                  </Stack>
-                </Box>
-                <Box>
-                  <Heading fontSize="base" fontWeight={500} my={4}>
-                    txReceipt
-                  </Heading>
-                  <Stack
-                    as="form"
-                    spacing={3}
-                    onSubmit={async (e) => {
-                      e.preventDefault()
-                      setResult(
-                        await callRpc(
-                          'bcn_txReceipt',
-                          e.target.elements.txHash.value
-                        )
-                      )
-                    }}
-                  >
-                    <Stack isInline>
-                      <Input id="txHash" placeholder="txHash" />
-                    </Stack>
-                    <SecondaryButton
-                      type="submit"
-                      ml="auto"
-                      onClick={async () => {}}
-                    >
-                      Show receipt
-                    </SecondaryButton>
-                  </Stack>
-                </Box>
-                <Box>
-                  <Heading fontSize="base" fontWeight={500} my={4}>
-                    contract_getStake
-                  </Heading>
-                  <Stack
-                    as="form"
-                    spacing={3}
-                    onSubmit={async (e) => {
-                      e.preventDefault()
-                      setResult(
-                        await callRpc(
-                          'contract_getStake',
-                          contract.contractHash
-                        )
-                      )
-                    }}
-                  >
-                    <Stack isInline>
-                      <Input
-                        value={contract.contractHash}
-                        isReadonly
-                        isDisabled
-                      />
-                    </Stack>
-                    <SecondaryButton
-                      type="submit"
-                      ml="auto"
-                      onClick={async () => {}}
-                    >
-                      Get stake
-                    </SecondaryButton>
-                  </Stack>
-                </Box>
-                <Box ml="auto" mt={6}>
-                  <PrimaryButton colorScheme="red" onClick={onTerminate}>
-                    Terminate contact
-                  </PrimaryButton>
-                </Box>
-              </Stack>
-              <Debug>{result}</Debug>
-            </Stack>
-          </DrawerBody>
-        </DrawerContent>
-      </ChakraDrawer>
-    </>
   )
 }
 

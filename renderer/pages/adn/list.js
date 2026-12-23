@@ -1,10 +1,9 @@
 import React from 'react'
-import {Flex, Stack, HStack, useDisclosure, Box, Button} from '@chakra-ui/react'
+import {Flex, HStack, useDisclosure, Button} from '@chakra-ui/react'
 import {useTranslation} from 'react-i18next'
 import {useRouter} from 'next/router'
 import NextLink from 'next/link'
 import {useQueryClient} from 'react-query'
-import {ReactQueryDevtools} from 'react-query/devtools'
 import {
   AdList,
   EmptyAdList,
@@ -19,7 +18,6 @@ import {
   PublishAdDrawer,
   BurnDrawer,
   AdPreview,
-  AdDebug,
 } from '../../screens/ads/containers'
 import {
   useBalance,
@@ -31,9 +29,6 @@ import {AdStatus} from '../../screens/ads/types'
 import {copyAdAsDraft} from '../../screens/ads/drafts'
 import {RemoveAdDialog} from '../../screens/ads/remove-ad-dialog'
 import {
-  Debug,
-  Drawer,
-  DrawerBody,
   FilterButton,
   FilterButtonList,
   Page,
@@ -42,7 +37,6 @@ import {
   VDivider,
 } from '../../shared/components/components'
 import {PlusSolidIcon, RefreshIcon} from '../../shared/components/icons'
-import {SecondaryButton} from '../../shared/components/button'
 import {useClosableToast, useFailToast} from '../../shared/hooks/use-toast'
 import {dexieDb} from '../../shared/utils/dexieDb'
 import {useFormatDna} from '../../shared/hooks/hooks'
@@ -256,8 +250,6 @@ export default function AdListPage() {
 
   const previewAdDisclosure = useDisclosure()
 
-  const devToolsDisclosure = useDisclosure()
-
   React.useEffect(() => {
     if (query.filter) {
       setFilter(query.filter)
@@ -393,34 +385,6 @@ export default function AdListPage() {
         />
 
         <AdPreview ad={selectedAd} {...previewAdDisclosure} />
-
-        {typeof window !== 'undefined' &&
-          window.location.hostname.includes('localhost') && (
-            <>
-              <Box position="fixed" bottom="8" right="8">
-                <SecondaryButton onClick={devToolsDisclosure.onOpen}>
-                  Debug ads
-                </SecondaryButton>
-              </Box>
-
-              <Drawer title="Debug ads" size="xl" {...devToolsDisclosure}>
-                <DrawerBody>
-                  <Stack spacing="10">
-                    <Box>
-                      <h4>Current ads</h4>
-                      <Debug>{ads}</Debug>
-                    </Box>
-
-                    <Box>
-                      <h4>Decoders</h4>
-                      <AdDebug />
-                    </Box>
-                  </Stack>
-                </DrawerBody>
-              </Drawer>
-              <ReactQueryDevtools />
-            </>
-          )}
       </Page>
     </Layout>
   )

@@ -108,7 +108,6 @@
       "!.prettierignore",
       "!.gitleaks.toml",
       "!release-signing-key.asc",
-      "!.testcafe-electron-rc",
       "!.node-version",
       "!.nvmrc",
       "!babel.config.js",

@@ -25,20 +25,6 @@ export async function fetchBalance(address) {
   return data.result
 }
 
-export async function fetchTransactions(address, count) {
-  const {data} = await api().post('/', {
-    method: 'bcn_transactions',
-    params: [
-      strip({
-        address,
-        count,
-      }),
-    ],
-    id: 1,
-  })
-  return data
-}
-
 export async function fetchPendingTransactions(address, count) {
   const {data} = await api().post('/', {
     method: 'bcn_pendingTransactions',
@@ -48,15 +34,6 @@ export async function fetchPendingTransactions(address, count) {
         count,
       }),
     ],
-    id: 1,
-  })
-  return data
-}
-
-export async function fetchTransactionReceipt(txHash) {
-  const {data} = await api().post('/', {
-    method: 'bcn_txReceipt',
-    params: [txHash],
     id: 1,
   })
   return data

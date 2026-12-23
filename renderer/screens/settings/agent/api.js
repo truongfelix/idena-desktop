@@ -82,8 +82,6 @@ export const updateAgentSettings = (change) =>
   write(async () =>
     agent('saveSettings', change((await agent('status')).settings))
   )
-export const saveAgentSettings = (settings) =>
-  write(() => agent('saveSettings', settings))
 export const setAgentKey = (key) => write(() => agent('setKey', {key}))
 export const clearAgentKey = () => write(() => agent('clearKey'))
 /**
