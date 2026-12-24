@@ -3,6 +3,7 @@ import {callRpc, HASH_IN_MEMPOOL} from '../../../shared/utils/utils'
 import {VotingStatus} from '../../../shared/types'
 import {findPendingTx, savePendingTx} from './pending-tx'
 import {createViewVotingMachine} from './view-voting-machine'
+import {votingMachine} from './voting-card-machine'
 
 const mockSaved = {}
 
@@ -37,12 +38,13 @@ jest.mock('../../../shared/utils/db', () => {
 const VOTING = '0xvoting'
 
 /** The node: `tx` is its answer about any transaction, `state` the voting's on the chain. */
-function nodeSays({tx, state = 'Pending'}) {
+function nodeSays({tx, state = 'Pending', receipt = {success: true}}) {
   callRpc.mockImplementation(async (method) => {
     if (method === 'bcn_transaction') {
       if (tx instanceof Error) throw tx
       return tx
     }
+    if (method === 'bcn_txReceipt') return receipt
     if (method === 'contract_oracleVoting')
       return {contractAddress: VOTING, state, fact: {}}
     if (method === 'dna_sendTransaction') return '0xfund'
@@ -82,12 +84,42 @@ describe('the pending transaction of a voting', () => {
     expect(await findPendingTx(VOTING, {orMined: true})).toBeNull()
   })
 
+  it('is not told when the contract refused it in its block', async () => {
+    await savePendingTx(VOTING, start)
+    nodeSays({tx: inBlock, receipt: {success: false}})
+    expect(await findPendingTx(VOTING, {orMined: true})).toBeNull()
+  })
+
   it('is forgotten when the node dropped it, kept when the node does not answer', async () => {
     await savePendingTx(VOTING, start)
     nodeSays({tx: new Error('Failed to fetch')})
     expect(await findPendingTx(VOTING)).toEqual(start)
     nodeSays({tx: null})
     expect(await findPendingTx(VOTING, {orMined: true})).toBeNull()
+  })
+})
+
+describe('the card of a voting in the list', () => {
+  it.each([
+    [VotingStatus.Voting, VotingStatus.Voted],
+    [VotingStatus.Finishing, VotingStatus.Archived],
+    [VotingStatus.Terminating, VotingStatus.Terminated],
+  ])('shows what was sent once it is mined: %s', async (status, next) => {
+    nodeSays({tx: inMempool})
+    const service = interpret(
+      votingMachine.withContext({
+        id: VOTING,
+        status,
+        miningStatus: 'mining',
+        txHash: '0xsent',
+      }),
+      {logger: () => {}}
+    ).start()
+    expect(service.state.matches(`mining.${status}.mining`)).toBe(true)
+    service.send('MINED')
+    expect(service.state.context.status).toBe(next)
+    expect(mockSaved[`votings${VOTING}`].status).toBe(next)
+    service.stop()
   })
 })
 

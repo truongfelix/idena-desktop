@@ -28,18 +28,21 @@ const URL_IN_TEXT = new RegExp(
 
 const CLOSING = {')': '(', ']': '[', '}': '{'}
 
-const count = (text, char) => text.split(char).length - 1
-
 /** An address without the punctuation of the sentence around it: "(see https://a.b/c)." is https://a.b/c. */
 function withoutPunctuation(url) {
-  let end = url
-  for (;;) {
-    const last = end.slice(-1)
+  // Counted once: a text written by others can end with any number of them.
+  const counts = {}
+  for (const char of url) counts[char] = (counts[char] ?? 0) + 1
+
+  let {length} = url
+  for (; length > 0; length -= 1) {
+    const last = url[length - 1]
     const opening = CLOSING[last]
-    const isUnopened = opening && count(end, last) > count(end, opening)
-    if (!isUnopened && !/[.,;:!?'’”»*_]/u.test(last)) return end
-    end = end.slice(0, -1)
+    const isUnopened = opening && counts[last] > (counts[opening] ?? 0)
+    if (!isUnopened && !/[.,;:!?'’”»*_]/u.test(last)) break
+    counts[last] -= 1
   }
+  return url.slice(0, length)
 }
 
 /** Whether the address names a site, without a user name before it ("https://bank.com@other.site"). */
