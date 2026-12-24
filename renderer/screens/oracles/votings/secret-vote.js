@@ -30,25 +30,36 @@ async function readVotes() {
 
 let lastChange = Promise.resolve()
 
-// One change at a time: each writes the whole list.
+// One change at a time: each writes the whole list. Rejects when it is not written.
 function changeVotes(change) {
-  lastChange = lastChange
-    .then(async () => votesDb().put(KEY, change(await readVotes())))
-    .catch((error) => {
-      console.error('The secret vote could not be kept', error)
-    })
-  return lastChange
+  const changed = lastChange.then(async () =>
+    votesDb().put(KEY, change(await readVotes()))
+  )
+  lastChange = changed.catch(() => {})
+  return changed
 }
+
+// Two accounts of this computer can vote in the same voting.
+const voteKey = ({contractHash, from}) =>
+  `${contractHash}-${from}`.toLowerCase()
+
+// Found by what they are: the first ones kept were under their voting alone.
+const without = (votes, vote) =>
+  Object.fromEntries(
+    Object.entries(votes).filter(([, one]) => voteKey(one) !== voteKey(vote))
+  )
 
 /**
  * Keeps what the secret vote needs: {contractHash, from, epoch, option, broadcastBlock, gasCost, txFee} and, once it
- * is sent, the `proofHash`.
+ * is sent, the `proofHash`. Rejects when it is not kept: nothing is to be paid then.
  */
 export const keepSecretVote = (vote) =>
-  changeVotes((votes) => ({...votes, [vote.contractHash.toLowerCase()]: vote}))
+  changeVotes((votes) => ({...without(votes, vote), [voteKey(vote)]: vote}))
 
-const forgetSecretVote = ({contractHash}) =>
-  changeVotes(({[contractHash.toLowerCase()]: _, ...votes}) => votes)
+const forgetSecretVote = (vote) =>
+  changeVotes((votes) => without(votes, vote)).catch((error) => {
+    console.error('The secret vote could not be forgotten', error)
+  })
 
 export const voteSalt = ({contractHash, epoch}) =>
   callRpc('dna_sign', `salt-${contractHash}-${epoch}`)
@@ -57,7 +68,7 @@ const sending = new Map()
 
 /** Sends the secret vote, once also when asked twice at the same time, and forgets it. */
 export function sendSecretVote(vote) {
-  const key = vote.contractHash.toLowerCase()
+  const key = voteKey(vote)
   if (!sending.has(key)) {
     const send = async () => {
       const salt = await voteSalt(vote)

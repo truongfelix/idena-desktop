@@ -81,6 +81,15 @@ describe('textParts', () => {
     expect(Date.now() - started).toBeLessThan(2000)
   })
 
+  it('reads a link with an endless end at once', () => {
+    const started = Date.now()
+    expect(urls(`https://a.b/${')'.repeat(300000)}`)).toEqual(['https://a.b/'])
+    expect(urls(`https://a.b/${'('.repeat(9)}${')'.repeat(10)}`)).toEqual([
+      `https://a.b/${'('.repeat(9)}${')'.repeat(9)}`,
+    ])
+    expect(Date.now() - started).toBeLessThan(2000)
+  })
+
   it('ends a link before a mark that would reorder it', () => {
     expect(urls('https://a.io/\u202Egnp.exe')).toEqual(['https://a.io/'])
   })

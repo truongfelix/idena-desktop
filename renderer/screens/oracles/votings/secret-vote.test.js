@@ -7,6 +7,7 @@ import {
 import {createViewVotingMachine} from './view-voting-machine'
 
 const mockSaved = {}
+let mockWriteError = null
 
 jest.mock('../../../shared/utils/utils', () => ({
   ...jest.requireActual('../../../shared/utils/utils'),
@@ -21,6 +22,7 @@ jest.mock('../../../shared/utils/db', () => ({
       throw Object.assign(new Error(), {notFound: true})
     },
     put: async (key, value) => {
+      if (mockWriteError) throw mockWriteError
       mockSaved[name + key] = value
     },
   }),
@@ -66,6 +68,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  mockWriteError = null
   delete mockSaved.secretVotesunsent
   jest.restoreAllMocks()
   callRpc.mockReset()
@@ -85,10 +88,21 @@ describe('a vote', () => {
     expect(kept()).toEqual([])
   })
 
+  it('pays nothing when the secret one cannot be kept', async () => {
+    mockWriteError = new Error('disk full')
+    await expect(send()).rejects.toThrow('disk full')
+    expect(calls('sendVoteProof')).toHaveLength(0)
+
+    // The next one is.
+    mockWriteError = null
+    expect(await send()).toBe('0xsendVoteProof')
+    expect(calls('sendVote')).toHaveLength(1)
+  })
+
   it('is on its way once its proof is sent, and completed later', async () => {
     node.failing = 'sendVote'
     expect(await send()).toBe('0xsendVoteProof')
-    expect(kept()).toEqual(['0xvoting'])
+    expect(kept()).toEqual(['0xvoting-0x1'])
 
     node.failing = null
     node.tx = {blockHash: '0xblock'}
@@ -129,11 +143,35 @@ describe('a secret vote left behind', () => {
     expect(calls('sendVote')).toHaveLength(1)
   })
 
+  it('stays when another account votes in the same voting', async () => {
+    node.state = 'Voted'
+    await keepSecretVote(vote)
+    await sendSecretVote({...vote, from: '0x2'})
+    expect(kept()).toEqual(['0xvoting-0x1'])
+    await sendKeptSecretVotes('0x1')
+    expect(calls('sendVote').map(({from}) => from)).toEqual(['0x2', '0x1'])
+    expect(kept()).toEqual([])
+  })
+
+  it('takes the place of the one kept under its voting alone', async () => {
+    mockSaved.secretVotesunsent = {'0xvoting': vote}
+    await keepSecretVote({...vote, option: 0})
+    expect(kept()).toEqual(['0xvoting-0x1'])
+  })
+
+  it('is forgotten when it was kept under its voting alone', async () => {
+    node.state = 'Voted'
+    mockSaved.secretVotesunsent = {'0xvoting': vote}
+    await sendKeptSecretVotes('0x1')
+    expect(calls('sendVote')).toHaveLength(1)
+    expect(kept()).toEqual([])
+  })
+
   it('is not sent for another address, nor after the voting', async () => {
     node.state = 'Voted'
     await keepSecretVote(vote)
     await sendKeptSecretVotes('0x2')
-    expect(kept()).toEqual(['0xvoting'])
+    expect(kept()).toEqual(['0xvoting-0x1'])
     node.state = 'Archive'
     await sendKeptSecretVotes('0x1')
     expect(kept()).toEqual([])

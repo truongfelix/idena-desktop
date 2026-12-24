@@ -393,7 +393,8 @@ export const createViewVotingMachine = (id, epoch, address) =>
           )
 
           await Promise.all([
-            keepSecretVote({...secretVote, proofHash}),
+            // Kept already, without it: the proof is paid, the vote goes on.
+            keepSecretVote({...secretVote, proofHash}).catch(console.error),
             savePendingTx(contractHash, {
               txHash: proofHash,
               status: VotingStatus.Voting,

@@ -21,7 +21,8 @@ export async function savePendingTx(contract, {txHash, status}) {
 
 /**
  * The voting's transaction still waiting for a block, {txHash, status}, or null. With `orMined`, also the one a block
- * has held since the app last looked, told once: what is on screen can be older than that block.
+ * has held since the app last looked, told once: what is on screen can be older than that block. Not one the contract
+ * refused there: it did nothing, and is to be sent again.
  */
 export async function findPendingTx(contract, {orMined = false} = {}) {
   const db = pendingDb()
@@ -36,8 +37,11 @@ export async function findPendingTx(contract, {orMined = false} = {}) {
   }
 
   let tx
+  let receipt
   try {
     tx = await withNodeTimeout(callRpc('bcn_transaction', pending.txHash))
+    if (tx && orMined && tx.blockHash !== HASH_IN_MEMPOOL)
+      receipt = await withNodeTimeout(callRpc('bcn_txReceipt', pending.txHash))
   } catch {
     // The node does not say: better wait for it than send it twice.
     return pending
@@ -45,7 +49,7 @@ export async function findPendingTx(contract, {orMined = false} = {}) {
   if (tx?.blockHash === HASH_IN_MEMPOOL) return pending
 
   await db.del(key)
-  return tx && orMined ? pending : null
+  return tx && orMined && receipt?.success !== false ? pending : null
 }
 
 /** The `voting` as the node gives it, or in the middle of its pending transaction (`isResumed`: sent earlier). */

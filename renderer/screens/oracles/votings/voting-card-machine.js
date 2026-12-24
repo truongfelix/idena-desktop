@@ -136,6 +136,10 @@ export const votingMachine = createMachine(
       }),
       setStarting: setVotingStatus(VotingStatus.Starting),
       setRunning: setVotingStatus(VotingStatus.Open),
+      // A card shown again waits for what was sent from the voting's page.
+      setVoted: setVotingStatus(VotingStatus.Voted),
+      setArchived: setVotingStatus(VotingStatus.Archived),
+      setTerminated: setVotingStatus(VotingStatus.Terminated),
       setInvalid: assign({
         status: VotingStatus.Invalid,
         errorMessage: (_, {error}) => error?.message,
