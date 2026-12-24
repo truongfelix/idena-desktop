@@ -541,6 +541,47 @@ describe('the validation machine with its own node calls', () => {
     service.stop()
   })
 
+  // The "Submit the answers" question, open because a flip has no answer.
+  const CONFIRM = 'shortSession.solve.answer.submitShortSession.confirm'
+
+  async function askToSubmit(service, flips) {
+    await advance(3000)
+    for (const {hash, answer} of flips)
+      service.send({type: 'ANSWER', hash, option: answer})
+    service.send('SUBMIT')
+    await settle()
+    expect(service.state.matches(CONFIRM)).toBe(true)
+  }
+
+  it('submits at the end of the short session with the question open', async () => {
+    const practice = createPractice(sample)
+    const service = startValidation(practice).start()
+    await askToSubmit(service, practice.short.slice(1))
+
+    // Not before its time: 10 s before the end.
+    await advance((PRACTICE_SHORT_SESSION_DURATION - 15) * 1000)
+    expect(service.state.matches(CONFIRM)).toBe(true)
+    expect(submitShortAnswers).not.toHaveBeenCalled()
+
+    await advance(5000)
+    expect(submitShortAnswers).toHaveBeenCalledTimes(1)
+    const [answers] = submitShortAnswers.mock.calls[0]
+    expect(answers.filter(({answer}) => answer > 0)).toHaveLength(
+      practice.short.length - 1
+    )
+    expect(service.state.matches('longSession')).toBe(true)
+    service.stop()
+  })
+
+  it('fails at the end of the short session with the question open and too few answers', async () => {
+    const practice = createPractice(sample)
+    const service = startValidation(practice).start()
+    await askToSubmit(service, practice.short.slice(0, 1))
+    await advance(PRACTICE_SHORT_SESSION_DURATION * 1000)
+    expect(service.state.matches('validationFailed')).toBe(true)
+    expect(submitShortAnswers).not.toHaveBeenCalled()
+  })
+
   it('resumes a submit from the saved validation', async () => {
     submitShortAnswers.mockImplementation(() => new Promise(() => {}))
     const practice = createPractice(sample)
