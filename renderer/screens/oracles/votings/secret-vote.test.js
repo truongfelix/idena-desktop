@@ -153,6 +153,12 @@ describe('a secret vote left behind', () => {
     expect(kept()).toEqual([])
   })
 
+  it('takes the place of the one kept under its voting alone', async () => {
+    mockSaved.secretVotesunsent = {'0xvoting': vote}
+    await keepSecretVote({...vote, option: 0})
+    expect(kept()).toEqual(['0xvoting-0x1'])
+  })
+
   it('is forgotten when it was kept under its voting alone', async () => {
     node.state = 'Voted'
     mockSaved.secretVotesunsent = {'0xvoting': vote}

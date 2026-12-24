@@ -43,20 +43,21 @@ function changeVotes(change) {
 const voteKey = ({contractHash, from}) =>
   `${contractHash}-${from}`.toLowerCase()
 
+// Found by what they are: the first ones kept were under their voting alone.
+const without = (votes, vote) =>
+  Object.fromEntries(
+    Object.entries(votes).filter(([, one]) => voteKey(one) !== voteKey(vote))
+  )
+
 /**
  * Keeps what the secret vote needs: {contractHash, from, epoch, option, broadcastBlock, gasCost, txFee} and, once it
  * is sent, the `proofHash`. Rejects when it is not kept: nothing is to be paid then.
  */
 export const keepSecretVote = (vote) =>
-  changeVotes((votes) => ({...votes, [voteKey(vote)]: vote}))
+  changeVotes((votes) => ({...without(votes, vote), [voteKey(vote)]: vote}))
 
-// Found by what they are: the first ones kept were under their voting alone.
 const forgetSecretVote = (vote) =>
-  changeVotes((votes) =>
-    Object.fromEntries(
-      Object.entries(votes).filter(([, one]) => voteKey(one) !== voteKey(vote))
-    )
-  ).catch((error) => {
+  changeVotes((votes) => without(votes, vote)).catch((error) => {
     console.error('The secret vote could not be forgotten', error)
   })
 
