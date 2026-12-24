@@ -530,6 +530,9 @@ describe('the plan read from the answer', () => {
       {
         action: 'post',
         reason: 'post: text too long (600 characters, at most 500)',
+        text: 'x'.repeat(600),
+        item: null,
+        long: {length: 600, most: 500},
       },
     ])
     expect(readPlan('no JSON here', d, ['like'], ME).dropped).toEqual([
