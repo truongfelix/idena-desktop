@@ -4,9 +4,27 @@ What changed in each release of this app, newest first. The packages are on the
 [releases page](https://github.com/truongfelix/idena-desktop/releases). At a release, "Next" takes its number and date,
 and its text goes in the release's "What's new".
 
-## Next
+## 0.48.0 - 2026-12-24
 
 ### New
+- **Sending iDNA: a review first.** Continue shows the whole address, the amount, the estimated fee and what is left; only
+  Send, there, sends. It warns when you never sent to this address before, and more strongly when the address only looks
+  like one you used.
+- **Reminders.** While the app runs, its window closed or not, it tells you of the validation (a day before, an hour before
+  and at its start), of missing flips, of a node that no longer answers and of mining that stopped. Each has its switch in
+  Settings.
+- **A checked key backup.** My Idena asks for a backup of your private key until you have checked one: the app opens the
+  code you saved with its password and compares its address with yours. Nothing leaves the app.
+- **Social: a new look.** The feed has tabs (Latest, Following, Popular, Newest), loads more as you scroll and keeps new
+  posts behind a button. In a wide window, a column shows active topics, people to follow and popular posts. The profile
+  page is new, and threads are joined by lines that fold.
+- **Social: pictures, videos and sounds.** Several pictures form a gallery, and a click opens one over the window. Files can
+  be pasted or dropped into a post. Private messages show their pictures, videos and sounds.
+- **Social: mentions and likes in conversations.** @ offers names as you type, and a post that names you notifies you. A
+  message can be liked with ❤️, as on the website.
+- **Every text in 22 languages.** The newer parts of the app were in English in most of them. These are machine
+  translations: tell us what reads wrong.
+- **The validation with the keyboard alone**, from the first flip to the last report.
 - **Agents: To approve has its own tab.** Above each reply, like and tip, the post it goes to; above a private message, the
   last ones of the conversation, with a link to open it in Social. A post deleted since can only be declined.
 - **Agents: made in four steps.** New agent asks what it should do, which model does the work, shows the settings and lets
@@ -44,6 +62,15 @@ and its text goes in the release's "What's new".
   muted and hidden, how posts show, and the export and import of your lists, which was behind ⓘ.
 
 ### Fixed
+- **Validation: the short answers go out in time.** With the question "Submit the answers" left open until the end of the
+  short session, nothing was sent. The answers now go out by themselves, as they do without it.
+- **Validation: opened again in the middle.** Flips on their way, the automatic submit and a submit in progress stopped for
+  good when the app was closed and opened again. They now go on.
+- **Profile.** Saving Edit profile after a slow or failed read could erase the bio and the picture.
+- **Social.** An unlike waiting for its block could be sent, and paid, a second time.
+- **Empty and failed pages.** They say what they are for or what went wrong, with a button to go on or try again, and the
+  loading bars show again.
+- **Lighter.** The app loads the language you use, not all of them.
 - **Agents.** An agent that only runs when a post tags it, or at another event, never started before a first Run now.
 - **Agents.** "At each validation" was offered to agents of Social and flips, which it never ran. It is no longer a choice:
   an agent that answers or reports in the validation runs there by itself.
@@ -58,7 +85,7 @@ and its text goes in the release's "What's new".
 - **Votings.** A tab clicked while the list was still loading did nothing.
 - **Votings.** Opened right after a start, the To Do list could say there were no votings while the sidebar counted
   some, forget which ones you had seen, or skip its first page.
-- **Colours easier to read.** Red, green, orange and purple texts are darker on the light theme and lighter on the dark
+- **Colours easier to read.** The blue of links and buttons is darker. Red, green, orange and purple texts are darker on the light theme and lighter on the dark
   one, and white text on a red or orange bar or button is readable.
 - **Social.** The Human, Candidate and Suspended labels are darker on the light theme, and the scroll bar is softer on
   the dark one.
