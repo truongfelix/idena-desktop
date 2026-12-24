@@ -3,6 +3,7 @@
 // to one. The catalog holds the actions that have a tool in this version.
 
 import {nextRuns, runTime} from './calendar'
+import {eventReadBy} from './social/events'
 
 /** The areas, in the menu's order, by id. */
 export function areaNames(t) {
@@ -478,9 +479,47 @@ export function actionsLine(agent, catalog, t) {
     .join(', ')
 }
 
-/** When it runs, in words; a calendar's next run in `language` (the app's). */
-export function runsLine({schedule}, t, language) {
-  if (schedule.kind === 'validation') return t('At each validation')
+/** The events that run it besides its schedule (profiles.js EVENTS), in words. */
+export function eventNames(t) {
+  return {
+    like: t('a like'),
+    answer: t('an answer'),
+    tip: t('a tip'),
+    message: t('a private message'),
+    tag: t('a post that tags it'),
+  }
+}
+
+const inValidation = (agent) =>
+  ['answerFlip', 'report'].some((id) => holds(agent, id))
+/** Whether it runs only in the validation: its schedule then changes nothing. */
+export const onlyInValidation = (agent) =>
+  inValidation(agent) &&
+  !Object.keys(agent.actions).some(
+    (id) => !['answerFlip', 'report'].includes(id) && holds(agent, id)
+  )
+
+/**
+ * When it runs, in words: at each validation (what it does there needs no schedule), on its schedule, and when what
+ * it reads comes to it; a calendar's next run in `language` (the app's).
+ */
+export function runsLine(agent, t, language) {
+  const {events = [], reads = {}} = agent
+  const lines = inValidation(agent) ? [t('At each validation')] : []
+  if (onlyInValidation(agent)) return lines[0]
+  const scheduled = scheduleLine(agent, t, language)
+  if (scheduled) lines.push(scheduled)
+  const names = eventNames(t)
+  const started = events
+    .filter((id) => names[id] && eventReadBy(id, reads))
+    .map((id) => names[id])
+  if (started.length)
+    lines.push(t('When it gets {{events}}', {events: started.join(', ')}))
+  return lines.length ? lines.join(' · ') : t('When I ask')
+}
+
+/** Its schedule in words, or null when nothing but the person runs it. */
+function scheduleLine({schedule}, t, language) {
   if (schedule.kind === 'hourly') return t('Every hour')
   if (schedule.kind === 'daily')
     return t('Every day at {{time}}', {time: schedule.time})
@@ -493,7 +532,7 @@ export function runsLine({schedule}, t, language) {
         })
       : t('On a calendar, no run left')
   }
-  return t('When I ask')
+  return null
 }
 
 /**
@@ -516,6 +555,12 @@ export function readsList(agent, catalog, t) {
 /** The agent's actions that spend iDNA (the budget counts them), by label. */
 export const spendingActions = (agent, catalog) =>
   catalog.filter(({id, spends}) => spends && agent.actions[id])
+
+/** Those of them it does alone. */
+export const spendsAlone = (agent, catalog) =>
+  spendingActions(agent, catalog).filter(
+    ({id}) => agent.actions[id].level === 'alone'
+  )
 
 /**
  * The most it may spend alone a day, in words (B-269): its overall limit when set, else what its Alone actions' own
@@ -579,4 +624,11 @@ export function heldBy(actionId, agent, agents) {
     (other) => other.id !== agent.id && other.actions[actionId]
   )
   return holder ? holder.name : null
+}
+
+/** Who already holds an action only one agent may hold. */
+export function heldText(id, name, t) {
+  return id === 'report'
+    ? t('{{name}} already reports in the validation', {name})
+    : t('{{name}} already answers the validation', {name})
 }

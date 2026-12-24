@@ -1,8 +1,7 @@
-import {AREAS, actionCatalog} from './catalog'
+import {actionCatalog} from './catalog'
 import {
   FLIP_STEPS,
-  areaCount,
-  firstArea,
+  copyOf,
   flipStarts,
   isOn,
   rowOf,
@@ -69,20 +68,19 @@ describe('a change to a row', () => {
   })
 })
 
-describe('the areas', () => {
-  test('counts the rights that are not Off, of all the area has', () => {
-    const agent = {
-      actions: {
-        post: {level: 'alone', limit: 1},
-        like: {level: 'off', limit: 10},
-        readPosts: {level: 'alone', window: 'day', count: 10},
-      },
-    }
-    const social = catalog.filter(({area}) => area === 'social').length
-    expect(areaCount(agent, catalog, 'social')).toEqual({on: 2, of: social})
-    expect(areaCount(agent, catalog, 'flips').on).toBe(0)
-    expect(firstArea(agent, catalog, AREAS)).toBe('social')
-    expect(firstArea({actions: {}}, catalog, AREAS)).toBe(AREAS[0])
+test('a copy is off, with every setting but the rights only one agent may hold', () => {
+  const saved = {
+    id: 'a',
+    name: 'A',
+    enabled: true,
+    hasKey: true,
+    instructions: 'Hi',
+    actions: {post: {level: 'ask'}, answerFlip: {level: 'alone'}},
+  }
+  expect(copyOf(saved, 'A (copy)')).toEqual({
+    name: 'A (copy)',
+    instructions: 'Hi',
+    actions: {post: {level: 'ask'}},
   })
 })
 

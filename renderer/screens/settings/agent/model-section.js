@@ -12,6 +12,7 @@ import {
 import {SettingsSection} from '../components'
 import {REPORT_REASONS} from '../../validation/practice'
 import {InternetFields} from './internet-fields'
+import {SOCIAL_ACTIONS} from '../../agents/social/run'
 
 /** The largest longest answer kept (main/agent/settings.js MAX_ANSWER_TOKENS). */
 const MAX_ANSWER_TOKENS = 128000
@@ -114,14 +115,6 @@ function AnswerFields({settings, onChange}) {
             value={settings.maxTokens}
             placeholder={t("The app's choice")}
             onSave={(maxTokens) => onChange((s) => ({...s, maxTokens}))}
-          />
-        </FormControlWithLabel>
-        <FormControlWithLabel label={t('Longest text, in characters')}>
-          <TokensInput
-            value={settings.maxText}
-            max={10000}
-            placeholder="1000"
-            onSave={(maxText) => onChange((s) => ({...s, maxText}))}
           />
         </FormControlWithLabel>
         <FormControlWithLabel label={t('Effort')}>
@@ -251,7 +244,7 @@ function KeyField({status, onSetKey, onClearKey}) {
  * After a practice test, each long-session flip to report or that the model gave a reason for: the right reason, the
  * model's reasons with how sure it was, and whether that made a report (each reason has its own threshold).
  */
-function PracticeReports({reports}) {
+export function PracticeReports({reports}) {
   const {t} = useTranslation()
   if (!reports || !reports.length) return null
   const reason = (n) => t(REPORT_REASONS[n] ?? '')
@@ -303,8 +296,8 @@ function PracticeReports({reports}) {
 }
 
 /**
- * The Model section: where it runs, its address and name, the key of a hosted one, the practice test (`test`, for an
- * agent answering the validation; none otherwise). `sentLine` says what a hosted service is sent; with `info` (an ⓘ
+ * The Model section: where it runs, its address and name, the key of a hosted one, and under Advanced what is
+ * seldom changed. `sentLine` says what a hosted service is sent; with `info` (an ⓘ
  * beside the title, B-255), no line is shown under the section.
  */
 export function ModelSection({
@@ -312,7 +305,6 @@ export function ModelSection({
   onChange,
   onSetKey,
   onClearKey,
-  test,
   sentLine,
   title,
   info,
@@ -321,6 +313,11 @@ export function ModelSection({
   const providers = useProviders()
   const {settings} = status
   const isLocal = settings.provider === 'local'
+  // The internet and the pictures of posts are read in its Social runs only.
+  const onSocial = SOCIAL_ACTIONS.some((id) => {
+    const row = settings.actions && settings.actions[id]
+    return row && row.level !== 'off'
+  })
 
   return (
     <SettingsSection
@@ -389,18 +386,9 @@ export function ModelSection({
             />
           </FormControlWithLabel>
         </SimpleGrid>
-        {'effort' in settings && (
-          <AnswerFields settings={settings} onChange={onChange} />
-        )}
-        {'internet' in settings && (
-          <InternetFields settings={settings} onChange={onChange} />
-        )}
-        {'postPictures' in settings && (
-          <PostPicturesField settings={settings} onChange={onChange} />
-        )}
         {settings.provider !== 'anthropic' &&
           settings.actions &&
-          settings.actions.flipStory && (
+          (settings.actions.flipStory || settings.actions.flipPictures) && (
             <FormControlWithLabel
               label={t('Image model, for the pictures of flip stories')}
             >
@@ -420,21 +408,23 @@ export function ModelSection({
             onClearKey={onClearKey}
           />
         )}
-        {test && (
-          <Flex align="center" gap={4} wrap="wrap">
-            {test.isRunning ? (
-              <SecondaryButton onClick={test.stop}>
-                {t('Stop the test')}
-              </SecondaryButton>
-            ) : (
-              <PrimaryButton isDisabled={!settings.model} onClick={test.start}>
-                {t('Test on the practice flips')}
-              </PrimaryButton>
+        <SettingsSection
+          title={t('Advanced')}
+          foldId="agent.advanced"
+          defaultOpen={false}
+        >
+          <Stack spacing={5}>
+            {'effort' in settings && (
+              <AnswerFields settings={settings} onChange={onChange} />
             )}
-            <Text color="muted">{test.line}</Text>
-          </Flex>
-        )}
-        {test && <PracticeReports reports={test.reports} />}
+            {onSocial && (
+              <InternetFields settings={settings} onChange={onChange} />
+            )}
+            {onSocial && (
+              <PostPicturesField settings={settings} onChange={onChange} />
+            )}
+          </Stack>
+        </SettingsSection>
         {!info && (
           <Text color="muted" fontSize="sm">
             {sentLine ||

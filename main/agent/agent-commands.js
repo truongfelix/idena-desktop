@@ -2,6 +2,7 @@ const {
   MAX_AGENTS,
   SINGLE_HOLDER_ACTIONS,
   agentSettings,
+  aloneWithoutLimit,
   normalizeAgent,
 } = require('./profiles')
 
@@ -46,6 +47,12 @@ function createAgentCommands({profiles, key, log, onChange = () => {}}) {
     return {file, agent}
   }
 
+  /** The service a key is for: the one on the agent's page (`service`, not saved yet), or the agent's own. */
+  const serviceOf = (data, agent) =>
+    destination(
+      data.service ? normalizeAgent({...agent, ...data.service}) : agent
+    )
+
   return {
     /** The person's view of the agents: each one with whether its service's key is kept, never the key. */
     agents: list,
@@ -61,6 +68,12 @@ function createAgentCommands({profiles, key, log, onChange = () => {}}) {
     },
     commands: {
       agents: list,
+      /** An agent being edited, not saved: each field as a save would keep it, and whether its service has a key. */
+      checkAgent(data) {
+        const {agent: saved} = agentOf({agentId: data && data.id})
+        const agent = normalizeAgent({...data, id: saved.id})
+        return {...agent, hasKey: key.has(destination(agent))}
+      },
       /**
        * One agent saved whole: an unknown or missing id is a new agent (at most MAX_AGENTS). An action only one
        * agent may hold (answering the validation) is refused while another agent holds it.
@@ -76,6 +89,8 @@ function createAgentCommands({profiles, key, log, onChange = () => {}}) {
         const agent = normalizeAgent(
           current ? {...data, id: current.id} : {...data, id: undefined}
         )
+        if (agent.enabled && aloneWithoutLimit(agent).length)
+          throw new Error('an action it does alone needs a limit of iDNA a day')
         // Turned on: a run of its calendar missed while it was off is skipped, never run at once (owner 2026-11-29,
         // B-328).
         if (
@@ -195,14 +210,14 @@ function createAgentCommands({profiles, key, log, onChange = () => {}}) {
       /** The key of the agent's service (its provider and address), shared by every agent of that service. */
       setAgentKey(data) {
         const {agent} = agentOf(data)
-        key.set(data.key, destination(agent))
+        key.set(data.key, serviceOf(data, agent))
         log({agentId: agent.id, action: 'key', decision: 'saved', detail: ''})
         return list()
       },
       /** Removes the key of the agent's service: every agent of that service loses it. */
       clearAgentKey(data) {
         const {agent} = agentOf(data)
-        key.clear(destination(agent))
+        key.clear(serviceOf(data, agent))
         log({agentId: agent.id, action: 'key', decision: 'removed', detail: ''})
         return list()
       },

@@ -78,6 +78,61 @@ describe('the Agents section commands', () => {
   })
   afterEach(() => fs.removeSync(dir))
 
+  test('an agent edited, not saved: each field as a save would keep it, its service with a key or not', async () => {
+    const agent = start([{...validation, id: 'aaaaaaaaaaaaaaaa', name: 'A'}])
+    await agent.handle('setAgentKey', {
+      agentId: 'aaaaaaaaaaaaaaaa',
+      key: 'k',
+      service: {provider: 'local', address: 'http://127.0.0.1:1/v1'},
+    })
+    const edited = {
+      ...validation,
+      id: 'aaaaaaaaaaaaaaaa',
+      name: 'B',
+      actions: {readNotifications: {level: 'alone'}, unknown: {level: 'ask'}},
+    }
+    const checked = await agent.handle('checkAgent', edited)
+    expect(checked).toMatchObject({name: 'B', hasKey: false})
+    expect(checked.reads.notifications).toBe(true)
+    expect(checked.actions).not.toHaveProperty('unknown')
+    // The key went to the service shown on the page, not to the saved one.
+    await expect(
+      agent.handle('checkAgent', {
+        ...edited,
+        provider: 'local',
+        address: 'http://127.0.0.1:1/v1',
+      })
+    ).resolves.toMatchObject({hasKey: true})
+    const {agents} = await agent.handle('agents')
+    expect(agents[0]).toMatchObject({name: 'A', hasKey: false})
+    await expect(
+      agent.handle('checkAgent', {...edited, id: 'none'})
+    ).rejects.toThrow('no such agent')
+  })
+
+  test('on, an action Alone that spends iDNA needs a limit a day, its own or the overall one', async () => {
+    const agent = start([])
+    const post = (more = {}) => ({
+      ...validation,
+      actions: {post: {level: 'alone', limit: 1, ...more}},
+    })
+    await expect(agent.handle('saveAgent', post())).rejects.toThrow(
+      'needs a limit of iDNA a day'
+    )
+    await expect(
+      agent.handle('saveAgent', {...post(), enabled: false})
+    ).resolves.toBeTruthy()
+    await expect(
+      agent.handle('saveAgent', post({spendPerDay: 1}))
+    ).resolves.toBeTruthy()
+    await expect(
+      agent.handle('saveAgent', {...post(), budgetPerDay: 1})
+    ).resolves.toBeTruthy()
+    await expect(
+      agent.handle('saveAgent', {...post({spendPerDay: 1}), budgetPerDay: 0})
+    ).rejects.toThrow('needs a limit of iDNA a day')
+  })
+
   test('the list says which service has a key, never the key', async () => {
     const agent = start([{id: 'aaaaaaaaaaaaaaaa', ...validation}])
     keys = [

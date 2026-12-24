@@ -7,7 +7,11 @@ export default function AgentViewPage() {
   const {query} = useRouter()
   return (
     <Layout>
-      <Page>{typeof query.id === 'string' && <AgentPage id={query.id} />}</Page>
+      <Page px={10}>
+        {typeof query.id === 'string' && (
+          <AgentPage key={query.id} id={query.id} />
+        )}
+      </Page>
     </Layout>
   )
 }

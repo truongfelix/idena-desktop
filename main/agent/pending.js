@@ -309,8 +309,7 @@ function createPending({
     list,
     /**
      * An action an agent prepared: refused when the agent may not do it, done by the caller when it may do it alone,
-     * added to the list when it asks first. Returns {decision, reason, item?}. `practice` (Try a run, B-336): an
-     * action it may do waits in To approve whatever its level, and nothing is counted (approved, it is counted then).
+     * added to the list when it asks first. Returns {decision, reason, item?}.
      */
     propose({
       agentId,
@@ -323,7 +322,6 @@ function createPending({
       amount: given,
       cost: givenCost,
       skipOverLimit,
-      practice,
     } = {}) {
       if (!Object.prototype.hasOwnProperty.call(ACTIONS, action))
         return {decision: 'off', reason: 'unknown action'}
@@ -351,9 +349,6 @@ function createPending({
         ...counts,
         ...(amount !== undefined ? {amount} : {}),
       })
-      // A practice: only Off refuses it; the person decides on the rest.
-      if (practice === true && check.decision !== 'off')
-        check = {decision: 'ask', reason: 'practice'}
       if (check.decision === 'alone')
         check = withinBudget(agentId, action, cost)
       if (check.decision === 'alone') {

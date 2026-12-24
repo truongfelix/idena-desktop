@@ -26,16 +26,6 @@ export function withRow(actions, entry, patch) {
   return {...actions, [entry.id]: row}
 }
 
-/** How many of an area's rights are not Off, of how many. */
-export function areaCount(agent, catalog, area) {
-  const rows = catalog.filter((entry) => entry.area === area)
-  return {on: rows.filter(({id}) => isOn(agent, id)).length, of: rows.length}
-}
-
-/** The area the table opens on: the first with a right that is not Off, else the first. */
-export const firstArea = (agent, catalog, areas) =>
-  areas.find((area) => areaCount(agent, catalog, area).on > 0) || areas[0]
-
 /** The Flips steps a starting point sets, in the catalog's order. */
 export const FLIP_STEPS = [
   'flipStory',
@@ -67,4 +57,17 @@ export function withLevels(actions, catalog, levels) {
     .reduce((next, entry) => withRow(next, entry, {level: levels[entry.id]}), {
       ...actions,
     })
+}
+
+/** A copy of the agent `saved` to add: off, without the rights only one agent may hold. */
+export function copyOf({id, enabled, hasKey, ...settings}, name) {
+  return {
+    ...settings,
+    name,
+    actions: Object.fromEntries(
+      Object.entries(settings.actions).filter(
+        ([action]) => !SINGLE_HOLDER.includes(action)
+      )
+    ),
+  }
 }

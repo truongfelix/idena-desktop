@@ -73,9 +73,25 @@ describe('the Agents section lines', () => {
     expect(runsLine(agent({schedule: {kind: 'daily', time: '07:30'}}), t)).toBe(
       'Every day at 07:30'
     )
+    // What it does in the validation runs there whatever its schedule; its other actions never do.
     expect(runsLine(agent({schedule: {kind: 'validation'}}), t)).toBe(
+      'When I ask'
+    )
+    const daily = {kind: 'daily', time: '07:30'}
+    const answers = {answerFlip: {level: 'alone'}}
+    expect(runsLine(agent({actions: answers, schedule: daily}), t)).toBe(
       'At each validation'
     )
+    expect(
+      runsLine(
+        agent({actions: {...answers, post: {level: 'ask'}}, schedule: daily}),
+        t
+      )
+    ).toBe('At each validation · Every day at 07:30')
+    // The events of what it reads.
+    expect(
+      runsLine(agent({events: ['tag', 'message'], reads: {tags: {}}}), t)
+    ).toBe('When it gets a post that tags it')
     // On a calendar (B-328): its next run, or none left.
     const calendar = (more) => ({
       kind: 'calendar',

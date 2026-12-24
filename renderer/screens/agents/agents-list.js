@@ -30,6 +30,7 @@ import {
   readsList,
   runsLine,
 } from './catalog'
+import {agentNeeds} from './needs'
 import {useAgents} from './use-agents'
 import {ToApprove} from './to-approve'
 import {usePendingActions} from './pending-api'
@@ -71,6 +72,7 @@ function Fact({label, children}) {
 function AgentCard({agent, catalog, last, paused, onToggle}) {
   const {t, i18n} = useTranslation()
   const href = `/agents/view?id=${agent.id}`
+  const [need] = agentNeeds(agent, catalog, t)
   return (
     <Stack
       as="article"
@@ -95,6 +97,8 @@ function AgentCard({agent, catalog, last, paused, onToggle}) {
         <Switch
           aria-label={t('{{name}} on', {name: agent.name})}
           isChecked={agent.enabled}
+          // Turned off at any time; turned on once it has what it needs (named below).
+          isDisabled={!agent.enabled && Boolean(need)}
           onChange={(e) => onToggle(e.target.checked)}
         />
       </Flex>
@@ -121,11 +125,17 @@ function AgentCard({agent, catalog, last, paused, onToggle}) {
         pt={3}
         wrap="wrap"
       >
-        <Text fontSize="sm" color="muted" minW={0} noOfLines={1}>
-          {paused && agent.enabled
-            ? t('Paused with every agent')
-            : last || (agent.enabled ? t('Nothing yet.') : t('Off'))}
-        </Text>
+        {need ? (
+          <Text fontSize="sm" color="orange.text" minW={0}>
+            {need.text}
+          </Text>
+        ) : (
+          <Text fontSize="sm" color="muted" minW={0} noOfLines={1}>
+            {paused && agent.enabled
+              ? t('Paused with every agent')
+              : last || (agent.enabled ? t('Nothing yet.') : t('Off'))}
+          </Text>
+        )}
         <Link as={NextLink} href={href} color="blue.500" fontWeight={500}>
           {t('Open')}
         </Link>

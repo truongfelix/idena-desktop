@@ -1,6 +1,6 @@
 /* eslint-disable react/prop-types */
 import * as React from 'react'
-import {Flex, Input, Text} from '@chakra-ui/react'
+import {Flex, Input, Stack, Text} from '@chakra-ui/react'
 import {useTranslation} from 'react-i18next'
 import {DEFAULT_REWRITES} from './flips/drafts'
 
@@ -110,24 +110,24 @@ function StepsField({row, onChange}) {
  */
 export function LimitFields({kind, row, onChange}) {
   const {t} = useTranslation()
-  if (kind === 'steps') return <StepsField row={row} onChange={onChange} />
-  // Write flip stories (B-284): how many times a draft that failed its evaluation is written again.
-  if (kind === 'story')
-    return (
-      <Flex gap={4} wrap="wrap">
-        <StepsField row={row} onChange={onChange} />
+  // Asked first, every action waits for the person's click: its limits a day bind only what it does alone.
+  const alone = row.level === 'alone'
+  const steps = ['steps', 'story', 'pictures'].includes(kind)
+  // An action asked first that has no other setting.
+  if (!alone && !['story', 'pictures', 'idna'].includes(kind)) return null
+  return (
+    <Stack spacing={2} align="flex-start">
+      {alone && steps && <StepsField row={row} onChange={onChange} />}
+      {/* Write flip stories (B-284): how many times a draft that failed its evaluation is written again. */}
+      {kind === 'story' && (
         <NumberField
           label={t('rewrites of a draft that failed its evaluation')}
           value={row.rewrites ?? DEFAULT_REWRITES}
           min={0}
           onSave={(rewrites) => onChange({rewrites})}
         />
-      </Flex>
-    )
-  if (kind === 'pictures')
-    return (
-      <Flex gap={4} wrap="wrap">
-        <StepsField row={row} onChange={onChange} />
+      )}
+      {kind === 'pictures' && (
         <NumberField
           label={t('pictures at most a day')}
           value={row.picturesPerDay ?? null}
@@ -136,35 +136,30 @@ export function LimitFields({kind, row, onChange}) {
           placeholder={t('None', {context: 'limit', nsSeparator: '!!'})}
           onSave={(picturesPerDay) => onChange({picturesPerDay})}
         />
-      </Flex>
-    )
-  if (kind === 'idna')
-    return (
-      <Flex gap={4} wrap="wrap">
+      )}
+      {kind === 'idna' && (
         <NumberField
           label={t('iDNA a tip')}
           value={row.amount}
           min={1}
           onSave={(amount) => onChange({amount})}
         />
-        <NumberField
-          label={t('iDNA tipped at most a day')}
-          value={row.limit}
-          min={0}
-          onSave={(limit) => onChange({limit})}
-        />
-        <SpendField row={row} onChange={onChange} />
-      </Flex>
-    )
-  return (
-    <Flex gap={4} wrap="wrap">
-      <NumberField
-        label={t('at most a day')}
-        value={row.limit}
-        min={0}
-        onSave={(limit) => onChange({limit})}
-      />
-      <SpendField row={row} onChange={onChange} />
-    </Flex>
+      )}
+      {alone && !steps && (
+        <>
+          <NumberField
+            label={
+              kind === 'idna'
+                ? t('iDNA tipped at most a day')
+                : t('at most a day')
+            }
+            value={row.limit}
+            min={0}
+            onSave={(limit) => onChange({limit})}
+          />
+          <SpendField row={row} onChange={onChange} />
+        </>
+      )}
+    </Stack>
   )
 }

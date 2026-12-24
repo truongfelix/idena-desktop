@@ -2,7 +2,12 @@ const {checkAction} = require('./permissions')
 const {createAgentCommands} = require('./agent-commands')
 const {createPending} = require('./pending')
 const {createReadPoints} = require('./read-points')
-const {agentSettings, reportAgent, validationAgent} = require('./profiles')
+const {
+  agentSettings,
+  normalizeAgent,
+  reportAgent,
+  validationAgent,
+} = require('./profiles')
 const {checkFlip, flipQuestion, mediaType, readFlipAnswer} = require('./flips')
 const {readStories, storyQuestion, storySystem} = require('./stories')
 const {appTexts} = require('./app-texts')
@@ -242,6 +247,22 @@ function createAgent({
         ? file.agents.find((one) => one.id === agentId)
         : validationAgent(file)
     return (agent && agent.appParts) || null
+  }
+
+  /**
+   * The agent `agentId` as a question to its model reads it: {file, agent}. With `draft` (Try it on its page), the
+   * agent as edited there, not saved: the person asks, so it answers while off or paused. The answer is only shown:
+   * an action still goes through propose, which reads the saved agent.
+   */
+  const askedAgent = (agentId, draft) => {
+    const file = profiles.read()
+    const saved = file.agents.find((one) => one.id === agentId)
+    if (!saved) throw new Error('no such agent')
+    if (!draft) return {file, agent: saved}
+    return {
+      file: {...file, paused: false},
+      agent: normalizeAgent({...draft, id: saved.id, enabled: true}),
+    }
   }
 
   /** One flip to the model, the answer read. Throws the provider's error. */
@@ -557,11 +578,9 @@ function createAgent({
      * Social actions it holds (not Off). Returns the model's answer, a plan the app reads and checks action by action
      * (each one then goes through propose).
      */
-    async planSocial({agentId, input, pictures, timeoutMs} = {}) {
+    async planSocial({agentId, input, pictures, timeoutMs, draft} = {}) {
       if (!profiles) throw new Error('no agents')
-      const file = profiles.read()
-      const agent = file.agents.find((one) => one.id === agentId)
-      if (!agent) throw new Error('no such agent')
+      const {file, agent} = askedAgent(agentId, draft)
       const config = agentSettings(file, agent)
       const held = socialHeld(
         Object.keys(agent.actions).filter(
@@ -722,11 +741,17 @@ function createAgent({
      * asked ('story', 'prompts') and the titles given before (`notThese`). Nothing goes to the chain: the person reads
      * the stories, edits the prompts, and the pictures come into the flip editor for them to choose.
      */
-    async writeStory({agentId, words, idea, parts, notThese, timeoutMs} = {}) {
+    async writeStory({
+      agentId,
+      words,
+      idea,
+      parts,
+      notThese,
+      timeoutMs,
+      draft,
+    } = {}) {
       if (!profiles) throw new Error('no agents')
-      const file = profiles.read()
-      const agent = file.agents.find((one) => one.id === agentId)
-      if (!agent) throw new Error('no such agent')
+      const {file, agent} = askedAgent(agentId, draft)
       const check = checkAction(agentSettings(file, agent), 'flipStory')
       if (check.decision === 'off') {
         log({
@@ -899,11 +924,20 @@ function createAgent({
      * A try of the model on one flip, before the agent is on: no permission, the answer shown only. `agentId` names
      * the agent whose connection is tried (an agent's page); without it, the validation agent's.
      */
-    async testFlip({flip, timeoutMs, agentId} = {}) {
-      const config =
-        agentId !== undefined && agents
-          ? agents.config(agentId)
-          : settings.read()
+    async testFlip({flip, timeoutMs, agentId, draft} = {}) {
+      const tried = draft && profiles ? askedAgent(agentId, draft) : null
+      let config
+      if (tried)
+        config = {
+          ...agentSettings(tried.file, tried.agent),
+          maxTokens: tried.agent.maxTokens,
+          effort: tried.agent.effort,
+        }
+      else
+        config =
+          agentId !== undefined && agents
+            ? agents.config(agentId)
+            : settings.read()
       const logged = agentId !== undefined ? agentId : validationId()
       try {
         const answer = await askFlip(
@@ -911,8 +945,8 @@ function createAgent({
           flip,
           timeoutMs,
           testing,
-          instructionsOf(agentId),
-          validationPartOf(agentId)
+          tried ? tried.agent.instructions : instructionsOf(agentId),
+          tried ? tried.agent.appParts || null : validationPartOf(agentId)
         )
         log({
           agentId: logged,
