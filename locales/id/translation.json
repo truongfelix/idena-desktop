@@ -2579,5 +2579,14 @@
   "Which model does the work?": "Model mana yang mengerjakannya?",
   "Used by {{name}}": "Digunakan oleh {{name}}",
   "Save, turned off": "Simpan, nonaktif",
-  "Save and turn on": "Simpan dan aktifkan"
+  "Save and turn on": "Simpan dan aktifkan",
+  "The original post": "Postingan aslinya",
+  "The conversation so far": "Percakapan sejauh ini",
+  "Open the conversation": "Buka percakapan",
+  "Its author deleted the post. You can only decline this.": "Penulisnya menghapus postingan ini. Anda hanya dapat menolak.",
+  "This is no longer the same post. You can only decline this.": "Ini bukan lagi postingan yang sama. Anda hanya dapat menolak.",
+  "This post is not read yet, or it is gone, so it cannot be shown.": "Postingan ini belum dibaca atau sudah tidak ada, jadi tidak dapat ditampilkan.",
+  "No message with them yet.": "Belum ada pesan dengan orang ini.",
+  "What it will send": "Yang akan dikirimnya",
+  "Cancel editing": "Batalkan penyuntingan"
 }

@@ -2666,5 +2666,14 @@
   "Which model does the work?": "Яка модель виконує роботу?",
   "Used by {{name}}": "Використовує {{name}}",
   "Save, turned off": "Зберегти вимкненим",
-  "Save and turn on": "Зберегти й увімкнути"
+  "Save and turn on": "Зберегти й увімкнути",
+  "The original post": "Початковий допис",
+  "The conversation so far": "Розмова до цього моменту",
+  "Open the conversation": "Відкрити розмову",
+  "Its author deleted the post. You can only decline this.": "Автор видалив цей допис. Можна лише відхилити.",
+  "This is no longer the same post. You can only decline this.": "Це вже інший допис. Можна лише відхилити.",
+  "This post is not read yet, or it is gone, so it cannot be shown.": "Цей допис ще не прочитано або його вже немає, тому показати його неможливо.",
+  "No message with them yet.": "Повідомлень із цією людиною ще немає.",
+  "What it will send": "Що він надішле",
+  "Cancel editing": "Скасувати редагування"
 }

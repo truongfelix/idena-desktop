@@ -13,7 +13,7 @@ import {
   Text,
 } from '@chakra-ui/react'
 import {useTranslation} from 'react-i18next'
-import {ErrorAlert, PageTitle} from '../../shared/components/components'
+import {ErrorAlert} from '../../shared/components/components'
 import {PrimaryButton, SecondaryButton} from '../../shared/components/button'
 import {
   agentActivity,
@@ -32,7 +32,7 @@ import {
 } from './catalog'
 import {agentNeeds} from './needs'
 import {useAgents} from './use-agents'
-import {ToApprove} from './to-approve'
+import {AgentsHeader} from './agents-header'
 import {usePendingActions} from './pending-api'
 import {ImportAgent} from './agent-file'
 
@@ -164,17 +164,15 @@ export function AgentsList() {
   }
 
   return (
-    <Stack spacing={8} w="full" maxW="5xl">
+    <Stack spacing={6} w="full" maxW="5xl">
+      <AgentsHeader toApprove={(pending || []).length} />
       <Flex justify="space-between" align="flex-start" gap={4} wrap="wrap">
-        <Box maxW="xl">
-          <PageTitle mb={1}>{t('Agents')}</PageTitle>
-          <Text color="muted">
-            {t(
-              'Models that act for this identity, each with its own instructions, actions and limits. No agent gets your key: each action goes through the same steps as your own click.',
-              {nsSeparator: '!!'}
-            )}
-          </Text>
-        </Box>
+        <Text color="muted" flex="1 1 320px" maxW="xl">
+          {t(
+            'Models that act for this identity, each with its own instructions, actions and limits. No agent gets your key: each action goes through the same steps as your own click.',
+            {nsSeparator: '!!'}
+          )}
+        </Text>
         <Flex gap={2} wrap="wrap">
           {list && list.agents.length > 0 && (
             <SecondaryButton
@@ -197,12 +195,8 @@ export function AgentsList() {
           })}
         </Text>
       )}
-      <ToApprove items={pending} />
       {list && (
-        <Stack spacing={3}>
-          <Heading as="h2" fontSize="md" fontWeight={600}>
-            {t('Your agents')}
-          </Heading>
+        <Box>
           {list.agents.length === 0 ? (
             <Text color="muted">
               {t(
@@ -225,7 +219,7 @@ export function AgentsList() {
               ))}
             </SimpleGrid>
           )}
-        </Stack>
+        </Box>
       )}
     </Stack>
   )

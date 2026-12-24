@@ -2610,5 +2610,14 @@
   "Which model does the work?": "Which model does the work?",
   "Used by {{name}}": "Used by {{name}}",
   "Save, turned off": "Save, turned off",
-  "Save and turn on": "Save and turn on"
+  "Save and turn on": "Save and turn on",
+  "The original post": "The original post",
+  "The conversation so far": "The conversation so far",
+  "Open the conversation": "Open the conversation",
+  "Its author deleted the post. You can only decline this.": "Its author deleted the post. You can only decline this.",
+  "This is no longer the same post. You can only decline this.": "This is no longer the same post. You can only decline this.",
+  "This post is not read yet, or it is gone, so it cannot be shown.": "This post is not read yet, or it is gone, so it cannot be shown.",
+  "No message with them yet.": "No message with them yet.",
+  "What it will send": "What it will send",
+  "Cancel editing": "Cancel editing"
 }

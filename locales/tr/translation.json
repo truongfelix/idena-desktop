@@ -2611,5 +2611,14 @@
   "Which model does the work?": "İşi hangi model yapsın?",
   "Used by {{name}}": "{{name}} kullanıyor",
   "Save, turned off": "Kapalı olarak kaydet",
-  "Save and turn on": "Kaydet ve aç"
+  "Save and turn on": "Kaydet ve aç",
+  "The original post": "Asıl gönderi",
+  "The conversation so far": "Şimdiye kadarki konuşma",
+  "Open the conversation": "Konuşmayı aç",
+  "Its author deleted the post. You can only decline this.": "Yazarı gönderiyi sildi. Yalnızca reddedebilirsiniz.",
+  "This is no longer the same post. You can only decline this.": "Bu artık aynı gönderi değil. Yalnızca reddedebilirsiniz.",
+  "This post is not read yet, or it is gone, so it cannot be shown.": "Bu gönderi henüz okunmadı ya da artık yok, bu yüzden gösterilemiyor.",
+  "No message with them yet.": "Bu kişiyle henüz mesaj yok.",
+  "What it will send": "Ne gönderecek",
+  "Cancel editing": "Düzenlemeyi iptal et"
 }

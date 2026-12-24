@@ -1,6 +1,6 @@
 /* eslint-disable react/prop-types */
 import * as React from 'react'
-import {Box, Flex, Heading, Stack, Text} from '@chakra-ui/react'
+import {Box, Flex, Stack, Text} from '@chakra-ui/react'
 import {useTranslation} from 'react-i18next'
 import {ErrorAlert, Textarea} from '../../shared/components/components'
 import {PrimaryButton, SecondaryButton} from '../../shared/components/button'
@@ -8,6 +8,10 @@ import {agentErrorText} from '../settings/agent/api'
 import {actionWants} from './catalog'
 import {approveAction, declineItem, executors} from './pending-api'
 import {FlipPreview} from './flips/preview'
+import {Original, isGone, useOriginal} from './original'
+
+/** The texts being edited, by item: kept while the person looks at another page (the original's thread, the agents). */
+const edits = new Map()
 
 function formatTime(ms) {
   return new Date(ms).toLocaleString([], {
@@ -16,16 +20,30 @@ function formatTime(ms) {
   })
 }
 
-/** One action waiting: who, what, the text it will send (editable when the agent offers it), the three buttons. */
+/**
+ * One action waiting: who, what, the original it acts on, the text it will send (editable when the agent offers it), the
+ * buttons.
+ */
 function PendingItem({item}) {
   const {t} = useTranslation()
-  const [isEditing, setIsEditing] = React.useState(false)
-  const [body, setBody] = React.useState(item.body)
+  const [isEditing, setIsEditing] = React.useState(() => edits.has(item.id))
+  const [body, setBody] = React.useState(() => edits.get(item.id) ?? item.body)
   const [isBusy, setIsBusy] = React.useState(false)
   const [error, setError] = React.useState(null)
   React.useEffect(() => {
     if (!isEditing) setBody(item.body)
   }, [item.body, isEditing])
+
+  const original = useOriginal(item)
+  const gone = isGone(original)
+  const edit = (next) => {
+    edits.set(item.id, next)
+    setBody(next)
+  }
+  const stopEditing = () => {
+    edits.delete(item.id)
+    setIsEditing(false)
+  }
 
   const canRun = Boolean(executors[item.action])
   const isRunning = item.state === 'running'
@@ -66,12 +84,18 @@ function PendingItem({item}) {
             {`${actionWants(item.action, t)} · ${formatTime(item.at)}`}
           </Text>
         </Flex>
+        <Original original={original} />
+        {original && (isEditing || item.body) && (
+          <Text fontSize="sm" color="muted">
+            {t('What it will send')}
+          </Text>
+        )}
         {isEditing ? (
           <Textarea
             aria-label={t('The text')}
             rows={8}
             value={body}
-            onChange={(e) => setBody(e.target.value)}
+            onChange={(e) => edit(e.target.value)}
           />
         ) : (
           item.body && (
@@ -112,18 +136,18 @@ function PendingItem({item}) {
       </Stack>
       <Stack flex="0 1 180px" justify="flex-end" spacing={2}>
         <PrimaryButton
-          isDisabled={!canRun || isRunning}
+          isDisabled={!canRun || isRunning || gone}
           isLoading={isBusy || isRunning}
           onClick={() =>
             act(async () => {
               await approveAction(item, isEditing ? body : undefined)
-              setIsEditing(false)
+              stopEditing()
             })
           }
         >
           {t('Approve')}
         </PrimaryButton>
-        {item.editable && !isEditing && (
+        {item.editable && !isEditing && !gone && (
           <SecondaryButton
             isDisabled={isBusy || isRunning}
             onClick={() => setIsEditing(true)}
@@ -131,9 +155,22 @@ function PendingItem({item}) {
             {t('Edit the text')}
           </SecondaryButton>
         )}
+        {isEditing && (
+          <SecondaryButton
+            isDisabled={isBusy || isRunning}
+            onClick={stopEditing}
+          >
+            {t('Cancel editing')}
+          </SecondaryButton>
+        )}
         <SecondaryButton
           isDisabled={isBusy || isRunning}
-          onClick={() => act(() => declineItem(item))}
+          onClick={() =>
+            act(async () => {
+              await declineItem(item)
+              edits.delete(item.id)
+            })
+          }
         >
           {t('Decline')}
         </SecondaryButton>
@@ -142,18 +179,12 @@ function PendingItem({item}) {
   )
 }
 
-/** To approve, on the Agents page: every action an agent prepared with Ask me, across the agents. */
+/** The To approve tab: every action an agent prepared with Ask me, across the agents, the oldest first. */
 export function ToApprove({items}) {
   const {t} = useTranslation()
   if (!items) return null
   return (
     <Stack spacing={3} as="section" aria-label={t('To approve')}>
-      <Heading as="h2" fontSize="md" fontWeight={600}>
-        {t('To approve')}
-        <Text as="span" color="muted" fontWeight={400}>
-          {` · ${items.length}`}
-        </Text>
-      </Heading>
       {items.length === 0 ? (
         <Box
           borderWidth={1}

@@ -7,6 +7,8 @@ and its text goes in the release's "What's new".
 ## Next
 
 ### New
+- **Agents: To approve has its own tab.** Above each reply, like and tip, the post it goes to; above a private message, the
+  last ones of the conversation, with a link to open it in Social. A post deleted since can only be declined.
 - **Agents: made in four steps.** New agent asks what it should do, which model does the work, shows the settings and lets
   you try it before it is kept. Four jobs are ready-made: reply to people who tag you, a weekly post, your flips, and the
   validation. Each asks you before it publishes anything. Or start empty.

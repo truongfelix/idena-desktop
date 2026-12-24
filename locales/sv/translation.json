@@ -2608,5 +2608,14 @@
   "Which model does the work?": "Vilken modell gör arbetet?",
   "Used by {{name}}": "Används av {{name}}",
   "Save, turned off": "Spara avstängd",
-  "Save and turn on": "Spara och slå på"
+  "Save and turn on": "Spara och slå på",
+  "The original post": "Det ursprungliga inlägget",
+  "The conversation so far": "Konversationen hittills",
+  "Open the conversation": "Öppna konversationen",
+  "Its author deleted the post. You can only decline this.": "Författaren har tagit bort inlägget. Du kan bara neka.",
+  "This is no longer the same post. You can only decline this.": "Det här är inte längre samma inlägg. Du kan bara neka.",
+  "This post is not read yet, or it is gone, so it cannot be shown.": "Inlägget är inte läst ännu eller finns inte längre, så det kan inte visas.",
+  "No message with them yet.": "Inga meddelanden med den här personen ännu.",
+  "What it will send": "Vad den kommer att skicka",
+  "Cancel editing": "Avbryt redigeringen"
 }

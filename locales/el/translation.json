@@ -2608,5 +2608,14 @@
   "Which model does the work?": "Ποιο μοντέλο κάνει τη δουλειά;",
   "Used by {{name}}": "Χρησιμοποιείται από: {{name}}",
   "Save, turned off": "Αποθήκευση ως ανενεργού",
-  "Save and turn on": "Αποθήκευση και ενεργοποίηση"
+  "Save and turn on": "Αποθήκευση και ενεργοποίηση",
+  "The original post": "Η αρχική δημοσίευση",
+  "The conversation so far": "Η συνομιλία μέχρι τώρα",
+  "Open the conversation": "Άνοιγμα της συνομιλίας",
+  "Its author deleted the post. You can only decline this.": "Ο συντάκτης διέγραψε τη δημοσίευση. Μπορείτε μόνο να απορρίψετε.",
+  "This is no longer the same post. You can only decline this.": "Δεν είναι πια η ίδια δημοσίευση. Μπορείτε μόνο να απορρίψετε.",
+  "This post is not read yet, or it is gone, so it cannot be shown.": "Αυτή η δημοσίευση δεν έχει διαβαστεί ακόμη ή δεν υπάρχει πια, οπότε δεν μπορεί να εμφανιστεί.",
+  "No message with them yet.": "Κανένα μήνυμα με αυτό το άτομο ακόμη.",
+  "What it will send": "Τι θα στείλει",
+  "Cancel editing": "Ακύρωση επεξεργασίας"
 }

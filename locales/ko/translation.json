@@ -2579,5 +2579,14 @@
   "Which model does the work?": "어떤 모델이 일을 하나요?",
   "Used by {{name}}": "{{name}}에서 사용 중",
   "Save, turned off": "꺼진 상태로 저장",
-  "Save and turn on": "저장하고 켜기"
+  "Save and turn on": "저장하고 켜기",
+  "The original post": "원본 게시물",
+  "The conversation so far": "지금까지의 대화",
+  "Open the conversation": "대화 열기",
+  "Its author deleted the post. You can only decline this.": "작성자가 게시물을 삭제했습니다. 거절만 할 수 있습니다.",
+  "This is no longer the same post. You can only decline this.": "더 이상 같은 게시물이 아닙니다. 거절만 할 수 있습니다.",
+  "This post is not read yet, or it is gone, so it cannot be shown.": "이 게시물은 아직 읽지 않았거나 더 이상 없어 표시할 수 없습니다.",
+  "No message with them yet.": "이 사람과 주고받은 메시지가 아직 없습니다.",
+  "What it will send": "보낼 내용",
+  "Cancel editing": "편집 취소"
 }

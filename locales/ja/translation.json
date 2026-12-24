@@ -2579,5 +2579,14 @@
   "Which model does the work?": "どのモデルを使いますか？",
   "Used by {{name}}": "{{name}}が使用中",
   "Save, turned off": "オフのまま保存",
-  "Save and turn on": "保存してオンにする"
+  "Save and turn on": "保存してオンにする",
+  "The original post": "元の投稿",
+  "The conversation so far": "これまでの会話",
+  "Open the conversation": "会話を開く",
+  "Its author deleted the post. You can only decline this.": "投稿者がこの投稿を削除しました。却下のみ可能です。",
+  "This is no longer the same post. You can only decline this.": "これはもう同じ投稿ではありません。却下のみ可能です。",
+  "This post is not read yet, or it is gone, so it cannot be shown.": "この投稿はまだ読み込まれていないか、すでに存在しないため表示できません。",
+  "No message with them yet.": "この相手とのメッセージはまだありません。",
+  "What it will send": "送信する内容",
+  "Cancel editing": "編集をやめる"
 }

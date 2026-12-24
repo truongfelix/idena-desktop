@@ -2666,5 +2666,14 @@
   "Which model does the work?": "Który model wykonuje pracę?",
   "Used by {{name}}": "Używany przez: {{name}}",
   "Save, turned off": "Zapisz wyłączonego",
-  "Save and turn on": "Zapisz i włącz"
+  "Save and turn on": "Zapisz i włącz",
+  "The original post": "Oryginalny post",
+  "The conversation so far": "Dotychczasowa rozmowa",
+  "Open the conversation": "Otwórz rozmowę",
+  "Its author deleted the post. You can only decline this.": "Autor usunął ten post. Możesz tylko odrzucić.",
+  "This is no longer the same post. You can only decline this.": "To już nie jest ten sam post. Możesz tylko odrzucić.",
+  "This post is not read yet, or it is gone, so it cannot be shown.": "Tego posta jeszcze nie odczytano albo już nie istnieje, więc nie można go pokazać.",
+  "No message with them yet.": "Nie ma jeszcze wiadomości z tą osobą.",
+  "What it will send": "Co wyśle",
+  "Cancel editing": "Anuluj edycję"
 }

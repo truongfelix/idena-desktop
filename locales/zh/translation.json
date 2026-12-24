@@ -2579,5 +2579,14 @@
   "Which model does the work?": "由哪个模型来工作？",
   "Used by {{name}}": "{{name}} 正在使用",
   "Save, turned off": "保存为关闭状态",
-  "Save and turn on": "保存并开启"
+  "Save and turn on": "保存并开启",
+  "The original post": "原帖",
+  "The conversation so far": "目前为止的对话",
+  "Open the conversation": "打开对话",
+  "Its author deleted the post. You can only decline this.": "作者已删除该帖子。您只能拒绝。",
+  "This is no longer the same post. You can only decline this.": "这已不再是同一篇帖子。您只能拒绝。",
+  "This post is not read yet, or it is gone, so it cannot be shown.": "该帖子尚未读取或已不存在，因此无法显示。",
+  "No message with them yet.": "与此人还没有消息。",
+  "What it will send": "它将发送的内容",
+  "Cancel editing": "取消编辑"
 }

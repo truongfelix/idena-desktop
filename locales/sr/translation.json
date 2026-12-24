@@ -2637,5 +2637,14 @@
   "Which model does the work?": "Који модел обавља посао?",
   "Used by {{name}}": "Користи га {{name}}",
   "Save, turned off": "Сачувај искљученог",
-  "Save and turn on": "Сачувај и укључи"
+  "Save and turn on": "Сачувај и укључи",
+  "The original post": "Изворна објава",
+  "The conversation so far": "Досадашњи разговор",
+  "Open the conversation": "Отвори разговор",
+  "Its author deleted the post. You can only decline this.": "Аутор је избрисао објаву. Можете само да одбијете.",
+  "This is no longer the same post. You can only decline this.": "Ово више није иста објава. Можете само да одбијете.",
+  "This post is not read yet, or it is gone, so it cannot be shown.": "Ова објава још није прочитана или више не постоји, па не може да се прикаже.",
+  "No message with them yet.": "Још нема порука са овом особом.",
+  "What it will send": "Шта ће послати",
+  "Cancel editing": "Одустани од уређивања"
 }

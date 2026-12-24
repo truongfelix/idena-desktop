@@ -2608,5 +2608,14 @@
   "Which model does the work?": "काम कौन सा मॉडल करेगा?",
   "Used by {{name}}": "{{name}} इसका उपयोग करता है",
   "Save, turned off": "बंद रखकर सेव करें",
-  "Save and turn on": "सेव करके चालू करें"
+  "Save and turn on": "सेव करके चालू करें",
+  "The original post": "मूल पोस्ट",
+  "The conversation so far": "अब तक की बातचीत",
+  "Open the conversation": "बातचीत खोलें",
+  "Its author deleted the post. You can only decline this.": "लेखक ने पोस्ट हटा दी है। आप इसे केवल मना कर सकते हैं।",
+  "This is no longer the same post. You can only decline this.": "यह अब वही पोस्ट नहीं है। आप इसे केवल मना कर सकते हैं।",
+  "This post is not read yet, or it is gone, so it cannot be shown.": "यह पोस्ट अभी पढ़ी नहीं गई है या अब मौजूद नहीं है, इसलिए दिखाई नहीं जा सकती।",
+  "No message with them yet.": "इनके साथ अभी कोई संदेश नहीं है।",
+  "What it will send": "यह क्या भेजेगा",
+  "Cancel editing": "संपादन रद्द करें"
 }

@@ -2637,5 +2637,14 @@
   "Which model does the work?": "Ce model face treaba?",
   "Used by {{name}}": "Folosit de {{name}}",
   "Save, turned off": "Salvează, oprit",
-  "Save and turn on": "Salvează și pornește"
+  "Save and turn on": "Salvează și pornește",
+  "The original post": "Postarea originală",
+  "The conversation so far": "Conversația de până acum",
+  "Open the conversation": "Deschide conversația",
+  "Its author deleted the post. You can only decline this.": "Autorul a șters postarea. Poți doar să refuzi.",
+  "This is no longer the same post. You can only decline this.": "Nu mai este aceeași postare. Poți doar să refuzi.",
+  "This post is not read yet, or it is gone, so it cannot be shown.": "Această postare nu a fost citită încă sau nu mai există, deci nu poate fi afișată.",
+  "No message with them yet.": "Niciun mesaj cu această persoană încă.",
+  "What it will send": "Ce va trimite",
+  "Cancel editing": "Anulează editarea"
 }

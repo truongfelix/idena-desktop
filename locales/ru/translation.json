@@ -2666,5 +2666,14 @@
   "Which model does the work?": "Какая модель выполняет работу?",
   "Used by {{name}}": "Используется агентом {{name}}",
   "Save, turned off": "Сохранить выключенным",
-  "Save and turn on": "Сохранить и включить"
+  "Save and turn on": "Сохранить и включить",
+  "The original post": "Исходный пост",
+  "The conversation so far": "Переписка до этого момента",
+  "Open the conversation": "Открыть переписку",
+  "Its author deleted the post. You can only decline this.": "Автор удалил этот пост. Можно только отклонить.",
+  "This is no longer the same post. You can only decline this.": "Это уже другой пост. Можно только отклонить.",
+  "This post is not read yet, or it is gone, so it cannot be shown.": "Этот пост ещё не прочитан или его больше нет, поэтому показать его нельзя.",
+  "No message with them yet.": "Сообщений с этим человеком пока нет.",
+  "What it will send": "Что он отправит",
+  "Cancel editing": "Отменить правку"
 }

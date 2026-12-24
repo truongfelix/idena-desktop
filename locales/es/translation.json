@@ -2637,5 +2637,14 @@
   "Which model does the work?": "¿Qué modelo hace el trabajo?",
   "Used by {{name}}": "Usado por {{name}}",
   "Save, turned off": "Guardar desactivado",
-  "Save and turn on": "Guardar y activar"
+  "Save and turn on": "Guardar y activar",
+  "The original post": "La publicación original",
+  "The conversation so far": "La conversación hasta ahora",
+  "Open the conversation": "Abrir la conversación",
+  "Its author deleted the post. You can only decline this.": "Su autor eliminó la publicación. Solo puedes rechazar.",
+  "This is no longer the same post. You can only decline this.": "Ya no es la misma publicación. Solo puedes rechazar.",
+  "This post is not read yet, or it is gone, so it cannot be shown.": "Esta publicación aún no se ha leído o ya no existe, así que no se puede mostrar.",
+  "No message with them yet.": "Aún no hay mensajes con esta persona.",
+  "What it will send": "Lo que enviará",
+  "Cancel editing": "Cancelar la edición"
 }

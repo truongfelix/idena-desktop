@@ -265,7 +265,7 @@ export function MessagesList({now, openChat, newGroup}) {
 }
 
 /** A message's text, from IPFS (encrypted with its textPassword) when the website stored it there. */
-function MessageText({text, textPassword, ...props}) {
+export function MessageText({text, textPassword, ...props}) {
   const {t} = useTranslation()
   const cid = ipfsCid(text)
   const {data, isLoading} = useIpfsContent(cid)

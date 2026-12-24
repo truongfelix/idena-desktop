@@ -2608,5 +2608,14 @@
   "Which model does the work?": "Кой модел върши работата?",
   "Used by {{name}}": "Използва се от {{name}}",
   "Save, turned off": "Запазване като изключен",
-  "Save and turn on": "Запазване и включване"
+  "Save and turn on": "Запазване и включване",
+  "The original post": "Първоначалната публикация",
+  "The conversation so far": "Разговорът досега",
+  "Open the conversation": "Отваряне на разговора",
+  "Its author deleted the post. You can only decline this.": "Авторът изтри публикацията. Можете само да откажете.",
+  "This is no longer the same post. You can only decline this.": "Това вече не е същата публикация. Можете само да откажете.",
+  "This post is not read yet, or it is gone, so it cannot be shown.": "Тази публикация още не е прочетена или вече не съществува и не може да се покаже.",
+  "No message with them yet.": "Все още няма съобщения с този човек.",
+  "What it will send": "Какво ще изпрати",
+  "Cancel editing": "Отказ от редактирането"
 }

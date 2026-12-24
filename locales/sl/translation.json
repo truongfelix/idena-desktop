@@ -2666,5 +2666,14 @@
   "Which model does the work?": "Kateri model opravi delo?",
   "Used by {{name}}": "Uporablja ga {{name}}",
   "Save, turned off": "Shrani izklopljenega",
-  "Save and turn on": "Shrani in vklopi"
+  "Save and turn on": "Shrani in vklopi",
+  "The original post": "Izvirna objava",
+  "The conversation so far": "Dosedanji pogovor",
+  "Open the conversation": "Odpri pogovor",
+  "Its author deleted the post. You can only decline this.": "Avtor je objavo izbrisal. Lahko jo samo zavrnete.",
+  "This is no longer the same post. You can only decline this.": "To ni več ista objava. Lahko samo zavrnete.",
+  "This post is not read yet, or it is gone, so it cannot be shown.": "Ta objava še ni prebrana ali pa ne obstaja več, zato je ni mogoče prikazati.",
+  "No message with them yet.": "S to osebo še ni sporočil.",
+  "What it will send": "Kaj bo poslal",
+  "Cancel editing": "Prekliči urejanje"
 }
