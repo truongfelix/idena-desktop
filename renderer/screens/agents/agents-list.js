@@ -144,7 +144,7 @@ function AgentCard({agent, catalog, last, paused, onToggle}) {
   )
 }
 
-/** Agents: the person's agents as cards, each opening its page; New agent adds one, empty and off. */
+/** Agents: the person's agents as cards, each opening its page; New agent makes one, step by step (new-agent.js). */
 export function AgentsList() {
   const {t} = useTranslation()
   const router = useRouter()
@@ -184,15 +184,7 @@ export function AgentsList() {
             </SecondaryButton>
           )}
           <ImportAgent onError={setNote} />
-          <PrimaryButton
-            onClick={async () => {
-              const saved = await run(() =>
-                updateAgent(null, () => ({name: t('New agent')}))
-              )
-              if (saved && saved.savedId)
-                router.push(`/agents/view?id=${saved.savedId}`)
-            }}
-          >
+          <PrimaryButton onClick={() => router.push('/agents/new')}>
             {t('New agent')}
           </PrimaryButton>
         </Flex>
@@ -214,8 +206,7 @@ export function AgentsList() {
           {list.agents.length === 0 ? (
             <Text color="muted">
               {t(
-                'No agent yet. A new agent starts empty and off: you give it a model, its instructions and the actions it may do.',
-                {nsSeparator: '!!'}
+                'No agent yet. New agent makes one with you, from a ready-made job or from nothing.'
               )}
             </Text>
           ) : (

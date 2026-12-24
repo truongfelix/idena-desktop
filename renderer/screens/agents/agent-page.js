@@ -46,7 +46,7 @@ import {useAgents} from './use-agents'
 import {InstructionsSection, ScheduleSection, useDraft} from './page-sections'
 import {TryPanel} from './try-panel'
 
-function NameField({value, onSave}) {
+export function NameField({value, onSave}) {
   const {t} = useTranslation()
   const [draft, setDraft] = useDraft(value)
   const save = (e) => {
@@ -151,7 +151,7 @@ function Readiness({needs, enabled, onOpen}) {
 }
 
 /** Leads to the setting with the DOM id `id`: shown, focused (its first field when it is a block). */
-function goTo(id) {
+export function goTo(id) {
   const box = document.getElementById(id)
   if (!box) return
   box.scrollIntoView({block: 'center'})
@@ -159,6 +159,33 @@ function goTo(id) {
     ? box
     : box.querySelector('input:not([type=checkbox])')
   ;(field || box).focus({preventScroll: true})
+}
+
+/** The connection of the agent as edited, on its page and as it is made. `run` runs a write (use-agents.js). */
+export function AgentModel({agent, keychain, run, onChange}) {
+  const {t} = useTranslation()
+  const {id, provider, address, hasKey} = agent
+  // The key is kept at once, for the service as the page shows it; the edited agent then knows it has one.
+  const withKey = (call) =>
+    run(call).then((done) => {
+      if (done) onChange((a) => a)
+      return Boolean(done)
+    })
+  return (
+    <ModelSection
+      title={t('Connection')}
+      status={{settings: agent, keychain, hasKey, keyElsewhere: false}}
+      onChange={onChange}
+      onSetKey={(key) =>
+        withKey(() => setServiceKey(id, key, {provider, address}))
+      }
+      onClearKey={() => withKey(() => clearServiceKey(id, {provider, address}))}
+      info={t(
+        "Where the model runs. On this computer, nothing leaves it; a service is sent what the agent reads, and nothing else. One key per service, kept in this computer's keychain and shared by the agents that use that service.",
+        {nsSeparator: '!!'}
+      )}
+    />
+  )
 }
 
 /**
@@ -215,19 +242,6 @@ export function AgentPage({id}) {
       </Stack>
     )
 
-  const status = {
-    settings: agent,
-    keychain: list.keychain,
-    hasKey: agent.hasKey,
-    keyElsewhere: false,
-  }
-  const service = {provider: agent.provider, address: agent.address}
-  // The key is kept at once, for the service as the page shows it; the edited agent then knows it has one.
-  const withKey = (call) =>
-    run(call).then((done) => {
-      if (done && hasChanges()) change((a) => a)
-      return Boolean(done)
-    })
   const needs = agentNeeds(agent, catalog, t)
   const saveFirst = isDirty ? t('Save your changes first.') : undefined
   let switchTitle = saveFirst
@@ -411,16 +425,11 @@ export function AgentPage({id}) {
             <ScheduleSection agent={agent} onChange={change} />
           </Box>
           <Box {...panelOf('model', tab)}>
-            <ModelSection
-              title={t('Connection')}
-              status={status}
+            <AgentModel
+              agent={agent}
+              keychain={list.keychain}
+              run={run}
               onChange={change}
-              onSetKey={(key) => withKey(() => setServiceKey(id, key, service))}
-              onClearKey={() => withKey(() => clearServiceKey(id, service))}
-              info={t(
-                "Where the model runs. On this computer, nothing leaves it; a service is sent what the agent reads, and nothing else. One key per service, kept in this computer's keychain and shared by the agents that use that service.",
-                {nsSeparator: '!!'}
-              )}
             />
           </Box>
         </Box>
@@ -428,6 +437,7 @@ export function AgentPage({id}) {
           agent={agent}
           paused={list.paused}
           isDirty={isDirty}
+          canRun
           test={test}
           onDone={refreshActivity}
           onFix={(target) => {

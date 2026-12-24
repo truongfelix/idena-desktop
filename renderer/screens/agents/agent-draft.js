@@ -116,8 +116,11 @@ export function useAgentDraft(id, saved) {
 export const asksBefore = (url, currentUrl) =>
   url !== currentUrl && !/^\/validation(?:[/?#]|$)/u.test(url)
 
-/** Leaving the page with changes: Save, Don't save, or Stay. `save()` resolves to whether it worked. */
-export function LeaveDialog({hasChanges, save, discard}) {
+/**
+ * Leaving the page with changes: Save, Don't save, or Stay. `save()` resolves to whether it worked; `title` and `text`
+ * ask it otherwise (a new agent).
+ */
+export function LeaveDialog({hasChanges, save, discard, title, text}) {
   const {t} = useTranslation()
   const router = useRouter()
   const [target, setTarget] = React.useState(null)
@@ -169,20 +172,20 @@ export function LeaveDialog({hasChanges, save, discard}) {
 
   return (
     <Dialog
-      title={t('Save your changes?')}
+      title={title || t('Save your changes?')}
       isOpen={target !== null}
       onClose={() => setTarget(null)}
     >
       <DialogBody>
-        <Text>{t('This agent has changes that are not saved.')}</Text>
+        <Text>{text || t('This agent has changes that are not saved.')}</Text>
       </DialogBody>
       <DialogFooter>
         <SecondaryButton onClick={() => setTarget(null)}>
           {t('Stay')}
         </SecondaryButton>
         <SecondaryButton
-          onClick={() => {
-            discard()
+          onClick={async () => {
+            await discard()
             leave()
           }}
         >

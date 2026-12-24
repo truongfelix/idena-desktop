@@ -447,9 +447,17 @@ function RunNow({agent, paused, isDirty, social, isSocialReady, onDone}) {
 
 /**
  * `agent` as edited on the page, `test` its practice test (practice-run.js), `onFix(id)` leads to the setting with that
- * id on the page, `onDone` after each question (Activity has new lines).
+ * id on the page, `onDone` after each question (Activity has new lines); `canRun` offers Run now (not to a new agent).
  */
-export function TryPanel({agent, paused, isDirty, test, onFix, onDone}) {
+export function TryPanel({
+  agent,
+  paused,
+  isDirty,
+  canRun = false,
+  test,
+  onFix,
+  onDone,
+}) {
   const {t} = useTranslation()
   const social = useSocial()
   const identity = useIdentityState()
@@ -514,7 +522,7 @@ export function TryPanel({agent, paused, isDirty, test, onFix, onDone}) {
           {content}
         </Stack>
       ))}
-      {(onSocial || isFlipsAgent(agent)) && (
+      {canRun && (onSocial || isFlipsAgent(agent)) && (
         <RunNow
           agent={agent}
           paused={paused}
