@@ -57,6 +57,18 @@ export function isAnswersAlreadySent(error) {
   )
 }
 
+// Shortly before the short session ends, the answers go out by themselves, or it fails with too few of them.
+const SHORT_SESSION_AUTO_SUBMIT = [
+  {
+    target:
+      '#validation.shortSession.solve.answer.submitShortSession.submitting',
+    cond: ({shortFlips}) => hasEnoughAnswers(shortFlips),
+  },
+  {
+    target: '#validation.validationFailed',
+  },
+]
+
 export const createValidationMachine = ({
   epoch,
   validationStart,
@@ -399,18 +411,7 @@ export const createValidationMachine = ({
                           target: 'submitShortSession',
                         },
                       },
-                      after: {
-                        SHORT_SESSION_AUTO_SUBMIT: [
-                          {
-                            target: 'submitShortSession.submitting',
-                            cond: ({shortFlips}) =>
-                              hasEnoughAnswers(shortFlips),
-                          },
-                          {
-                            target: '#validation.validationFailed',
-                          },
-                        ],
-                      },
+                      after: {SHORT_SESSION_AUTO_SUBMIT},
                     },
                     submitShortSession: {
                       initial: 'checkAnswers',
@@ -443,6 +444,8 @@ export const createValidationMachine = ({
                             CANCEL:
                               '#validation.shortSession.solve.answer.normal',
                           },
+                          // Left open, the question does not hold the answers back.
+                          after: {SHORT_SESSION_AUTO_SUBMIT},
                         },
                         submitting: {
                           // A node call that never returns stops with the validation too.
