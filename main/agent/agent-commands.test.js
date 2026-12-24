@@ -377,26 +377,30 @@ describe('the Agents section commands', () => {
     ).resolves.toEqual([])
   })
 
-  // A read-only folder (chmod) refuses no write on Windows: the failure is made there only.
-  ;(process.platform === 'win32' ? test.skip : test)(
-    'a write that fails leaves no Activity line',
-    async () => {
-      const agent = start([{id: 'aaaaaaaaaaaaaaaa', ...validation}])
-      fs.chmodSync(dir, 0o500)
-      try {
-        await expect(agent.handle('saveAgent', {name: 'X'})).rejects.toThrow()
-        await expect(
-          agent.handle('removeAgent', {agentId: 'aaaaaaaaaaaaaaaa'})
-        ).rejects.toThrow()
-        await expect(
-          agent.handle('setPaused', {paused: true})
-        ).rejects.toThrow()
-      } finally {
-        fs.chmodSync(dir, 0o700)
-      }
-      await expect(agent.handle('activity')).resolves.toEqual([])
+  // The write itself is made to fail: a read-only folder refuses none on Windows, nor to root.
+  test('a write that fails leaves no Activity line', async () => {
+    const agent = start([{id: 'aaaaaaaaaaaaaaaa', ...validation}])
+    const write = jest.spyOn(fs, 'outputJsonSync').mockImplementation(() => {
+      throw Object.assign(new Error('EACCES: permission denied'), {
+        code: 'EACCES',
+      })
+    })
+    try {
+      await expect(agent.handle('saveAgent', {name: 'X'})).rejects.toThrow(
+        'EACCES'
+      )
+      await expect(
+        agent.handle('removeAgent', {agentId: 'aaaaaaaaaaaaaaaa'})
+      ).rejects.toThrow('EACCES')
+      await expect(agent.handle('setPaused', {paused: true})).rejects.toThrow(
+        'EACCES'
+      )
+      expect(write).toHaveBeenCalledTimes(3)
+    } finally {
+      write.mockRestore()
     }
-  )
+    await expect(agent.handle('activity')).resolves.toEqual([])
+  })
 
   test("the validation asks with the answering agent's longest answer and effort (B-265)", async () => {
     keys = [
