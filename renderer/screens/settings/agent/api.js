@@ -96,14 +96,17 @@ export const updateAgent = (id, change) =>
     const {hasKey, ...saved} = current
     return agent('saveAgent', change(saved))
   })
+/** An agent being edited, not saved: each field as a save would keep it, and whether its service has a key. */
+export const checkAgent = (edited) => agent('checkAgent', edited)
 export const removeAgent = (agentId) =>
   writeAgents(() => agent('removeAgent', {agentId}))
 export const setAgentsPaused = (paused) =>
   writeAgents(() => agent('setPaused', {paused}))
-export const setServiceKey = (agentId, key) =>
-  writeAgents(() => agent('setAgentKey', {agentId, key}))
-export const clearServiceKey = (agentId) =>
-  writeAgents(() => agent('clearAgentKey', {agentId}))
+/** The key of `service` ({provider, address}), as the agent's page shows it, saved or not. */
+export const setServiceKey = (agentId, key, service) =>
+  writeAgents(() => agent('setAgentKey', {agentId, key, service}))
+export const clearServiceKey = (agentId, service) =>
+  writeAgents(() => agent('clearAgentKey', {agentId, service}))
 /** The agent as a file ({fileName, text}): never the key. */
 // After the saves in flight: an export right after an edit holds the edit.
 export const exportAgentFile = (agentId) =>
@@ -118,10 +121,12 @@ export const agentActivity = (agentId) =>
 export const clearAgentActivity = (agentId) => agent('clearActivity', {agentId})
 /**
  * A flip's stories by the agent `agentId` (B-236, B-268): `parts` asked ('story', 'prompts'), the person's `idea`,
- * the titles given before (`notThese`): {stories: [{title, story, prompts}]}.
+ * the titles given before (`notThese`), `draft` the agent as edited, not saved (Try it): {stories: [{title, story, prompts}]}.
  */
-export const writeFlipStory = (agentId, {words, idea, parts, notThese}) =>
-  agent('writeStory', {agentId, words, idea, parts, notThese})
+export const writeFlipStory = (
+  agentId,
+  {words, idea, parts, notThese, draft}
+) => agent('writeStory', {agentId, words, idea, parts, notThese, draft})
 /**
  * What the app adds to the Instructions per action (`sent`; Social with the actions `held`), and the suggested
  * Instructions (B-268).
@@ -133,8 +138,8 @@ export const drawStoryPicture = (agentId, prompt) =>
   agent('drawStoryPicture', {agentId, prompt})
 export const stopAgentTest = () => agent('stopTest')
 export const stopAgentSolve = () => agent('stopSolve')
-export const testAgentFlip = (flip, timeoutMs, agentId) =>
-  agent('testFlip', {flip, timeoutMs, agentId})
+export const testAgentFlip = (flip, timeoutMs, agentId, draft) =>
+  agent('testFlip', {flip, timeoutMs, agentId, draft})
 export const solveAgentFlip = (
   flip,
   {reportsUsed, timeoutMs, reportOnly = false}

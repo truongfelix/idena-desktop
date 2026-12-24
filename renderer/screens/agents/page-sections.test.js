@@ -97,10 +97,11 @@ describe('when it runs (B-336)', () => {
       <ScheduleSection agent={agent(schedule)} onChange={() => {}} />
     )
 
-  test('three choices, the presets only on a calendar, and the agent in short', () => {
+  test('two choices, the presets only on a calendar, and the agent in short', () => {
     const html = render({kind: 'calendar', time: '18:00', calendar})
     expect(html).toContain('On a calendar')
-    expect(html).toContain('At each validation')
+    // It runs nothing outside the validation: not offered.
+    expect(html).not.toContain('At each validation')
     expect(html).toContain('Only when I ask')
     expect(html).not.toContain('Every day at')
     expect(html).toMatch(/aria-pressed="true"[^>]*>On a calendar</u)
@@ -112,5 +113,23 @@ describe('when it runs (B-336)', () => {
     expect(manual).toMatch(/aria-pressed="true"[^>]*>Only when I ask</u)
     expect(manual).not.toContain('Every week')
     expect(manual).toContain('When I ask')
+    // Kept from an older build, it runs as when asked.
+    expect(render({kind: 'validation', time: '18:00'})).toMatch(
+      /aria-pressed="true"[^>]*>Only when I ask</u
+    )
+  })
+
+  test('nothing to set for an agent of the validation alone', () => {
+    const html = renderToStaticMarkup(
+      <ScheduleSection
+        agent={{
+          ...agent({kind: 'manual', time: '18:00'}),
+          actions: {answerFlip: {level: 'alone'}},
+        }}
+        onChange={() => {}}
+      />
+    )
+    expect(html).toContain('It answers at each validation')
+    expect(html).not.toContain('Only when I ask')
   })
 })

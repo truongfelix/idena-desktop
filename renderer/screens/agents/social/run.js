@@ -106,15 +106,79 @@ export function readFrom(point, scanned, hours) {
   return Math.min(point, Math.max(0, scanned - hours * BLOCKS_PER_HOUR))
 }
 
+/** What an item the model was shown says, and who wrote it (Try it). */
+function saidBy({node, author, conversation, others}) {
+  if (conversation) {
+    const theirs = (conversation.messages || []).filter(({from}) =>
+      others.includes(from)
+    )
+    return {author: others[0], said: theirs[theirs.length - 1]?.text || ''}
+  }
+  if (node) return {author, said: node.call.message || ''}
+  return {author: others ? others[0] : null, said: ''}
+}
+
+/**
+ * A run tried (Try it): what the model proposed, each with what it answers (`author`, `said`), its `text` and `why` it
+ * would not be done, or null: 'long' (with `long`: {length, most}), 'who' (outside its criteria), 'author' (once per
+ * author), 'first' (did not write first), 'limit' (past its limit a day, Alone), else `reason`, the plan's own words.
+ */
+function triedRun({plan, agent, leftOut, whomOf, outside, rules, names}) {
+  const done = {}
+  const shown = ({action, item, text}) => ({
+    action,
+    ...(item ? saidBy(item) : {author: null, said: ''}),
+    text: text || '',
+  })
+  const whyNot = (planned) => {
+    const {action} = planned
+    const whom = whomOf(planned)
+    if (outside(action, whom)) return 'who'
+    const refused = whom.length ? rules.allows(action, whom) : null
+    if (refused) return refused === 'once per author' ? 'author' : 'first'
+    rules.did(action, whom)
+    const {level, limit, amount} = agent.actions[action]
+    done[action] = (done[action] || 0) + (action === 'tip' ? amount : 1)
+    return level === 'alone' &&
+      typeof limit === 'number' &&
+      done[action] > limit
+      ? 'limit'
+      : null
+  }
+  const proposals = [
+    ...plan.actions.map((planned) => ({
+      ...shown(planned),
+      why: whyNot(planned),
+    })),
+    ...plan.dropped.map((one) => ({
+      ...shown(one),
+      why: one.long ? 'long' : 'dropped',
+      reason: one.reason,
+      ...(one.long ? {long: one.long} : {}),
+    })),
+  ]
+  const named = (one) => ({
+    ...one,
+    name: one.author && (names[one.author] || shortAddress(one.author)),
+  })
+  return {
+    result: 'tried',
+    asked: true,
+    proposals: proposals.map(named),
+    leftOut: leftOut.map(named),
+    note: plan.note,
+  }
+}
+
 /**
  * One run of `agent` over `social` (the feed, `me`, the conversations, the claimed `names`, `blocked`, the chain's
  * `head`, the scan's `cache`). Returns {result, detail}: 'nothing new', 'done' (with how many actions went where), or what refused it.
- * Try a run (B-336) passes in `deps`: `check` (read, then stop before the model: {result: 'check', …}), `practice`
- * (what it proposes waits in To approve, nothing counts in its day), `keepPoint` (in a practice, its read point
- * stays where it was), `readAgainHours` (read again the last hours, this run only).
+ * Try it (the agent's page) passes in `deps`: `check` (read, then stop before the model: {result: 'check', …}), `dry`
+ * (the model is asked, nothing is proposed, sent, counted or moved: {result: 'tried', …}, see triedRun),
+ * `readAgainHours` (read again the last hours, this run only).
  */
 export async function runSocialAgent(agent, social, deps) {
-  const {t, check = false, practice = false, keepPoint = false} = deps
+  const {t, check = false, dry = false} = deps
   const call = deps.agent
   const held = heldSocial(agent)
   if (!held.length) return {result: 'off', detail: t('no Social action on')}
@@ -126,17 +190,15 @@ export async function runSocialAgent(agent, social, deps) {
     scanned,
     deps.readAgainHours
   )
-  // Nothing it is shown counts, nor moves its point: a check reads only, a practice leaves its day as it was.
-  const counts = !check && !practice
-  // Its point is kept only in a practice: a run that acts alone moves it, or its next run would act again on the
-  // same items.
-  const moves = !check && !(keepPoint && practice)
+  // Trying: nothing it is shown counts, nor moves its point, and it reads as on a day it did nothing yet (what it
+  // answered already, its posts of the day), so that a change of its settings can be tried on the same posts.
+  const trying = check || dry
   // Its questions left today (B-264): the posts that tag it it may still read, a day in UTC, asked before anything
   // else is read. Unknown, the run fails before reading (passed over, they would be lost), as for its read point: a
   // later run reads them.
   let tagsLeft = 0
   if (agent.reads?.tags) {
-    const today = await call('tagsToday', {agentId: agent.id})
+    const today = trying ? 0 : await call('tagsToday', {agentId: agent.id})
     if (typeof today !== 'number')
       return {result: 'failed', detail: t('its questions of the day unknown')}
     tagsLeft = tagsLeftOf(agent.reads.tags.perDay, today)
@@ -144,7 +206,7 @@ export async function runSocialAgent(agent, social, deps) {
   // Its new posts left today (B-281), asked the same way.
   let postsLeft = Infinity
   if (typeof agent.reads?.posts?.perDay === 'number') {
-    const today = await call('postsToday', {agentId: agent.id})
+    const today = trying ? 0 : await call('postsToday', {agentId: agent.id})
     if (typeof today !== 'number')
       return {result: 'failed', detail: t('its posts of the day unknown')}
     postsLeft = Math.max(0, agent.reads.posts.perDay - today)
@@ -174,10 +236,14 @@ export async function runSocialAgent(agent, social, deps) {
   // What it did already (B-295): its replies, likes and tips on the feed, and those waiting in To approve; read
   // again (its point moved back), a post is not answered twice, nor liked or tipped twice (readPlan), and a
   // conversation whose answer waits is not read again.
-  const waitingNow = ((await call('pending')) || []).filter(
-    (item) => item.agentId === agent.id
-  )
-  const already = doneOnFeed(social.feed || [], social.me)
+  const waitingNow = trying
+    ? []
+    : ((await call('pending')) || []).filter(
+        (item) => item.agentId === agent.id
+      )
+  const already = trying
+    ? {liked: new Set(), answered: new Set(), tipped: new Set()}
+    : doneOnFeed(social.feed || [], social.me)
   const {answered} = already
   waitingNow.forEach(({action, target}) => {
     if (!target) return
@@ -217,9 +283,14 @@ export async function runSocialAgent(agent, social, deps) {
       ? await loadPictures(wanted, deps.loadPicture)
       : new Map()
   }
+  const leftOut = []
   const digest = socialDigest(
     social,
-    {...options, pictures: loaded ? {have: new Set(loaded.keys())} : null},
+    {
+      ...options,
+      pictures: loaded ? {have: new Set(loaded.keys())} : null,
+      ...(trying ? {leftOut: (one) => leftOut.push(one)} : {}),
+    },
     {point, scanned}
   )
   // The posts that tag it past its questions of the day: never read, named in Activity once the point passed them.
@@ -269,12 +340,23 @@ export async function runSocialAgent(agent, social, deps) {
       tagsPassed: digest.tagsPassed,
       tagsLeft,
       postsLeft,
+      leftOut,
+    }
+  if (nothing && dry)
+    return {
+      result: 'tried',
+      asked: false,
+      proposals: [],
+      leftOut: leftOut.map((one) => ({
+        ...one,
+        name: social.names?.[one.author] || shortAddress(one.author),
+      })),
+      note: '',
     }
   if (nothing) {
-    if (moves)
-      await call('setReadPoint', {agentId: agent.id, height: digest.readTo})
-    if (moves) await tellPassed()
-    if (moves) await tellPostsPassed()
+    await call('setReadPoint', {agentId: agent.id, height: digest.readTo})
+    await tellPassed()
+    await tellPostsPassed()
     return {result: 'nothing new', detail: ''}
   }
   const pictures = loaded
@@ -294,21 +376,58 @@ export async function runSocialAgent(agent, social, deps) {
     // The limit the model was told (B-331), not the one this run started with.
     maxText || undefined
   )
+  const rulesOf = async (inApproval) =>
+    actionRules(
+      agent.actions,
+      social,
+      scanned,
+      inApproval,
+      (await call('actsDone', {agentId: agent.id})) || []
+    )
+  const names = social.names || {}
+  // Whom an action is on, and whether that is outside its criteria (B-266).
+  const whomOf = ({action, item, others}) => {
+    // A message goes to the people the plan picked (plan.js `others`), the other actions to the item's author.
+    if (action === 'message') return others || []
+    if (!item) return []
+    return item.author ? [item.author] : item.others || []
+  }
+  // Every one it acts on: a post's author, or each person of a message. A target it cannot know is refused too: the
+  // check never fails open.
+  const outside = (action, whom) =>
+    Boolean(onlyTo[action]) &&
+    (!whom.length ||
+      !whom.every((one) =>
+        passes(onlyTo[action], one, {
+          ...facts[String(one).toLowerCase()],
+          named:
+            facts[String(one).toLowerCase()]?.named === true ||
+            Boolean(names[one]),
+        })
+      ))
+  if (dry)
+    return triedRun({
+      plan,
+      agent,
+      names,
+      leftOut,
+      whomOf,
+      outside,
+      rules: await rulesOf([]),
+    })
   const log = (action, fields) =>
     call('didAction', {agentId: agent.id, action, ...fields})
   // Read: the point moves before any action, so a run stopped midway (the app closed, the window reloaded) never
   // shows the same items again, and never tips or messages twice; what it did not do yet is lost instead.
   // The posts that tag it it was shown count as its questions of the day, first (a failed save of the point must
   // not give them again).
-  if (counts && digest.tagsShown)
+  if (digest.tagsShown)
     await call('countTags', {agentId: agent.id, n: digest.tagsShown})
-  if (counts && digest.postsShown && postsLeft !== Infinity)
+  if (digest.postsShown && postsLeft !== Infinity)
     await call('countPosts', {agentId: agent.id, n: digest.postsShown})
-  if (moves) {
-    await call('setReadPoint', {agentId: agent.id, height: digest.readTo})
-    await tellPassed()
-    await tellPostsPassed()
-  }
+  await call('setReadPoint', {agentId: agent.id, height: digest.readTo})
+  await tellPassed()
+  await tellPostsPassed()
 
   for (const {action, reason} of plan.dropped.slice(0, DROPPED_LINES))
     await log(SOCIAL_ACTIONS.includes(action) ? action : held[0], {
@@ -316,7 +435,8 @@ export async function runSocialAgent(agent, social, deps) {
       detail: t('not done: {{reason}}', {reason, nsSeparator: '!!'}),
     })
 
-  const count = {alone: 0, ask: 0, skipped: 0, failed: 0}
+  // What the plan dropped (a text too long…) was not done either.
+  const count = {alone: 0, ask: 0, skipped: plan.dropped.length, failed: 0}
   // Once per author, and a message only to who wrote first (B-281).
   // What earlier runs left in To approve counts for its author too.
   const waiting = waitingNow.map(({action, target}) => {
@@ -324,34 +444,13 @@ export async function runSocialAgent(agent, social, deps) {
       return {action, whom: target.others}
     return {action, whom: target && target.author ? [target.author] : []}
   })
-  const noted = (await call('actsDone', {agentId: agent.id})) || []
-  const rules = actionRules(agent.actions, social, scanned, waiting, noted)
-  const names = social.names || {}
+  const rules = await rulesOf(waiting)
 
   for (const planned of plan.actions) {
     const {action} = planned
     // Whom it acts on (B-266): a target outside the action's criteria is refused, whatever the model asked.
-    // Every one it acts on: a post's author, or each person of a message. A target it cannot know is refused too:
-    // the check never fails open.
-    // A message goes to the people the plan picked (plan.js `others`), the other actions to the item's author.
-    let whom = []
-    if (action === 'message') whom = planned.others || []
-    else if (planned.item)
-      whom = planned.item.author
-        ? [planned.item.author]
-        : planned.item.others || []
-    if (
-      onlyTo[action] &&
-      (!whom.length ||
-        !whom.every((one) =>
-          passes(onlyTo[action], one, {
-            ...facts[String(one).toLowerCase()],
-            named:
-              facts[String(one).toLowerCase()]?.named === true ||
-              Boolean(names[one]),
-          })
-        ))
-    ) {
+    const whom = whomOf(planned)
+    if (outside(action, whom)) {
       count.skipped += 1
 
       await log(action, {
@@ -406,8 +505,6 @@ export async function runSocialAgent(agent, social, deps) {
       amount: 1,
       cost,
       skipOverLimit: true,
-      // A practice (B-336): it waits in To approve, whatever its level; nothing counted.
-      ...(practice ? {practice: true} : {}),
     })
     if (decision.decision === 'ask') count.ask += 1
     else if (decision.decision !== 'alone') count.skipped += 1
@@ -472,5 +569,13 @@ export async function runSocialAgent(agent, social, deps) {
     '{{alone}} done alone, {{ask}} in To approve, {{skipped}} not done, {{failed}} failed',
     {...count, nsSeparator: '!!'}
   )
-  return {result: 'done', detail: done, count, note: plan.note}
+  return {
+    result: 'done',
+    detail: done,
+    count,
+    note: plan.note,
+    // Every action it tried failed: Activity marks the run so. Not a failed run to do again: its point moved, and an
+    // action that failed may have been sent.
+    ...(count.failed && !count.alone && !count.ask ? {allFailed: true} : {}),
+  }
 }

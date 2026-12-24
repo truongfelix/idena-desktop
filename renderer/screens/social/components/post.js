@@ -1,7 +1,7 @@
 /* eslint-disable react/prop-types */
 import React from 'react'
 import {useTranslation} from 'react-i18next'
-import {Button, HStack, Stack, Text} from '@chakra-ui/react'
+import {Box, Button, HStack, Stack, Text} from '@chakra-ui/react'
 import {SmallText} from '../../../shared/components/components'
 import {useIpfsContent} from '../hooks'
 import {ipfsCid} from '../calls'
@@ -88,11 +88,13 @@ function TapToShowMedia({call, maxH, inThread}) {
  * A post's text (`lines` clamps it) and, with `media`, its first media; a text hidden (by the user, or with a hidden
  * word: a text on IPFS once fetched) shows as one line instead, a click shows it. Never one's own. With "Pictures in
  * posts" at Click to show (TapToShow), another's media is one line (TapToShowMedia; `inThread`: the post's thread is open).
+ * `mediaMaxW`: the most width the media take, where the post is only quoted.
  */
 export function PostBody({
   call,
   lines,
   maxH,
+  mediaMaxW,
   media = true,
   inThread = false,
   fontSize,
@@ -110,16 +112,18 @@ export function PostBody({
   const byWord = !own && hidden.words.matches(text)
   if (!shown && (byUser || byWord))
     return <HiddenLine byUser={byUser} onShow={() => setShown(true)} />
+  const shownMedia =
+    hidden.pictures === PicturesMode.TapToShow && !own && call.hasMedia ? (
+      <TapToShowMedia call={call} maxH={maxH} inThread={inThread} />
+    ) : (
+      <PostMediaList call={call} maxH={maxH} inThread={inThread} />
+    )
   return (
     <>
       <PostText message={call.message} lines={lines} fontSize={fontSize} />
       {!media && <MediaHint call={call} />}
       {media &&
-        (hidden.pictures === PicturesMode.TapToShow && !own && call.hasMedia ? (
-          <TapToShowMedia call={call} maxH={maxH} inThread={inThread} />
-        ) : (
-          <PostMediaList call={call} maxH={maxH} inThread={inThread} />
-        ))}
+        (mediaMaxW ? <Box maxW={mediaMaxW}>{shownMedia}</Box> : shownMedia)}
     </>
   )
 }

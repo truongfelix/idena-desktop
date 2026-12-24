@@ -78,6 +78,61 @@ describe('the Agents section commands', () => {
   })
   afterEach(() => fs.removeSync(dir))
 
+  test('an agent edited, not saved: each field as a save would keep it, its service with a key or not', async () => {
+    const agent = start([{...validation, id: 'aaaaaaaaaaaaaaaa', name: 'A'}])
+    await agent.handle('setAgentKey', {
+      agentId: 'aaaaaaaaaaaaaaaa',
+      key: 'k',
+      service: {provider: 'local', address: 'http://127.0.0.1:1/v1'},
+    })
+    const edited = {
+      ...validation,
+      id: 'aaaaaaaaaaaaaaaa',
+      name: 'B',
+      actions: {readNotifications: {level: 'alone'}, unknown: {level: 'ask'}},
+    }
+    const checked = await agent.handle('checkAgent', edited)
+    expect(checked).toMatchObject({name: 'B', hasKey: false})
+    expect(checked.reads.notifications).toBe(true)
+    expect(checked.actions).not.toHaveProperty('unknown')
+    // The key went to the service shown on the page, not to the saved one.
+    await expect(
+      agent.handle('checkAgent', {
+        ...edited,
+        provider: 'local',
+        address: 'http://127.0.0.1:1/v1',
+      })
+    ).resolves.toMatchObject({hasKey: true})
+    const {agents} = await agent.handle('agents')
+    expect(agents[0]).toMatchObject({name: 'A', hasKey: false})
+    await expect(
+      agent.handle('checkAgent', {...edited, id: 'none'})
+    ).rejects.toThrow('no such agent')
+  })
+
+  test('on, an action Alone that spends iDNA needs a limit a day, its own or the overall one', async () => {
+    const agent = start([])
+    const post = (more = {}) => ({
+      ...validation,
+      actions: {post: {level: 'alone', limit: 1, ...more}},
+    })
+    await expect(agent.handle('saveAgent', post())).rejects.toThrow(
+      'needs a limit of iDNA a day'
+    )
+    await expect(
+      agent.handle('saveAgent', {...post(), enabled: false})
+    ).resolves.toBeTruthy()
+    await expect(
+      agent.handle('saveAgent', post({spendPerDay: 1}))
+    ).resolves.toBeTruthy()
+    await expect(
+      agent.handle('saveAgent', {...post(), budgetPerDay: 1})
+    ).resolves.toBeTruthy()
+    await expect(
+      agent.handle('saveAgent', {...post({spendPerDay: 1}), budgetPerDay: 0})
+    ).rejects.toThrow('needs a limit of iDNA a day')
+  })
+
   test('the list says which service has a key, never the key', async () => {
     const agent = start([{id: 'aaaaaaaaaaaaaaaa', ...validation}])
     keys = [
@@ -322,26 +377,30 @@ describe('the Agents section commands', () => {
     ).resolves.toEqual([])
   })
 
-  // A read-only folder (chmod) refuses no write on Windows: the failure is made there only.
-  ;(process.platform === 'win32' ? test.skip : test)(
-    'a write that fails leaves no Activity line',
-    async () => {
-      const agent = start([{id: 'aaaaaaaaaaaaaaaa', ...validation}])
-      fs.chmodSync(dir, 0o500)
-      try {
-        await expect(agent.handle('saveAgent', {name: 'X'})).rejects.toThrow()
-        await expect(
-          agent.handle('removeAgent', {agentId: 'aaaaaaaaaaaaaaaa'})
-        ).rejects.toThrow()
-        await expect(
-          agent.handle('setPaused', {paused: true})
-        ).rejects.toThrow()
-      } finally {
-        fs.chmodSync(dir, 0o700)
-      }
-      await expect(agent.handle('activity')).resolves.toEqual([])
+  // The write itself is made to fail: a read-only folder refuses none on Windows, nor to root.
+  test('a write that fails leaves no Activity line', async () => {
+    const agent = start([{id: 'aaaaaaaaaaaaaaaa', ...validation}])
+    const write = jest.spyOn(fs, 'outputJsonSync').mockImplementation(() => {
+      throw Object.assign(new Error('EACCES: permission denied'), {
+        code: 'EACCES',
+      })
+    })
+    try {
+      await expect(agent.handle('saveAgent', {name: 'X'})).rejects.toThrow(
+        'EACCES'
+      )
+      await expect(
+        agent.handle('removeAgent', {agentId: 'aaaaaaaaaaaaaaaa'})
+      ).rejects.toThrow('EACCES')
+      await expect(agent.handle('setPaused', {paused: true})).rejects.toThrow(
+        'EACCES'
+      )
+      expect(write).toHaveBeenCalledTimes(3)
+    } finally {
+      write.mockRestore()
     }
-  )
+    await expect(agent.handle('activity')).resolves.toEqual([])
+  })
 
   test("the validation asks with the answering agent's longest answer and effort (B-265)", async () => {
     keys = [

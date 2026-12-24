@@ -10,6 +10,7 @@ import {
   hourlyDue,
   isSocialAgent,
   runAgentNow,
+  tryAgent,
   runDue,
   socialState,
   todayAt,
@@ -17,7 +18,6 @@ import {
   flipsReady,
 } from './runner'
 import {runSocialAgent} from './social/run'
-import {failedLine} from './try-run'
 import {runFlipsAgent} from './flips/run'
 
 jest.mock('../social/provider', () => ({useSocial: () => null}))
@@ -245,14 +245,9 @@ describe('one run (B-274, B-273)', () => {
   })
 
   test("the run is told what started it; a daily agent's run that read counts from its start, a failed one not", async () => {
-    let started
-    runSocialAgent.mockImplementationOnce(async (_, __, deps) => {
-      started = deps.why
-      return {result: 'done', detail: ''}
-    })
+    runSocialAgent.mockResolvedValueOnce({result: 'done', detail: ''})
     const before = Date.now()
     await runAgentNow(agent, social, t)
-    expect(started).toBe('now')
     // Its first and last lines in Activity (B-336), then its start kept.
     expect(calls).toEqual([
       ['runStarted', {agentId: agent.id, why: 'now'}],
@@ -292,14 +287,6 @@ describe('one run (B-274, B-273)', () => {
       ],
     ])
     calls = []
-    // A practice is not its run (B-336): its start not kept.
-    runSocialAgent.mockResolvedValueOnce({result: 'done', detail: ''})
-    await runAgentNow(agent, social, t, 'try', {practice: true})
-    expect(calls.map(([command]) => command)).toEqual([
-      'runStarted',
-      'runEnded',
-    ])
-    calls = []
     // An hourly agent never reads it: nothing written.
     runSocialAgent.mockResolvedValueOnce({result: 'done', detail: ''})
     await runAgentNow(
@@ -328,37 +315,50 @@ describe('one run (B-274, B-273)', () => {
     ])
   })
 
-  test('a practice runs the Social part only: its Flips steps never run (B-336)', async () => {
-    const both = {
+  test('a run whose every action failed is marked failed in Activity, but is not run again by itself', async () => {
+    runSocialAgent.mockResolvedValueOnce({
+      result: 'done',
+      detail: '2 failed',
+      allFailed: true,
+    })
+    const outcome = await runAgentNow(agent, social, t, 'daily')
+    expect(outcome.result).toBe('done')
+    expect(calls).toEqual([
+      ['runStarted', {agentId: agent.id, why: 'daily'}],
+      ['runEnded', {agentId: agent.id, result: 'failed', detail: '2 failed'}],
+      ['setLastRun', {agentId: agent.id, at: expect.any(Number)}],
+    ])
+  })
+
+  test('tried: the agent as edited goes with the question, its Flips steps never run, its start is not kept', async () => {
+    const edited = {
       ...agent,
       actions: {post: {level: 'alone'}, flipStory: {level: 'alone'}},
     }
-    runFlipsAgent.mockResolvedValue({result: 'done', detail: 'flips'})
-    runSocialAgent.mockResolvedValue({result: 'done', detail: 'social'})
-    await expect(
-      runAgentNow(both, social, t, 'try', {practice: true})
-    ).resolves.toEqual({result: 'done', detail: 'social'})
-    expect(runFlipsAgent).not.toHaveBeenCalled()
-    await expect(runAgentNow(both, social, t, 'try')).resolves.toEqual({
-      result: 'done',
-      detail: 'social · flips',
+    runFlipsAgent.mockClear()
+    runSocialAgent.mockImplementationOnce(async (_, __, deps) => {
+      expect(deps).toMatchObject({dry: true, readAgainHours: 24})
+      await deps.agent('planSocial', {agentId: agent.id})
+      await deps.agent('pending')
+      return {result: 'tried', asked: true, proposals: [{}], leftOut: []}
     })
-    expect(runFlipsAgent).toHaveBeenCalledTimes(1)
-    // Its Flips steps alone: no Social part.
-    runSocialAgent.mockClear()
     await expect(
-      runAgentNow(both, social, t, 'try', {onlyFlips: true})
-    ).resolves.toEqual({result: 'done', detail: 'flips'})
-    expect(runSocialAgent).not.toHaveBeenCalled()
-  })
-
-  test("the message after a failed Run now holds the reason alone, without Electron's wrapping", () => {
-    const error = new Error(
-      "Error invoking remote method 'agent': Error: the answer was cut short (the longest answer is 50 tokens)"
-    )
-    expect(failedLine(error, t)).toBe(
-      'It failed: the answer was cut short (the longest answer is 50 tokens)'
-    )
+      tryAgent(edited, social, t, {readAgainHours: 24})
+    ).resolves.toMatchObject({result: 'tried'})
+    expect(runFlipsAgent).not.toHaveBeenCalled()
+    expect(calls).toEqual([
+      ['runStarted', {agentId: agent.id, why: 'try'}],
+      ['planSocial', {agentId: agent.id, draft: edited}],
+      ['pending', undefined],
+      [
+        'runEnded',
+        {
+          agentId: agent.id,
+          result: 'done',
+          detail: '1 proposed, nothing sent',
+        },
+      ],
+    ])
   })
 })
 

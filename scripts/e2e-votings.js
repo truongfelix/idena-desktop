@@ -301,6 +301,20 @@ const steps = {
     assert.equal(secret.amount, undefined, 'the deposit is paid once')
     assert.equal(valuesOf(secret)[0], '1', 'the same option')
     assert(secret.broadcastBlock > 0, 'kept until the counting')
+    // The app notes that it is sent just after the node has it. Closed in between, it sends it again on purpose: the
+    // node holds a secret vote until the counting and cannot say it has it, and a lost one costs the whole vote.
+    await until(async () => {
+      const unsent = await page.evaluate(() =>
+        window.database.get(
+          {
+            name: 'db',
+            prefixes: [{name: 'secretVotes', options: {valueEncoding: 'json'}}],
+          },
+          'unsent'
+        )
+      )
+      return unsent.ok && Object.keys(unsent.value).length === 0
+    }, 'the app notes that the secret vote is sent')
     await visit('home')
     await page.waitForTimeout(2000)
     assert.equal(node.state.votingTxs.length, known + 2, 'sent once')

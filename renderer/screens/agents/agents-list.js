@@ -13,7 +13,7 @@ import {
   Text,
 } from '@chakra-ui/react'
 import {useTranslation} from 'react-i18next'
-import {ErrorAlert, PageTitle} from '../../shared/components/components'
+import {ErrorAlert} from '../../shared/components/components'
 import {PrimaryButton, SecondaryButton} from '../../shared/components/button'
 import {
   agentActivity,
@@ -30,8 +30,9 @@ import {
   readsList,
   runsLine,
 } from './catalog'
+import {agentNeeds} from './needs'
 import {useAgents} from './use-agents'
-import {ToApprove} from './to-approve'
+import {AgentsHeader} from './agents-header'
 import {usePendingActions} from './pending-api'
 import {ImportAgent} from './agent-file'
 
@@ -71,6 +72,7 @@ function Fact({label, children}) {
 function AgentCard({agent, catalog, last, paused, onToggle}) {
   const {t, i18n} = useTranslation()
   const href = `/agents/view?id=${agent.id}`
+  const [need] = agentNeeds(agent, catalog, t)
   return (
     <Stack
       as="article"
@@ -95,6 +97,8 @@ function AgentCard({agent, catalog, last, paused, onToggle}) {
         <Switch
           aria-label={t('{{name}} on', {name: agent.name})}
           isChecked={agent.enabled}
+          // Turned off at any time; turned on once it has what it needs (named below).
+          isDisabled={!agent.enabled && Boolean(need)}
           onChange={(e) => onToggle(e.target.checked)}
         />
       </Flex>
@@ -121,11 +125,17 @@ function AgentCard({agent, catalog, last, paused, onToggle}) {
         pt={3}
         wrap="wrap"
       >
-        <Text fontSize="sm" color="muted" minW={0} noOfLines={1}>
-          {paused && agent.enabled
-            ? t('Paused with every agent')
-            : last || (agent.enabled ? t('Nothing yet.') : t('Off'))}
-        </Text>
+        {need ? (
+          <Text fontSize="sm" color="orange.text" minW={0}>
+            {need.text}
+          </Text>
+        ) : (
+          <Text fontSize="sm" color="muted" minW={0} noOfLines={1}>
+            {paused && agent.enabled
+              ? t('Paused with every agent')
+              : last || (agent.enabled ? t('Nothing yet.') : t('Off'))}
+          </Text>
+        )}
         <Link as={NextLink} href={href} color="blue.500" fontWeight={500}>
           {t('Open')}
         </Link>
@@ -134,7 +144,7 @@ function AgentCard({agent, catalog, last, paused, onToggle}) {
   )
 }
 
-/** Agents: the person's agents as cards, each opening its page; New agent adds one, empty and off. */
+/** Agents: the person's agents as cards, each opening its page; New agent makes one, step by step (new-agent.js). */
 export function AgentsList() {
   const {t} = useTranslation()
   const router = useRouter()
@@ -154,17 +164,15 @@ export function AgentsList() {
   }
 
   return (
-    <Stack spacing={8} w="full" maxW="5xl">
+    <Stack spacing={6} w="full" maxW="5xl">
+      <AgentsHeader toApprove={(pending || []).length} />
       <Flex justify="space-between" align="flex-start" gap={4} wrap="wrap">
-        <Box maxW="xl">
-          <PageTitle mb={1}>{t('Agents')}</PageTitle>
-          <Text color="muted">
-            {t(
-              'Models that act for this identity, each with its own instructions, actions and limits. No agent gets your key: each action goes through the same steps as your own click.',
-              {nsSeparator: '!!'}
-            )}
-          </Text>
-        </Box>
+        <Text color="muted" flex="1 1 320px" maxW="xl">
+          {t(
+            'Models that act for this identity, each with its own instructions, actions and limits. No agent gets your key: each action goes through the same steps as your own click.',
+            {nsSeparator: '!!'}
+          )}
+        </Text>
         <Flex gap={2} wrap="wrap">
           {list && list.agents.length > 0 && (
             <SecondaryButton
@@ -174,15 +182,7 @@ export function AgentsList() {
             </SecondaryButton>
           )}
           <ImportAgent onError={setNote} />
-          <PrimaryButton
-            onClick={async () => {
-              const saved = await run(() =>
-                updateAgent(null, () => ({name: t('New agent')}))
-              )
-              if (saved && saved.savedId)
-                router.push(`/agents/view?id=${saved.savedId}`)
-            }}
-          >
+          <PrimaryButton onClick={() => router.push('/agents/new')}>
             {t('New agent')}
           </PrimaryButton>
         </Flex>
@@ -195,17 +195,12 @@ export function AgentsList() {
           })}
         </Text>
       )}
-      <ToApprove items={pending} />
       {list && (
-        <Stack spacing={3}>
-          <Heading as="h2" fontSize="md" fontWeight={600}>
-            {t('Your agents')}
-          </Heading>
+        <Box>
           {list.agents.length === 0 ? (
             <Text color="muted">
               {t(
-                'No agent yet. A new agent starts empty and off: you give it a model, its instructions and the actions it may do.',
-                {nsSeparator: '!!'}
+                'No agent yet. New agent makes one with you, from a ready-made job or from nothing.'
               )}
             </Text>
           ) : (
@@ -224,7 +219,7 @@ export function AgentsList() {
               ))}
             </SimpleGrid>
           )}
-        </Stack>
+        </Box>
       )}
     </Stack>
   )

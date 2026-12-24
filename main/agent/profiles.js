@@ -526,6 +526,20 @@ function agentSettings(file, agent) {
   }
 }
 
+/**
+ * The actions of `agent` that spend iDNA and are Alone without a limit a day, their own or the agent's overall one
+ * (0 is none: it blocks them all). Such an agent is not turned on: on its own, it would do none of them.
+ */
+const aloneWithoutLimit = ({actions, budgetPerDay}) =>
+  Object.keys(actions).filter((name) => {
+    if (!ACTIONS[name] || !('spendPerDay' in ACTIONS[name])) return false
+    const {level, spendPerDay} = actions[name]
+    if (level !== 'alone') return false
+    const own = typeof spendPerDay === 'number' ? spendPerDay : null
+    const overall = typeof budgetPerDay === 'number' ? budgetPerDay : null
+    return (own === null && overall === null) || own === 0 || overall === 0
+  })
+
 /** The agent that answers the validation (the one holding "Answer the flips"), or null. */
 const validationAgent = (file) =>
   file.agents.find((agent) => agent.actions.answerFlip) || null
@@ -690,6 +704,7 @@ module.exports = {
   SCHEDULES,
   SINGLE_HOLDER_ACTIONS,
   agentSettings,
+  aloneWithoutLimit,
   createAgentProfiles,
   fromSingleAgent,
   normalizeAgent,

@@ -759,5 +759,6 @@ export async function runFlipsAgent(agent, ctx, deps) {
       {...count, nsSeparator: '!!'}
     ),
     count,
+    ...(count.failed && !count.alone && !count.ask ? {allFailed: true} : {}),
   }
 }

@@ -474,6 +474,10 @@ describe('the plan read from the answer', () => {
       {
         action: 'post',
         reason: 'post: text too long (1001 characters, at most 1000)',
+        // For Try it, which shows the text and how much too long it is.
+        text: 'x'.repeat(1001),
+        item: null,
+        long: {length: 1001, most: 1000},
       },
     ])
     expect(
@@ -526,6 +530,9 @@ describe('the plan read from the answer', () => {
       {
         action: 'post',
         reason: 'post: text too long (600 characters, at most 500)',
+        text: 'x'.repeat(600),
+        item: null,
+        long: {length: 600, most: 500},
       },
     ])
     expect(readPlan('no JSON here', d, ['like'], ME).dropped).toEqual([
@@ -686,7 +693,8 @@ describe('a Social run', () => {
       ['like', undefined],
       ['like', undefined],
     ])
-    expect(result.count).toEqual({alone: 4, ask: 0, skipped: 0, failed: 0})
+    // The four it asked for outside its rights are said not done.
+    expect(result.count).toEqual({alone: 4, ask: 0, skipped: 4, failed: 0})
     // The permissions and limits are as they were.
     const [after] = (await main.handle('agents')).agents
     expect(after.actions).toMatchObject({
@@ -757,34 +765,62 @@ describe('a Social run', () => {
     await expect(main.handle('readPoint', {agentId: ID})).resolves.toBe(HEAD)
   })
 
-  test('a practice (B-336): an action Alone waits in To approve, nothing counted; its point kept when asked', async () => {
-    const agent = start({like: {level: 'alone', limit: 1}})
+  test('tried: what it proposes is only shown; nothing proposed, sent, counted or moved, and why each would not be done', async () => {
+    const agent = start({
+      like: {level: 'alone', limit: 0},
+      reply: {level: 'ask', limit: 5},
+    })
+    const tried = {...agent, maxText: 10}
     await main.handle('setReadPoint', {agentId: ID, height: 9000})
-    // A like of Ann's post (block 9990), by the label the run gives it.
     const [label] = [
       ...socialDigest(state(), read(['like']), {point: 9000, scanned: HEAD})
         .labels,
     ].find(([, item]) => item.node?.id === 30)
-    answer = JSON.stringify({actions: [{do: 'like', to: label}]})
-    const d = {...deps(), practice: true, keepPoint: true}
-    await expect(runSocialAgent(agent, state(), d)).resolves.toMatchObject({
-      result: 'done',
-      count: {alone: 0, ask: 1, skipped: 0, failed: 0},
+    answer = JSON.stringify({
+      actions: [
+        {do: 'like', to: label},
+        {do: 'reply', to: label, text: 'Hi Ann'},
+        {do: 'reply', to: label, text: 'Far too long a reply'},
+      ],
     })
-    expect(model).toHaveBeenCalledTimes(1)
+    const d = {...deps(), dry: true}
+    d.agent = (command, data) =>
+      main.handle(
+        command,
+        command === 'planSocial' ? {...data, draft: tried} : data
+      )
+    const found = await runSocialAgent(tried, state(), d)
+    expect(found).toMatchObject({result: 'tried', asked: true, leftOut: []})
+    expect(found.proposals.map(({action, why}) => [action, why])).toEqual([
+      ['like', 'limit'],
+      ['reply', null],
+      ['reply', 'long'],
+    ])
+    expect(found.proposals[1]).toMatchObject({text: 'Hi Ann'})
+    expect(found.proposals[1].said).not.toBe('')
+    expect(found.proposals[2].long).toEqual({length: 20, most: 10})
+    expect(d.prepare).not.toHaveBeenCalled()
     expect(d.sent).toEqual([])
-    const waiting = await main.handle('pending')
-    expect(waiting.map(({action}) => action)).toEqual(['like'])
-    // Its point stayed: the same posts again at the next try.
+    await expect(main.handle('pending')).resolves.toEqual([])
     await expect(main.handle('readPoint', {agentId: ID})).resolves.toBe(9000)
-    // Nothing counted in its day: a run Alone still likes once. Without a practice, a run acting alone moves its
-    // point whatever the box says (its next run would act again on the same posts).
-    const alone = deps()
-    await main.handle('decline', {id: waiting[0].id})
-    await expect(
-      runSocialAgent(agent, state(), {...alone, keepPoint: true})
-    ).resolves.toMatchObject({count: {alone: 1}})
-    await expect(main.handle('readPoint', {agentId: ID})).resolves.toBe(HEAD)
+  })
+
+  test('tried: a post its criteria leave out is named, the model not asked for it alone', async () => {
+    const agent = start({like: {level: 'ask', limit: 5}})
+    agent.actions.readPosts = {
+      ...agent.actions.readPosts,
+      who: {only: [], except: [], states: ['Human']},
+    }
+    await main.handle('setReadPoint', {agentId: ID, height: 9000})
+    const found = await runSocialAgent(
+      {...agent, reads: {posts: {window: 'day', count: 10}}},
+      state(),
+      {...deps(), dry: true, readAuthors: async () => ({})}
+    )
+    expect(found).toMatchObject({asked: false, proposals: []})
+    expect(found.leftOut.length).toBeGreaterThan(0)
+    expect(found.leftOut[0]).toMatchObject({kind: 'posts'})
+    expect(model).not.toHaveBeenCalled()
   })
 
   test('a run where the model proposes nothing says its reason (B-336)', async () => {

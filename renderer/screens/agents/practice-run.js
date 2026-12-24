@@ -38,8 +38,8 @@ export function testResultText(result, t) {
   return [answered, reports, failed].filter(Boolean).join(' · ')
 }
 
-/** The practice test of the validation agent, or of the agent `agentId` (its page in Agents). */
-export function usePracticeTest(t, onDone, agentId) {
+/** The practice test of the agent `agentId` on its page, as edited there: `edited()` gives it when the test starts. */
+export function usePracticeTest(t, onDone, agentId, edited) {
   const [state, setStateNow] = React.useState({
     isRunning: false,
     line: null,
@@ -61,11 +61,14 @@ export function usePracticeTest(t, onDone, agentId) {
 
   const start = async () => {
     stopped.current = false
+    // The same agent for the whole test, whatever is changed meanwhile.
+    const draft = edited()
     setState({isRunning: true, line: t('Starting…'), reports: []})
     try {
       const practice = createPractice(await loadPracticeFlips())
       const result = await runPracticeTest(practice, {
-        testFlip: (flip, timeoutMs) => testAgentFlip(flip, timeoutMs, agentId),
+        testFlip: (flip, timeoutMs) =>
+          testAgentFlip(flip, timeoutMs, agentId, draft),
         isStopped: () => stopped.current,
         onProgress: (done, total) =>
           setState({

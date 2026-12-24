@@ -132,7 +132,11 @@ export function bothRuns(first, second) {
   if (failed) return failed
   const done = outcomes.filter(({result}) => result === 'done')
   if (done.length)
-    return {result: 'done', detail: done.map(({detail}) => detail).join(' · ')}
+    return {
+      result: 'done',
+      detail: done.map(({detail}) => detail).join(' · '),
+      ...(done.every(({allFailed}) => allFailed) ? {allFailed: true} : {}),
+    }
   return outcomes.find(({result}) => result === 'nothing new') || outcomes[0]
 }
 
@@ -186,10 +190,9 @@ export const ranFully = (result) =>
 
 /**
  * One run of an agent now, whatever its schedule: `why` is what started it, named in Activity (B-274): 'try' (the
- * agent page's Try a run, B-336), 'daily', 'hourly', 'calendar' (its time come), 'event'. `options`: Try a run's
- * (social/run.js runSocialAgent): `practice`, `keepPoint`, `readAgainHours`; `onlyFlips`: its Flips steps alone.
+ * agent page's Try it: tryAgent), 'now' (its Run now), 'daily', 'hourly', 'calendar' (its time come), 'event'.
  */
-export async function runAgentNow(agent, social, t, why = 'now', options = {}) {
+export async function runAgentNow(agent, social, t, why = 'now') {
   if (running.has(agent.id)) return {result: 'running', detail: ''}
   running.add(agent.id)
   try {
@@ -205,12 +208,8 @@ export async function runAgentNow(agent, social, t, why = 'now', options = {}) {
       return {result: 'failed', detail: agentErrorText(error)}
     }
     const outcome = bothRuns(
-      // Try a run's Flips steps alone (B-336): no Social part.
-      onSocial && !options.onlyFlips
-        ? await runSocial(agent, social, t, why, options).catch(failed)
-        : null,
-      // A practice sends nothing: its Flips steps (stories, pictures, submits) do not run (B-336).
-      isFlipsAgent(agent) && !options.practice
+      onSocial ? await runSocial(agent, social, t).catch(failed) : null,
+      isFlipsAgent(agent)
         ? await runFlipsAgent(
             agent,
             {
@@ -224,15 +223,14 @@ export async function runAgentNow(agent, social, t, why = 'now', options = {}) {
     )
     await agentCall('runEnded', {
       agentId: agent.id,
-      result: outcome.result,
+      result: outcome.allFailed ? 'failed' : outcome.result,
       detail: outcome.detail || '',
     }).catch(() => {})
     // Only a daily agent and one on a calendar read it: the time the run started, so a run begun before its time is
-    // not its run. A practice is not its run: its calendar's run still comes.
+    // not its run.
     if (
       ['daily', 'calendar'].includes(agent.schedule?.kind) &&
-      ranFully(outcome.result) &&
-      !options.practice
+      ranFully(outcome.result)
     )
       await agentCall('setLastRun', {agentId: agent.id, at: startedAt}).catch(
         () => {}
@@ -244,36 +242,54 @@ export async function runAgentNow(agent, social, t, why = 'now', options = {}) {
 }
 
 /**
- * What a run of the agent would read and may do, the model not asked (Try a run, B-336): its Social part's check
- * (social/run.js), and each of its Social actions' state now (the main process's mayDo: Off, Ask me, Alone, or past
- * its limit). An agent only in the Flips area has no check: null.
+ * What a run of the agent (as edited, saved or not) would read, the model not asked (Try it): its Social part's check
+ * (social/run.js).
  */
-export async function checkAgentRun(agent, social, t, options = {}) {
-  if (!isSocialAgent(agent)) return null
-  if (running.has(agent.id)) return {result: 'running', detail: ''}
-  const outcome = await runSocial(agent, social, t, 'try', {
-    ...options,
-    check: true,
-  })
-  const actions = await Promise.all(
-    heldSocial(agent).map((action) =>
-      agentCall('mayDo', {agentId: agent.id, action}).then(
-        (state) => ({action, ...state}),
-        (error) => ({action, decision: 'off', reason: String(error?.message)})
-      )
+export const checkAgentRun = (agent, social, t, options = {}) =>
+  runSocial(agent, social, t, {...options, check: true})
+
+/**
+ * A run of the agent (as edited on its page, saved or not, on or off) tried: the model is asked, nothing is proposed,
+ * sent, counted or moved (social/run.js triedRun). Its question is billed as any other: Activity names it.
+ */
+export async function tryAgent(agent, social, t, options = {}) {
+  const line = (command, data) =>
+    agentCall(command, {agentId: agent.id, ...data}).catch(() => {})
+  await line('runStarted', {why: 'try'})
+  try {
+    const tried = await runSocial(agent, social, t, {...options, dry: true})
+    await line(
+      'runEnded',
+      tried.asked
+        ? {
+            result: 'done',
+            detail: t('{{number}} proposed, nothing sent', {
+              number: tried.proposals.length,
+            }),
+          }
+        : {result: tried.result === 'tried' ? 'nothing new' : tried.result}
     )
-  )
-  return {...outcome, actions}
+    return tried
+  } catch (error) {
+    await line('runEnded', {result: 'failed', detail: agentErrorText(error)})
+    throw error
+  }
 }
 
 /** The Social part of a run (B-239). */
-function runSocial(agent, social, t, why, options = {}) {
+function runSocial(agent, social, t, options = {}) {
   const state = socialState(social)
   return runSocialAgent(agent, state, {
     ...options,
     t,
-    why,
-    agent: agentCall,
+    // Tried, the model answers the agent as edited (main/agent/agent.js askedAgent).
+    agent: options.dry
+      ? (command, data) =>
+          agentCall(
+            command,
+            command === 'planSocial' ? {...data, draft: agent} : data
+          )
+      : agentCall,
     prepare: (item) => prepareSocialAction(item, state),
     send: (pending) => sendSocialAction(pending),
     // The pictures of the posts it reads (B-293), through the app's own node.
@@ -449,11 +465,19 @@ export function AgentRunner() {
           }
 
           const point = await agentCall('readPoint', {agentId: agent.id}).catch(
-            () => null
+            () => undefined
           )
           // Up to where its run reads (its messages: as far as they were decrypted), not further.
           const scanned = scannedHeight(state, readsMessages(agent))
-          if (eventPending(events, state, {point, scanned})) {
+          // Never run: it reads from now on, so that the next event starts it (without a point, none ever did); what
+          // came before starts nothing.
+          if (point === null) {
+            if (typeof scanned === 'number')
+              await agentCall('setReadPoint', {
+                agentId: agent.id,
+                height: scanned,
+              }).catch(() => {})
+          } else if (eventPending(events, state, {point, scanned})) {
             lastEvent.set(agent.id, now)
             due.push(agent)
           }

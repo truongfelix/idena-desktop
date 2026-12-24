@@ -26,7 +26,14 @@ import {
   withCalendar,
 } from './calendar-fields'
 import {stamped} from './calendar'
-import {actionCatalog, actionsLine, readsList, runsLine} from './catalog'
+import {
+  actionCatalog,
+  actionsLine,
+  eventNames,
+  onlyInValidation,
+  readsList,
+  runsLine,
+} from './catalog'
 
 // The agent page's sections (B-255): its Instructions, when it runs and what it spends (what it reads is among its
 // actions since B-262). Each says
@@ -78,6 +85,9 @@ function Grip({target}) {
   )
 }
 
+/** The Instructions' field on the page, for Try it to lead there. */
+export const INSTRUCTIONS_DOM_ID = 'agent-instructions'
+
 export function InstructionsSection({agent, onChange}) {
   const {t} = useTranslation()
   const [draft, setDraft] = useDraft(agent.instructions)
@@ -97,6 +107,7 @@ export function InstructionsSection({agent, onChange}) {
     >
       <Textarea
         ref={box}
+        id={INSTRUCTIONS_DOM_ID}
         aria-label={t('Instructions')}
         rows={8}
         resize="none"
@@ -185,17 +196,6 @@ export function nothingToActOn({actions, reads}) {
   )
 }
 
-/** The events that run it besides its schedule (profiles.js EVENTS), in words. */
-function eventNames(t) {
-  return {
-    like: t('a like'),
-    answer: t('an answer'),
-    tip: t('a tip'),
-    message: t('a private message'),
-    tag: t('a post that tags it'),
-  }
-}
-
 /**
  * The events the agent page offers (B-276): only those it reads (B-255: one it does not read would start a run that
  * shows it nothing), [[id, label]]; reading none, none at all (owner 2026-11-16).
@@ -204,7 +204,7 @@ export const eventsOffered = (agent, names) =>
   Object.entries(names).filter(([id]) => eventReadBy(id, agent.reads))
 
 /** How an agent runs (B-336): every hour, day, week or month is a calendar (its presets). */
-const RUN_KINDS = ['calendar', 'validation', 'manual']
+const RUN_KINDS = ['calendar', 'manual']
 
 /**
  * The calendar's presets (B-336): every hour, day, week (on its first day's weekday) or month, from its first day and
@@ -318,9 +318,18 @@ export function ScheduleSection({agent, onChange: change}) {
   const events = eventsOffered(agent, eventNames(t))
   const kindNames = {
     calendar: t('On a calendar'),
-    validation: t('At each validation'),
     manual: t('Only when I ask'),
   }
+  // "At each validation", kept from an older build, runs nothing outside the validation: the same as when asked.
+  const picked = agent.schedule.kind === 'calendar' ? 'calendar' : 'manual'
+  if (onlyInValidation(agent))
+    return (
+      <Text>
+        {t(
+          'It answers at each validation, while the app is open and the agent is on. There is nothing else to set.'
+        )}
+      </Text>
+    )
   return (
     <SettingsSection
       title={t('When it runs')}
@@ -329,7 +338,7 @@ export function ScheduleSection({agent, onChange: change}) {
         'On its schedule, and when something comes to it. What it may spend is set on each action that costs money.',
         {nsSeparator: '!!'}
       )}
-      summary={kindNames[agent.schedule.kind] || kindNames.manual}
+      summary={kindNames[picked]}
     >
       <Stack spacing={4} maxW="xl">
         <Flex gap={4} wrap="wrap" align="flex-end">
@@ -338,11 +347,11 @@ export function ScheduleSection({agent, onChange: change}) {
               {RUN_KINDS.map((kind) => (
                 <Button
                   key={kind}
-                  aria-pressed={agent.schedule.kind === kind}
-                  colorScheme={agent.schedule.kind === kind ? 'blue' : 'gray'}
-                  variant={agent.schedule.kind === kind ? 'solid' : 'outline'}
+                  aria-pressed={picked === kind}
+                  colorScheme={picked === kind ? 'blue' : 'gray'}
+                  variant={picked === kind ? 'solid' : 'outline'}
                   onClick={() => {
-                    if (kind === agent.schedule.kind) return
+                    if (kind === picked) return
                     // A first calendar starts today (B-328); one set before keeps its settings.
                     onChange((a) => ({
                       ...a,

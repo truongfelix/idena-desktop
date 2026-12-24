@@ -7,6 +7,21 @@ and its text goes in the release's "What's new".
 ## Next
 
 ### New
+- **Agents: To approve has its own tab.** Above each reply, like and tip, the post it goes to; above a private message, the
+  last ones of the conversation, with a link to open it in Social. A post deleted since can only be declined.
+- **Agents: made in four steps.** New agent asks what it should do, which model does the work, shows the settings and lets
+  you try it before it is kept. Four jobs are ready-made: reply to people who tag you, a weekly post, your flips, and the
+  validation. Each asks you before it publishes anything. Or start empty.
+- **Agents: a clearer page.** An agent's page has four tabs: Job, When it runs, Model and Activity. It shows only what the
+  agent may do; Add an action lists the rest. A line at the top says what is missing before it can work. Duplicate makes
+  a copy, off.
+- **Agents: Save.** Your changes to an agent are kept when you click Save. Leaving its page with changes asks first; a
+  validation that begins does not wait, and your changes are still there after it. Closing the app drops them.
+- **Agents: Try it.** Beside the settings, the model answers the posts of the last 24 hours, or writes a flip story, or
+  takes the practice flips, with the settings as they are on the page. Nothing is sent. Each answer shows the post, why
+  it would not be done, and a button to the setting to change. Run now stays, for a real run.
+- **Agents: a limit for what one does alone.** An agent that spends iDNA alone needs a limit of iDNA a day, for the action
+  or for all together, before it can be turned on. Until now it was turned on and did nothing.
 - **Oracle votings and ads are one section.** Ads are reviewed by oracle votings: one link in the sidebar, Oracles, now
   opens both, side by side.
 - **Contacts are in Social.** The people you invited, and the button to invite, are a tab of Social: each contact has its
@@ -29,6 +44,10 @@ and its text goes in the release's "What's new".
   muted and hidden, how posts show, and the export and import of your lists, which was behind ⓘ.
 
 ### Fixed
+- **Agents.** An agent that only runs when a post tags it, or at another event, never started before a first Run now.
+- **Agents.** "At each validation" was offered to agents of Social and flips, which it never ran. It is no longer a choice:
+  an agent that answers or reports in the validation runs there by itself.
+- **Agents.** A run says what was not done because a text was too long, and is marked failed when all it did failed.
 - **Ads.** Sending an ad to review could start its voting twice, and send the deposit twice.
 - **Votings and ad reviews.** What you sent is remembered until a block holds it. Closing the app right after starting,
   funding, prolonging, finishing or ending a voting, or after a vote, no longer offers the same button again, which

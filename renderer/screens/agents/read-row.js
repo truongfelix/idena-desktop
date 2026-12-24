@@ -1,8 +1,8 @@
 /* eslint-disable react/prop-types */
 import * as React from 'react'
-import {Box, Flex, Stack, Switch, Text} from '@chakra-ui/react'
+import {Flex, Stack, Switch, Text} from '@chakra-ui/react'
 import {useTranslation} from 'react-i18next'
-import {HDivider, Input, Select} from '../../shared/components/components'
+import {Input, Select} from '../../shared/components/components'
 import {InfoTip} from '../../shared/components/info-tip'
 import {NumberField, readNumber} from './limit-fields'
 import {useDraft} from './page-sections'
@@ -15,22 +15,6 @@ export const WHO_READS = [
   'readMessages',
   'readTags',
 ]
-
-/**
- * The columns of the reads' table (B-280): its switch, what, only these, how many. One grid for the whole table: a
- * row is four cells of it, under a line across.
- */
-export const READ_COLS =
-  'max-content minmax(0, 1.3fr) minmax(0, 1.5fr) minmax(0, 1.2fr)'
-
-/** The line over a row, across the table. */
-export function RowLine() {
-  return (
-    <Box gridColumn="1 / -1">
-      <HDivider />
-    </Box>
-  )
-}
 
 /** The most posts "the last N" reads (main/agent/profiles.js MAX_POSTS_READ). */
 const MAX_POSTS_READ = 50
@@ -97,15 +81,6 @@ function SpanFields({hours, onChange}) {
         <option value="day">{t('days')}</option>
       </Select>
     </Flex>
-  )
-}
-
-/** A cell with nothing to set. */
-export function NoCell() {
-  return (
-    <Text color="muted" aria-hidden>
-      —
-    </Text>
   )
 }
 
@@ -191,72 +166,70 @@ function PostsWindow({row, onChange}) {
 export function ReadRow({entry, row, change}) {
   const {t} = useTranslation()
   const [open, setOpen] = React.useState(false)
-  const {id, label, info, scope} = entry
+  const {id, label, info} = entry
   const isOn = row.level !== 'off'
   const hasWho = WHO_READS.includes(id)
   return (
-    <>
-      <RowLine />
-      <Box py={3}>
+    <Stack spacing={3} py={4}>
+      <Flex align="center" justify="space-between" gap={4}>
+        <Flex align="center" gap={2}>
+          <Text fontWeight={500}>{label}</Text>
+          <InfoTip label={label}>{info}</InfoTip>
+        </Flex>
         <Switch
           aria-label={label}
           isChecked={isOn}
           onChange={(e) => change({level: e.target.checked ? 'alone' : 'off'})}
         />
-      </Box>
-      <Flex align="center" gap={2} py={3}>
-        <Text fontWeight={500}>{label}</Text>
-        <InfoTip label={label}>{info}</InfoTip>
       </Flex>
-      <Box py={3} opacity={isOn ? 1 : 0.5}>
-        {hasWho && (
+      {isOn && id === 'readPosts' && (
+        <PostsWindow row={row} onChange={change} />
+      )}
+      {isOn && id === 'readTags' && (
+        // Its questions of the day (B-264): empty, no limit.
+        <NumberField
+          label={t('posts at most a day (a day in UTC)')}
+          value={typeof row.limit === 'number' ? row.limit : null}
+          min={0}
+          optional
+          placeholder={t('None', {context: 'limit', nsSeparator: '!!'})}
+          onSave={(limit) => change({limit})}
+        />
+      )}
+      {isOn && id === 'readOwnPosts' && (
+        // How many of its last posts (owner 2026-11-17): empty, the app's ten.
+        <NumberField
+          label={t('of its last posts at most')}
+          value={typeof row.limit === 'number' ? row.limit : null}
+          min={1}
+          optional
+          placeholder="10"
+          onSave={(limit) =>
+            change({limit: limit > MAX_POSTS_READ ? MAX_POSTS_READ : limit})
+          }
+        />
+      )}
+      {isOn && hasWho && (
+        <Flex gap={2} align="baseline">
+          <Text color="muted" flexShrink={0}>
+            {t('Only these')}
+          </Text>
           <CriteriaSummary
             label={t('Only these')}
             value={row.who || null}
             open={open}
             onToggle={() => setOpen((now) => !now)}
           />
-        )}
-        {!hasWho && (scope ? <Text>{scope}</Text> : <NoCell />)}
-      </Box>
-      <Box py={3} opacity={isOn ? 1 : 0.5}>
-        {id === 'readPosts' && <PostsWindow row={row} onChange={change} />}
-        {id === 'readTags' && (
-          // Its questions of the day (B-264): empty, no limit.
-          <NumberField
-            label={t('posts at most a day (a day in UTC)')}
-            value={typeof row.limit === 'number' ? row.limit : null}
-            min={0}
-            optional
-            placeholder={t('None', {context: 'limit', nsSeparator: '!!'})}
-            onSave={(limit) => change({limit})}
-          />
-        )}
-        {id === 'readOwnPosts' && (
-          // How many of its last posts (owner 2026-11-17): empty, the app's ten.
-          <NumberField
-            label={t('of its last posts at most')}
-            value={typeof row.limit === 'number' ? row.limit : null}
-            min={1}
-            optional
-            placeholder="10"
-            onSave={(limit) =>
-              change({limit: limit > MAX_POSTS_READ ? MAX_POSTS_READ : limit})
-            }
-          />
-        )}
-        {!['readPosts', 'readTags', 'readOwnPosts'].includes(id) && <NoCell />}
-      </Box>
-      {hasWho && open && (
-        <Box gridColumn="1 / -1" pb={4} maxW="xl">
-          <CriteriaEditor
-            value={row.who || null}
-            withWords
-            withTopics={id === 'readPosts'}
-            onChange={(who) => change({who})}
-          />
-        </Box>
+        </Flex>
       )}
-    </>
+      {isOn && hasWho && open && (
+        <CriteriaEditor
+          value={row.who || null}
+          withWords
+          withTopics={id === 'readPosts'}
+          onChange={(who) => change({who})}
+        />
+      )}
+    </Stack>
   )
 }

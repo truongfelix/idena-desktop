@@ -120,6 +120,7 @@ const DAY_S = 24 * 60 * 60
  * past it are passed over for good (`tagsPassed`), never shown to a later run; `tagsShown` counts those it reads.
  * The new posts (B-281): at most `reads.posts.perRun` a run with the window of a day, and `postsLeft` (its posts left
  * today); `postsShown` counts those it reads.
+ * `leftOut({kind, author, said})` (Try it): called for each new item its criteria leave out.
  * `texts`: the agent's own words for what it reads (B-285, main/agent/social.js): `socialDigest` the layout,
  * `socialLines` the line of each item; an agent that changed none reads the app's, written here as before.
  */
@@ -130,6 +131,7 @@ export function socialDigest(
     who = {},
     facts = {},
     collect = null,
+    leftOut: tellLeftOut = null,
     pictures = null,
     answeredIds = null,
     tagsLeft = Infinity,
@@ -192,7 +194,15 @@ export function socialDigest(
       collect.add(String(address).toLowerCase())
       return true
     }
-    return passes(who[kind] || null, address, factsOf(address), text, topic)
+    const read = passes(
+      who[kind] || null,
+      address,
+      factsOf(address),
+      text,
+      topic
+    )
+    if (!read && tellLeftOut) tellLeftOut({kind, author: address, said: text})
+    return read
   }
   const from =
     point === null || point === undefined ? scanned - FIRST_RUN_BLOCKS : point
